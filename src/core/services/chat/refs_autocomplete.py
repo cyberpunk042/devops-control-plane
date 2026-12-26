@@ -13,6 +13,7 @@ and format results with labels, details, and icons.
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from pathlib import Path
 
 from src.core.services.chat.refs_parse import _VALID_TYPES, _relative_time
@@ -48,7 +49,7 @@ def autocomplete(prefix: str, project_root: Path) -> list[dict | str]:
     if ref_type not in _VALID_TYPES:
         return []
 
-    _autocompleters: dict = {
+    _autocompleters: dict[str, Callable[[str, Path], list[dict]]] = {
         "run": _autocomplete_runs,
         "thread": _autocomplete_threads,
         "trace": _autocomplete_traces,
@@ -66,7 +67,7 @@ def autocomplete(prefix: str, project_root: Path) -> list[dict | str]:
     ac = _autocompleters.get(ref_type)
     if ac is None:
         return []
-    return ac(partial_id, project_root)
+    return [*ac(partial_id, project_root)]
 
 
 # ═══════════════════════════════════════════════════════════════════════

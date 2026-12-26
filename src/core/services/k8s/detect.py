@@ -589,7 +589,8 @@ def _read_kustomize_namespace(overlay_dir: Path) -> str:
             try:
                 data = yaml.safe_load(kf.read_text(encoding="utf-8", errors="ignore"))
                 if isinstance(data, dict):
-                    return data.get("namespace", "")
+                    namespace: str = data.get("namespace", "")
+                    return namespace
             except Exception:
                 pass
     return ""

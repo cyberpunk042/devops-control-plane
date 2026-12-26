@@ -353,9 +353,9 @@ def format_smart_report(
         hub_ids = {nid for nid, _ in hubs}
 
         for nid, _ in hubs:
-            node = graph.nodes.get(nid)
-            if node:
-                hub_graph.add_node(node)
+            hub = graph.nodes.get(nid)
+            if hub:
+                hub_graph.add_node(hub)
 
         # Add immediate neighbors
         for edge in graph.edges:
@@ -379,9 +379,9 @@ def format_smart_report(
         parts.append("| Class | Connections | Module |\n")
         parts.append("|-------|------------|--------|\n")
         for nid, count in hubs:
-            node = graph.nodes.get(nid)
-            label = node.label if node else nid.split(".")[-1]
-            pkg = node.package if node else ""
+            hub = graph.nodes.get(nid)
+            label = hub.label if hub else nid.split(".")[-1]
+            pkg = hub.package if hub else ""
             parts.append(f"| **{label}** | {count} | {pkg} |\n")
         parts.append("")
 
@@ -397,13 +397,13 @@ def format_smart_report(
         parts.append("| Class | Module | Kind | Fields | Methods |\n")
         parts.append("|-------|--------|------|--------|--------|\n")
         for oid in orphans:
-            node = graph.nodes.get(oid)
-            if not node:
+            orphan = graph.nodes.get(oid)
+            if not orphan:
                 continue
             parts.append(
-                f"| {node.label} | {node.package} | "
-                f"{node.kind} | {len(node.fields)} | "
-                f"{len(node.methods)} |\n"
+                f"| {orphan.label} | {orphan.package} | "
+                f"{orphan.kind} | {len(orphan.fields)} | "
+                f"{len(orphan.methods)} |\n"
             )
         parts.append("")
 

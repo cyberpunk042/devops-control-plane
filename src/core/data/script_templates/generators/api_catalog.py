@@ -181,7 +181,7 @@ def render_markdown(catalog, *, title: str, version: str) -> str:
 
     # Method breakdown
     from collections import Counter
-    method_counts = Counter()
+    method_counts: Counter[str] = Counter()
     for r in catalog.routes:
         for m in r.methods:
             method_counts[m] += 1

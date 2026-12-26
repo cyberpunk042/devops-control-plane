@@ -31,7 +31,8 @@ def load_os_lifecycle() -> dict[str, Any]:
     path = _DATA_DIR / "os_lifecycle.json"
     if not path.exists():
         return {}
-    return json.loads(path.read_text(encoding="utf-8"))
+    data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return data
 
 
 def load_tool_lifecycle() -> dict[str, Any]:
@@ -46,7 +47,8 @@ def load_tool_lifecycle() -> dict[str, Any]:
     path = _DATA_DIR / "tool_lifecycle.json"
     if not path.exists():
         return {}
-    return json.loads(path.read_text(encoding="utf-8"))
+    data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return data
 
 
 # ── EOL-based ranking ──────────────────────────────────────────

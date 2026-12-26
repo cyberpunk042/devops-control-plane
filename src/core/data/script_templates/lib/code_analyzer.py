@@ -335,11 +335,11 @@ def _extract_fields(node: ast.ClassDef) -> list[FieldInfo]:
                         ))
             # self.name = value  (Assign)
             elif isinstance(stmt, ast.Assign):
-                for target in stmt.targets:
-                    if (isinstance(target, ast.Attribute)
-                            and isinstance(target.value, ast.Name)
-                            and target.value.id == "self"):
-                        name = target.attr
+                for assigned in stmt.targets:
+                    if (isinstance(assigned, ast.Attribute)
+                            and isinstance(assigned.value, ast.Name)
+                            and assigned.value.id == "self"):
+                        name = assigned.attr
                         if name not in seen:
                             seen.add(name)
                             fields.append(FieldInfo(

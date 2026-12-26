@@ -322,7 +322,8 @@ def get_age(key: str) -> float | None:
     with _lock:
         entry = _cache.get(key)
         if entry is not None:
-            return time.time() - entry["computed_at"]
+            age: float = time.time() - entry["computed_at"]
+            return age
     return None
 
 

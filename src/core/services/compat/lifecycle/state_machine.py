@@ -20,6 +20,7 @@ import logging
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import Enum
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -219,7 +220,7 @@ class StepStateMachine:
         step_id: str,
         new_state: StepState,
         trigger: str = "execution",
-        **kwargs: object,
+        **kwargs: Any,
     ) -> StepStatus:
         """Transition a step to a new state.
 

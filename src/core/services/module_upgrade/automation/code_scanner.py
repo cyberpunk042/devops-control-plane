@@ -604,8 +604,9 @@ def handle_modernize_type_hints(ctx: UpgradeContext, mode: str) -> dict:
                         new_content,
                     )
 
-        if file_findings:
-            line_no = content[:typing_import_re.search(content).start()].count("\n") + 1
+        first_import = typing_import_re.search(content)
+        if file_findings and first_import:
+            line_no = content[:first_import.start()].count("\n") + 1
             findings.append({
                 "file": rel_path,
                 "line": line_no,

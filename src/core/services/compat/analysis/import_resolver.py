@@ -453,7 +453,8 @@ class ImportResolver:
         for mod in sorted_configs:
             mod_path = mod.get("path", "")
             if file_path.startswith(mod_path):
-                return mod.get("name", "")
+                name: str = mod.get("name", "")
+                return name
 
         # Fallback: use top-level directory
         parts = file_path.split("/")

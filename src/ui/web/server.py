@@ -64,7 +64,7 @@ def create_app(
     )
 
     # Store config on app
-    app.config["PROJECT_ROOT"] = Path(project_root or Path.cwd())
+    app.config["PROJECT_ROOT"] = root = Path(project_root or Path.cwd())
     app.config["CONFIG_PATH"] = str(config_path) if config_path else None
 
     # Factory reset: if signal file exists, clear .state/ before anything initializes
@@ -223,7 +223,7 @@ def create_app(
     # m.peek() returns data immediately without resolver computation.
     from src.core.services.mediator.persistence import hydrate_cache as _hydrate_cache
 
-    _hydrated_count = _hydrate_cache(mediator_inst, Path(project_root))
+    _hydrated_count = _hydrate_cache(mediator_inst, root)
     if _hydrated_count:
         logger.info(
             "mediator warm start: hydrated %d entries from disk shards",
@@ -417,13 +417,13 @@ def create_app(
 
             # Check if free-threaded build is installed AND deps are ready
             # (must match manage.sh check — it looks for .venv-ft/bin/flask)
-            _venv_ft = Path(project_root) / ".venv-ft" / "bin" / "flask"
+            _venv_ft = root / ".venv-ft" / "bin" / "flask"
             _ft_installed = _venv_ft.exists()
 
             if _ft_installed:
                 # Installed but server running under GIL Python
                 create_notification(
-                    project_root,
+                    root,
                     notif_type="python_optimization",
                     title="⚡ Free-threaded Python ready — restart to activate",
                     message=(
@@ -449,7 +449,7 @@ def create_app(
             else:
                 # Not installed yet — offer install plan
                 create_notification(
-                    project_root,
+                    root,
                     notif_type="python_optimization",
                     title="⚡ Free-threaded Python available",
                     message=(
@@ -476,7 +476,7 @@ def create_app(
         elif is_free_threaded():
             # Dismiss any stale upgrade notification from a previous GIL session
             from src.core.services.notifications import dismiss_notification_by_type
-            dismiss_notification_by_type(project_root, "python_optimization")
+            dismiss_notification_by_type(root, "python_optimization")
             logger.info(
                 "Python %s (free-threaded, no-GIL) — true parallel threading active",
                 _py_version,
@@ -492,7 +492,7 @@ def create_app(
         print(f"  ⏱          {_total:7.0f}ms  TOTAL STARTUP")
         print()
 
-    logger.info("Web admin app created (root=%s)", project_root)
+    logger.info("Web admin app created (root=%s)", root)
     return app
 
 

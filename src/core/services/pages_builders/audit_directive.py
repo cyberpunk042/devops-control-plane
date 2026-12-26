@@ -251,7 +251,8 @@ def _read_saved_card(project_root: Path, card_key: str) -> dict | None:
             if entry.get("card_key") == card_key:
                 snapshot = get_saved_audit(project_root, entry["snapshot_id"])
                 if snapshot and "data" in snapshot:
-                    return snapshot["data"]
+                    data: dict = snapshot["data"]
+                    return data
     except Exception as exc:
         log.debug("Failed to read saved audit for %s: %s", card_key, exc)
     return None
@@ -447,7 +448,8 @@ def _dotted_to_module_name(
         mod_path = mod.get("path", "")
         dotted_mod = mod_path.replace("/", ".")
         if dotted_path == dotted_mod or dotted_path.startswith(dotted_mod + "."):
-            return mod.get("name", mod_path.rsplit("/", 1)[-1])
+            name: str = mod.get("name", mod_path.rsplit("/", 1)[-1])
+            return name
     # Fallback: use last segment
     return dotted_path.rsplit(".", 1)[-1] if "." in dotted_path else dotted_path
 
@@ -490,7 +492,7 @@ def _dominant_language(files_involved: list[str]) -> str:
             counts[lang] = counts.get(lang, 0) + 1
     if not counts:
         return ""
-    return max(counts, key=counts.get)
+    return max(counts, key=lambda lang: counts[lang])
 
 
 
@@ -1273,7 +1275,8 @@ def render_html(
         # Quality Breakdown (subcategory averages)
         if data.subcategory_averages:
             # Find weakest subcategory
-            weakest = min(data.subcategory_averages, key=data.subcategory_averages.get)
+            averages = data.subcategory_averages
+            weakest = min(averages, key=lambda name: averages[name])
             s += '<div style="margin-top:0.5rem;font-size:0.8rem">\n'
             s += '<strong style="font-size:0.85rem">Quality Breakdown</strong>\n'
             s += '<table style="width:100%;font-size:0.8rem;margin-top:0.25rem;'

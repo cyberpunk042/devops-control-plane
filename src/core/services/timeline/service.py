@@ -143,7 +143,8 @@ class TimelineService:
 
         mediator = get_mediator()
         try:
-            return mediator.get("timeline.data")["data"]
+            data: dict = mediator.get("timeline.data")["data"]
+            return data
         except Exception as exc:
             logger.warning("timeline: data failed: %s", exc)
             return {"entries": [], "facets": {}, "chains": [], "calendar": []}

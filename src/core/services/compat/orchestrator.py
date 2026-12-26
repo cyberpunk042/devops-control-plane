@@ -367,7 +367,7 @@ class CompatOrchestrator:
         """Resolve module name to directory path."""
         for mod in self.module_configs:
             if mod.get("name") == module_name:
-                d = self.project_root / mod["path"]
+                d: Path = self.project_root / mod["path"]
                 if d.is_dir():
                     return d
         return None

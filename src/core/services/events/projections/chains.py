@@ -91,7 +91,8 @@ def _friendly_chain_name(cid: str, group: list) -> str:
     if group:
         origin = group[-1]  # oldest event
         if origin.summary and origin.summary != cid:
-            return origin.summary
+            summary: str = origin.summary
+            return summary
 
     return cid
 

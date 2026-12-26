@@ -13,6 +13,8 @@ Endpoints:
 
 from __future__ import annotations
 
+from typing import Any
+
 from flask import Blueprint, current_app, jsonify, request
 
 from src.core.services.events.tracked import tracked
@@ -190,32 +192,21 @@ def _enrich_posture_actions(posture_dict: dict) -> None:
             module_refs = {}
 
         # Load all helpers
-        try:
-            from src.core.config.stack_loader import discover_stacks
-            from src.core.services.detection import detect_runtime_constraint
-            from src.core.services.system_posture.bridges.module_intel import (
-                compute_code_floor,
-                compute_dependency_floor,
-                compute_effective_floor,
-                compute_verdict,
-            )
-            from src.core.services.system_posture.bridges.modules import (
-                compute_compat_range,
-                deduce_strategy,
-            )
+        from src.core.config.stack_loader import discover_stacks
+        from src.core.services.detection import detect_runtime_constraint
+        from src.core.services.system_posture.bridges.module_intel import (
+            compute_code_floor,
+            compute_dependency_floor,
+            compute_effective_floor,
+            compute_verdict,
+        )
+        from src.core.services.system_posture.bridges.modules import (
+            compute_compat_range,
+            deduce_strategy,
+        )
 
-            all_stacks = discover_stacks()
-            _project_root = current_app.config.get("PROJECT_ROOT")
-        except ImportError:
-            all_stacks = None
-            _project_root = None
-            detect_runtime_constraint = None
-            compute_compat_range = None
-            deduce_strategy = None
-            compute_dependency_floor = None
-            compute_code_floor = None
-            compute_effective_floor = None
-            compute_verdict = None
+        all_stacks = discover_stacks()
+        _project_root = current_app.config.get("PROJECT_ROOT")
 
         for item in mod_items:
             item_name = item.get("name", "")
@@ -240,7 +231,7 @@ def _enrich_posture_actions(posture_dict: dict) -> None:
             if strategy_explicit:
                 item["version_strategy"] = strategy_explicit
                 item["strategy_deduced"] = False
-            elif floor and current and deduce_strategy:
+            elif floor and current:
                 lifecycle_key = _module_lang_to_lifecycle(lang_match)
                 deduced_strat, _ = deduce_strategy(floor, current, lifecycle_key)
                 item["version_strategy"] = deduced_strat
@@ -253,9 +244,9 @@ def _enrich_posture_actions(posture_dict: dict) -> None:
 
             # ── Deep analysis: deps floor, code floor, verdict ──
             deps_floor = None
-            deps_details = []
+            deps_details: list[dict] = []
             code_floor_ver = None
-            code_features = []
+            code_features: list[dict] = []
             effective = None
             verdict = ""
             verdict_detail = ""
@@ -266,7 +257,7 @@ def _enrich_posture_actions(posture_dict: dict) -> None:
                 pr = _Path(_project_root)
 
                 # Floor source (3-tier detection)
-                if ref and detect_runtime_constraint and all_stacks:
+                if ref and all_stacks:
                     mod_dir = pr / ref.path
                     _, _, floor_source = detect_runtime_constraint(
                         mod_dir, ref.stack or lang_match,
@@ -274,29 +265,25 @@ def _enrich_posture_actions(posture_dict: dict) -> None:
                     )
 
                 # Deps floor — FULL details, not discarded
-                if compute_dependency_floor:
-                    deps_floor, deps_details = compute_dependency_floor(
-                        pr, module_path, lang_match or None,
-                    )
+                deps_floor, deps_details = compute_dependency_floor(
+                    pr, module_path, lang_match or None,
+                )
 
                 # Code floor — FULL features, not truncated
-                if compute_code_floor:
-                    code_floor_ver, code_features = compute_code_floor(
-                        pr, module_path, lang_match or None,
-                    )
+                code_floor_ver, code_features = compute_code_floor(
+                    pr, module_path, lang_match or None,
+                )
 
                 # Effective floor
-                if compute_effective_floor:
-                    effective = compute_effective_floor(
-                        floor, deps_floor, code_floor_ver,
-                    )
+                effective = compute_effective_floor(
+                    floor, deps_floor, code_floor_ver,
+                )
 
                 # Verdict — with floor source for context-aware wording
-                if compute_verdict:
-                    verdict, verdict_detail = compute_verdict(
-                        floor, deps_floor, code_floor_ver,
-                        floor_source=floor_source,
-                    )
+                verdict, verdict_detail = compute_verdict(
+                    floor, deps_floor, code_floor_ver,
+                    floor_source=floor_source,
+                )
 
             # ── Set all fields for frontend ──
             item["floor_source"] = floor_source or ""
@@ -316,7 +303,7 @@ def _enrich_posture_actions(posture_dict: dict) -> None:
                 item["range_display"] = ""
 
             # Compat count — from effective floor
-            if range_floor and current and compute_compat_range:
+            if range_floor and current:
                 lifecycle_key = _module_lang_to_lifecycle(lang_match)
                 item["compat_count"] = compute_compat_range(
                     range_floor, current, lifecycle_key,
@@ -636,7 +623,7 @@ def _build_automation_meta(ref):
     mapping automation_id → {automatable, risk, category}.
     Used by plan-detail to enrich step responses.
     """
-    meta = {}
+    meta: dict[str, Any] = {}
     try:
         from src.core.services.detection import detect_language
 
@@ -670,7 +657,7 @@ def _build_floor_tiers(ref, floor, floor_source, project_root, all_stacks):
     """Build the 3-tier floor analysis for tooltip display."""
     from pathlib import Path as _Path
 
-    tiers = {}
+    tiers: dict[str, Any] = {}
     pr = _Path(project_root) if project_root else None
 
     # Tier 1: module's own config
@@ -1987,8 +1974,8 @@ def test_submodules_importable():
     """Verify key submodules can be imported without errors."""
 '''
             # Pick up to 10 representative files
-            for pf in py_files[:10]:
-                mod_import = pf.replace("/", ".").replace(".py", "")
+            for rel_file in py_files[:10]:
+                mod_import = rel_file.replace("/", ".").replace(".py", "")
                 if mod_import.endswith(".__init__"):
                     mod_import = mod_import[:-9]
                 smoke_content += f'    import {mod_import}  # noqa: F401\n'

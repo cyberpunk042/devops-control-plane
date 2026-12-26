@@ -165,7 +165,7 @@ class EventStore:
 
     def _read_cold(self, since_ts: float) -> list[Event]:
         """Read events from JSONL files on disk."""
-        events = []
+        events: list[Event] = []
         if not self._events_dir.exists():
             return events
 

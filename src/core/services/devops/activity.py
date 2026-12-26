@@ -39,7 +39,7 @@ def _extract_summary(card_key: str, data: dict) -> str:
     # Audit-specific summaries
     if card_key == "audit:l2:risks":
         findings = data.get("findings", [])
-        by_sev = {}
+        by_sev: dict[str, int] = {}
         for f in findings:
             s = f.get("severity", "info")
             by_sev[s] = by_sev.get(s, 0) + 1
@@ -89,7 +89,7 @@ def _extract_summary(card_key: str, data: dict) -> str:
 
     if card_key == "audit:clients":
         clients = data.get("clients", [])
-        categories = {}
+        categories: dict[str, int] = {}
         for c in clients:
             cat = c.get("category", "other")
             categories[cat] = categories.get(cat, 0) + 1
@@ -225,8 +225,8 @@ def _extract_summary(card_key: str, data: dict) -> str:
 
     if card_key == "gh-workflows":
         workflows = data.get("workflows", [])
-        names = ", ".join(w.get("name", "?") for w in workflows if isinstance(w, dict))
-        return f"{len(workflows)} workflow(s): {names}" if names else f"{len(workflows)} workflow(s)"
+        joined = ", ".join(w.get("name", "?") for w in workflows if isinstance(w, dict))
+        return f"{len(workflows)} workflow(s): {joined}" if joined else f"{len(workflows)} workflow(s)"
 
     if card_key == "project-status":
         progress = data.get("progress", {})
@@ -309,7 +309,7 @@ def _extract_detail(card_key: str, data: dict) -> dict | None:
         entry_pts = data.get("entrypoints", [])
         if entry_pts:
             d["entrypoints"] = ", ".join(
-                (ep.get("path", ep.get("name", "?")) if isinstance(ep, dict) else str(ep))
+                (str(ep.get("path", ep.get("name", "?"))) if isinstance(ep, dict) else str(ep))
                 for ep in entry_pts[:8]
             )
         for flag, label in [("has_docker", "Docker"), ("has_ci", "CI/CD"), ("has_iac", "IaC"), ("has_docs", "Docs"), ("has_tests", "Tests")]:
@@ -671,9 +671,8 @@ def _extract_detail(card_key: str, data: dict) -> dict | None:
         d = {items_key: str(len(items))}
         for item in (items if isinstance(items, list) else [])[:5]:
             if isinstance(item, dict):
-                name = item.get("name", item.get("title", "?"))
-                status = item.get("status", item.get("state", item.get("conclusion", "?")))
-                d[name] = status
+                title = item.get("name", item.get("title", "?"))
+                d[title] = item.get("status", item.get("state", item.get("conclusion", "?")))
         return d
 
     # Generic fallback: extract any top-level scalar fields

@@ -57,7 +57,7 @@ def admonitions_to_docusaurus(content: str) -> str:
     Content
     :::
     """
-    def _replace(m: re.Match) -> str:
+    def _replace(m: re.Match[str]) -> str:
         kind = m.group(1)
         title = m.group(2) or ""
         body = m.group(3)
@@ -85,7 +85,7 @@ def admonitions_to_mkdocs(content: str) -> str:
     !!! note
         Content
     """
-    def _replace(m: re.Match) -> str:
+    def _replace(m: re.Match[str]) -> str:
         kind = m.group(2)
         title = m.group(3).strip()
         body = m.group(4).strip()
@@ -140,7 +140,7 @@ def rewrite_links(
     """
     segment_prefix = f"{base_url.rstrip('/')}/{segment_path.strip('/')}/"
 
-    def _replace(m: re.Match) -> str:
+    def _replace(m: re.Match[str]) -> str:
         text = m.group(1)
         url = m.group(2)
 

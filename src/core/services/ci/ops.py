@@ -123,8 +123,8 @@ def ci_status(project_root: Path) -> dict:
             if wf_dir.is_dir():
                 detected = True
                 exts = spec.get("extensions", [".yml", ".yaml"])
-                for f in wf_dir.iterdir():
-                    if f.is_file() and f.suffix in exts:
+                for entry in wf_dir.iterdir():
+                    if entry.is_file() and entry.suffix in exts:
                         workflow_count += 1
 
         if detected:

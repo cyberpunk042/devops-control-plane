@@ -84,9 +84,11 @@ def audit_remediate():
                 bufsize=1,
             )
             if sudo_password:
+                assert proc.stdin is not None  # stdin=PIPE with a password
                 proc.stdin.write(sudo_password + "\n")
                 proc.stdin.flush()
                 proc.stdin.close()
+            assert proc.stdout is not None  # stdout=PIPE
             for line in proc.stdout:
                 yield f"data: {_json.dumps({'line': line.rstrip()})}\n\n"
             proc.wait()

@@ -114,7 +114,7 @@ def _detect_pm_for_dir(directory: Path) -> list[dict]:
     found = []
 
     for pm_id, spec in _PACKAGE_MANAGERS.items():
-        dep_files = []
+        dep_files: list[str] = []
         for pattern in spec["files"]:
             if "*" in pattern:
                 dep_files.extend(str(p.relative_to(directory)) for p in directory.glob(pattern))

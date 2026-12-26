@@ -45,6 +45,7 @@ def deep_detect(checks: list[str] | None = None) -> dict[str, Any]:
     )
 
     run_all = not checks
+    checks = checks or []
     result: dict[str, Any] = {}
 
     if run_all or "gpu" in checks:

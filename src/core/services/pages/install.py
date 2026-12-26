@@ -53,6 +53,8 @@ def install_builder_events(name: str):
     import urllib.request
 
     builder = get_builder(name)
+    if builder is None:
+        raise ValueError(f"Builder '{name}' not found")
     info = builder.info()
 
     def _pip_install():
@@ -79,7 +81,8 @@ def install_builder_events(name: str):
             import ctypes
             libc = ctypes.CDLL("libc.so.6")
             libc.gnu_get_libc_version.restype = ctypes.c_char_p
-            return libc.gnu_get_libc_version().decode()
+            version: str = libc.gnu_get_libc_version().decode()
+            return version
         except Exception:
             return "unknown"
 

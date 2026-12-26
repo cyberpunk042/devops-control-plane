@@ -814,11 +814,11 @@ class WorkQueue:
                             with self._worker_activity_lock:
                                 for wid, info in self._worker_activity.items():
                                     if info and wid != worker_id:
-                                        elapsed = int(time.monotonic() - info["started_at"])
-                                        if elapsed >= 30:
+                                        running_s = int(time.monotonic() - info["started_at"])
+                                        if running_s >= 30:
                                             console_worker_slow(
                                                 wid, info["path"],
-                                                elapsed, info["size"],
+                                                running_s, info["size"],
                                             )
                         elif wait_s >= 60 and wait_s % 60 == 0:
                             # Escalate: this is a real stall
@@ -827,8 +827,8 @@ class WorkQueue:
                             with self._worker_activity_lock:
                                 for wid, info in self._worker_activity.items():
                                     if info and wid != worker_id:
-                                        elapsed = int(time.monotonic() - info["started_at"])
-                                        active.append(f"{info['path']}({elapsed}s)")
+                                        running_s = int(time.monotonic() - info["started_at"])
+                                        active.append(f"{info['path']}({running_s}s)")
                             console_worker_stall(
                                 worker_id, item.path, wait_s, active,
                             )

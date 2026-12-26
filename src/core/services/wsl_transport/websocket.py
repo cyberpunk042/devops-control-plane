@@ -138,10 +138,10 @@ class PyWebSocket:
             payload = self._recv_exact(length)
 
             if mask_key:
-                payload = bytearray(payload)
-                for i in range(len(payload)):
-                    payload[i] ^= mask_key[i % 4]
-                payload = bytes(payload)
+                unmasked = bytearray(payload)
+                for i in range(len(unmasked)):
+                    unmasked[i] ^= mask_key[i % 4]
+                payload = bytes(unmasked)
 
             if opcode == 0x08:
                 self._connected = False

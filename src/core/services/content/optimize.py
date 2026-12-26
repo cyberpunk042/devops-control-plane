@@ -342,7 +342,7 @@ def _has_meaningful_alpha(img) -> bool:  # type: ignore[no-untyped-def]
         return False
     alpha = img.split()[-1]
     extrema = alpha.getextrema()
-    return extrema[0] < 255
+    return bool(extrema[0] < 255)
 
 
 def _mime_to_ext(mime_type: str) -> str:

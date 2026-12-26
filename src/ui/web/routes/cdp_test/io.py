@@ -14,8 +14,9 @@ Endpoints:
 from __future__ import annotations
 
 import logging
+from typing import Any
 
-from flask import jsonify, request
+from flask import Response, jsonify, request
 
 from src.core.services.events.tracked import tracked
 
@@ -129,7 +130,7 @@ def _configure_recording_io(
     css_property: str,
     remove: bool,
     bus_ref,
-) -> tuple:
+) -> Response | tuple[Response, int]:
     """Configure I/O on a step in the active recording session."""
     from src.core.services.cdp_test.session import get_active_session
 
@@ -257,7 +258,7 @@ def _configure_suite_io(
     attribute_name: str,
     css_property: str,
     remove: bool,
-) -> tuple:
+) -> Response | tuple[Response, int]:
     """Configure I/O on a step in a saved suite (validation context).
 
     Loads the suite from storage, modifies the step, runs sync_suite_io,
@@ -274,7 +275,7 @@ def _configure_suite_io(
 
     # Find the target step
     target_step = None
-    target_idx = None
+    target_idx = 0
     for i, step in enumerate(suite.steps):
         if step.id == step_id:
             target_step = step
@@ -345,7 +346,7 @@ def _configure_suite_io(
             is_form = target_step.element_tag.lower() in ("input", "textarea", "select")
             capture_action = "capture_value" if is_form else "capture_text"
 
-        step_kwargs = dict(
+        step_kwargs: dict[str, Any] = dict(
             action=capture_action,
             selector=target_step.selector,
             xpath=target_step.xpath,
@@ -380,7 +381,7 @@ def _configure_suite_io(
     return jsonify({"ok": False, "error": "Invalid io_type"}), 400
 
 
-def _broadcast_io_change(bus_ref, session, step: dict) -> None:
+def _broadcast_io_change(bus_ref, session, step: dict | None) -> None:
     """Broadcast an I/O configuration change via SSE.
 
     Uses ``step_modified`` so the frontend step_modified SSE handler

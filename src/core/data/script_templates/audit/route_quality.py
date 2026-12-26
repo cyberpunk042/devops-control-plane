@@ -367,7 +367,7 @@ def _render_smart_markdown(result) -> str:
         parts.append(f"| {icon} {label} | **{pct:.0f}%** ({with_it}/{total}) |")
 
     # Unique decorators count
-    all_decos = set()
+    all_decos: set[str] = set()
     for r in all_routes:
         all_decos.update(d for d in r.decorators if d != "route")
     parts.append(f"| 🎭 Unique decorators | **{len(all_decos)}** |")
@@ -769,10 +769,10 @@ def _render_smart_markdown(result) -> str:
         # Check for docstring gaps
         doc_count = sum(1 for r in bp.routes if r.has_docstring)
         if 0 < n - doc_count <= 5 and doc_count > 0:
-            missing = [r for r in bp.routes if not r.has_docstring]
+            undocumented = [r for r in bp.routes if not r.has_docstring]
             bp_anomalies.append(
-                f"📝 {doc_count}/{n} documented — missing: "
-                + ", ".join(f"`{r.function_name}`" for r in missing)
+                f"📝 {doc_count}/{n} documented — undocumented: "
+                + ", ".join(f"`{r.function_name}`" for r in undocumented)
             )
 
         if bp_anomalies:

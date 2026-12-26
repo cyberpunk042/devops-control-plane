@@ -487,7 +487,7 @@ def _get_pinned_requires_python(
             releases = data.get("releases", {})
             files = releases.get(pinned_version, [])
             for f in files:
-                rp = f.get("requires_python")
+                rp: str | None = f.get("requires_python")
                 if rp:
                     return rp
     except Exception:
@@ -852,7 +852,8 @@ def _parse_decision_date(date_str: str) -> date | None:
             year, month = int(parts[0]), int(parts[1])
             if month == 12:
                 return _date(year, 12, 31)
-            return _date(year, month + 1, 1) - __import__("datetime").timedelta(days=1)
+            last_day: date = _date(year, month + 1, 1) - __import__("datetime").timedelta(days=1)
+            return last_day
     except (ValueError, IndexError):
         pass
 

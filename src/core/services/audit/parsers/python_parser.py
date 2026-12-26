@@ -87,23 +87,28 @@ def _nesting_depth(node: ast.AST, current: int = 0) -> int:
     return max_depth
 
 
-def _has_docstring(node: ast.AST) -> bool:
-    """Check if a function/class node has a docstring."""
+def _docstring(node: ast.AST) -> str | None:
+    """The docstring of a function/class node as written, or None."""
     if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-        return False
+        return None
     if node.body and isinstance(node.body[0], ast.Expr):
         val = node.body[0].value
         if isinstance(val, ast.Constant) and isinstance(val.value, str):
-            return True
-    return False
+            return val.value
+    return None
+
+
+def _has_docstring(node: ast.AST) -> bool:
+    """Check if a function/class node has a docstring."""
+    return _docstring(node) is not None
 
 
 def _count_docstring_lines(node: ast.AST) -> int:
     """Count lines in a node's docstring."""
-    if not _has_docstring(node):
+    docstring = _docstring(node)
+    if docstring is None:
         return 0
-    val = node.body[0].value
-    return val.value.count("\n") + 1
+    return docstring.count("\n") + 1
 
 
 def _decorator_names(node: ast.AST) -> list[str]:
@@ -126,7 +131,7 @@ def _decorator_names(node: ast.AST) -> list[str]:
 def _attr_chain(node: ast.Attribute) -> str:
     """Reconstruct dotted name from Attribute node chain."""
     parts = []
-    current = node
+    current: ast.expr = node
     while isinstance(current, ast.Attribute):
         parts.append(current.attr)
         current = current.value

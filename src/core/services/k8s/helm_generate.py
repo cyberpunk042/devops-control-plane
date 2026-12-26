@@ -37,7 +37,8 @@ def _extract_app_version(services: list[dict]) -> str:
         return "1.0.0"
     image = services[0].get("image", "")
     if ":" in image:
-        return image.rsplit(":", 1)[1]
+        tag: str = image.rsplit(":", 1)[1]
+        return tag
     return "1.0.0"
 
 

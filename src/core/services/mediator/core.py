@@ -44,6 +44,8 @@ from typing import TYPE_CHECKING, Any
 from .tree import DataTree
 
 if TYPE_CHECKING:
+    from src.core.services.events.store import EventStore
+
     from .work_queue import WorkQueue
 
 logger = logging.getLogger(__name__)
@@ -204,7 +206,7 @@ class QueryMediator:
         self._tracker = None
 
         # Event store (set externally via set_event_store)
-        self._event_store = None
+        self._event_store: EventStore | None = None
 
         # Last invalidation trigger (for cascade tracking)
         self._last_invalidation_trigger: str | None = None
@@ -220,7 +222,7 @@ class QueryMediator:
         """Set the operation tracker for computation recording."""
         self._tracker = tracker
 
-    def set_event_store(self, store) -> None:
+    def set_event_store(self, store: EventStore | None) -> None:
         """Set the event store for event sourcing."""
         self._event_store = store
 
@@ -1382,13 +1384,21 @@ class QueryMediator:
         _captured_corr_id = _get_corr()
         _captured_tracker_op = self._tracker.current() if self._tracker else None
 
-        if self._work_queue is not None:
+        work_queue = self._work_queue
+        if work_queue is not None:
             # ── Work queue path (priority-aware) ─────────────
             from .config import tier_priority_for_path
             from .work_queue import Priority, WorkItem
 
             # Use per-node tier priority unless caller specified one
             use_tier_priority = priority is None
+
+            def _failure_logger(path: str) -> Callable[[Exception], None]:
+                def _log(exc: Exception) -> None:
+                    logger.exception(
+                        "dispatch %s: work_queue failed for %s", task_id, path,
+                    )
+                return _log
 
             def _make_items(paths: list[str], pri: int) -> list[WorkItem]:
                 """Build WorkItem list for a set of paths at a given priority."""
@@ -1416,10 +1426,7 @@ class QueryMediator:
                         path=p,
                         resolver=_worker,
                         callback=None,
-                        error_callback=lambda exc, p=p: logger.exception(
-                            "dispatch %s: work_queue failed for %s",
-                            task_id, p,
-                        ),
+                        error_callback=_failure_logger(p),
                     ))
                 return result
 
@@ -1430,7 +1437,7 @@ class QueryMediator:
                 #
                 # Drain pending items from any previous dispatch so old
                 # lower-priority items don't hold up workers.
-                self._work_queue.drain()
+                work_queue.drain()
 
                 from collections import defaultdict
                 grouped: dict[int, list[str]] = defaultdict(list)
@@ -1474,7 +1481,7 @@ class QueryMediator:
                     )
 
                     items = _make_items(paths, pri)
-                    self._work_queue.submit_batch(
+                    work_queue.submit_batch(
                         items,
                         on_complete=lambda: _dispatch_tier_chain(rest),
                     )
@@ -1486,7 +1493,7 @@ class QueryMediator:
                 # ── Flat dispatch (explicit priority or single path) ──
                 flat_pri = priority if priority is not None else Priority.LOW
                 items = _make_items(valid_paths, flat_pri)
-                self._work_queue.submit_batch(
+                work_queue.submit_batch(
                     items, on_complete=on_complete,
                 )
 

@@ -67,7 +67,7 @@ class PythonBackend(LanguageBackend):
 
         return all(self._check_attribute(node, key, expected) for key, expected in match.items())
 
-    def _check_attribute(self, node: ast.AST, key: str, expected: object) -> bool:
+    def _check_attribute(self, node: ast.AST, key: str, expected: Any) -> bool:
         """Check a single attribute constraint on a node."""
 
         # Special matchers
@@ -107,7 +107,7 @@ class PythonBackend(LanguageBackend):
             if args is None:
                 return not expected
             posonlyargs = getattr(args, "posonlyargs", [])
-            return bool(posonlyargs) == expected
+            return bool(bool(posonlyargs) == expected)
 
         if key == "func_id":
             # Call: check func is a Name with specific id (e.g., zip, anext)
@@ -116,7 +116,7 @@ class PythonBackend(LanguageBackend):
 
         if key == "id":
             # Name: check the name identifier
-            return getattr(node, "id", None) == expected
+            return bool(getattr(node, "id", None) == expected)
 
         if key == "name_prefix":
             # FunctionDef: check if function name starts with prefix
@@ -147,7 +147,7 @@ class PythonBackend(LanguageBackend):
         if key == "has_parenthesized_items":
             # With: check for multiple items (heuristic for parenthesized)
             items = getattr(node, "items", [])
-            return (len(items) > 1) == expected
+            return bool((len(items) > 1) == expected)
 
         if key == "conversion_eq":
             # FormattedValue: check for f'{x=}' debug format
@@ -158,17 +158,17 @@ class PythonBackend(LanguageBackend):
             # f'{x=}' sets conversion to 114 ('r') and adds format_spec
             # The = sign is encoded differently across Python versions
             # Simplest: check if the source contains '=' after the expression
-            return expected  # Accept if node type matches — imprecise but workable
+            return bool(expected)  # Accept if node type matches — imprecise but workable
 
         if key == "has_guard":
             # match_case: check if it has a guard expression
             guard = getattr(node, "guard", None)
-            return (guard is not None) == expected
+            return bool((guard is not None) == expected)
 
         if key == "has_type_params":
             # FunctionDef/ClassDef: check for PEP 695 type parameters [T]
             type_params = getattr(node, "type_params", [])
-            return bool(type_params) == expected
+            return bool(bool(type_params) == expected)
 
         if key == "has_complex_decorator":
             # FunctionDef: check if any decorator contains subscripts or
@@ -179,7 +179,7 @@ class PythonBackend(LanguageBackend):
             for deco in decorators:
                 for sub in ast.walk(deco):
                     if isinstance(sub, (ast.Subscript, ast.BinOp)):
-                        return expected
+                        return bool(expected)
             return not expected
 
         # ── Call-node refinement matchers ─────────────────────────
@@ -233,20 +233,20 @@ class PythonBackend(LanguageBackend):
             if isinstance(func, ast.Attribute):
                 val = func.value
                 if isinstance(val, ast.Attribute):
-                    return val.attr == expected
+                    return bool(val.attr == expected)
             return False
 
         if key == "min_args":
             # Call: check minimum number of positional arguments.
             # Useful to distinguish zip(a, b) from zip(a, b, strict=True)
             args = getattr(node, "args", [])
-            return len(args) >= expected
+            return bool(len(args) >= expected)
 
         if key == "has_stararg":
             # Call: check if call uses *args unpacking.
             # Detects: func(*args) patterns
             args = getattr(node, "args", [])
-            return any(isinstance(a, ast.Starred) for a in args) == expected
+            return bool(any(isinstance(a, ast.Starred) for a in args) == expected)
 
         if key == "arg_is_binop_bitor":
             # Call: check if any positional argument is a BinOp with BitOr.
@@ -257,12 +257,12 @@ class PythonBackend(LanguageBackend):
                 isinstance(a, ast.BinOp) and isinstance(a.op, ast.BitOr)
                 for a in args
             )
-            return has_bitor_arg == expected
+            return bool(has_bitor_arg == expected)
 
         if key == "arg_count":
             # Call: exact number of positional arguments
             args = getattr(node, "args", [])
-            return len(args) == expected
+            return bool(len(args) == expected)
 
         if key == "decorator_name":
             # FunctionDef/ClassDef: check if it has a specific decorator.
@@ -316,7 +316,7 @@ class PythonBackend(LanguageBackend):
                 isinstance(left, ast.Dict)
                 or (isinstance(left, ast.Call) and isinstance(left.func, ast.Name) and left.func.id == "dict")
             )
-            return is_dict == expected
+            return bool(is_dict == expected)
 
         if key == "right_is_dict":
             # BinOp: check if right operand is a dict literal or dict() call.
@@ -327,11 +327,11 @@ class PythonBackend(LanguageBackend):
                 isinstance(right, ast.Dict)
                 or (isinstance(right, ast.Call) and isinstance(right.func, ast.Name) and right.func.id == "dict")
             )
-            return is_dict == expected
+            return bool(is_dict == expected)
 
         # Generic attribute check
         actual = getattr(node, key, None)
-        return actual == expected
+        return bool(actual == expected)
 
     def get_node_context(self, node: Any, tree: Any) -> str:
         """Determine the context of a node in the Python AST.
@@ -415,7 +415,8 @@ class PythonBackend(LanguageBackend):
         # Cache on the tree object to avoid rebuilding
         cache_attr = "_compat_parent_map"
         if hasattr(tree, cache_attr):
-            return getattr(tree, cache_attr)
+            cached: dict[ast.AST, ast.AST] = getattr(tree, cache_attr)
+            return cached
 
         parent_map: dict[ast.AST, ast.AST] = {}
         for parent in ast.walk(tree):

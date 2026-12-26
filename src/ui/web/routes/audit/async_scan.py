@@ -161,6 +161,8 @@ def _run_scan(task: ScanTask, root: Path, force: bool) -> None:
             t0 = time.time()
             try:
                 from src.core.services.mediator import get_mediator
+                if mediator_path is None:
+                    raise LookupError(f"No mediator node for {cache_key}")
                 m = get_mediator()
                 mr = m.get(mediator_path, force=force)
                 result = mr.get("data")

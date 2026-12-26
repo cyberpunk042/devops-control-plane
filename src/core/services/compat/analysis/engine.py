@@ -149,8 +149,8 @@ class DetectionEngine:
 
         if feature_ids:
             entries = [
-                self._registry.get(fid) for fid in feature_ids
-                if self._registry.get(fid) is not None
+                entry for fid in feature_ids
+                if (entry := self._registry.get(fid)) is not None
             ]
         elif direction == "downgrade":
             entries = self._registry.above_version(language, target_version)
@@ -575,7 +575,7 @@ class DetectionEngine:
         # Context-based edge cases
         if mod.context:
             node_context = self._backend.get_node_context(node, tree)
-            return node_context == mod.context
+            return bool(node_context == mod.context)
 
         # AST-type based edge cases
         if mod.ast_type:

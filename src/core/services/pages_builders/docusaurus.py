@@ -729,7 +729,7 @@ class DocusaurusBuilder(PageBuilder):
     def _detect_repo_url(self, segment: SegmentConfig) -> str:
         """Try to detect the GitHub repo URL from project.yml or git config."""
         # Check segment config first
-        repo = segment.config.get("repository", "")
+        repo: str = segment.config.get("repository", "")
         if repo:
             if not repo.startswith("http"):
                 return f"https://{repo}"
@@ -743,7 +743,7 @@ class DocusaurusBuilder(PageBuilder):
                 yml = parent / "project.yml"
                 if yml.is_file():
                     data = yaml.safe_load(yml.read_text(encoding="utf-8"))
-                    repo = data.get("repository", "")
+                    repo = str(data.get("repository") or "")
                     if repo:
                         if not repo.startswith("http"):
                             return f"https://{repo}"

@@ -91,7 +91,7 @@ def _pick_install_method(
         elif method != primary_pm:
             # It's a PM key that doesn't match our system — skip
             continue
-        return method
+        return str(method)
 
     # 2. System's primary pm
     if primary_pm in install:
@@ -120,7 +120,7 @@ def _pick_install_method(
         if method.startswith("_"):
             continue
         if shutil.which(method):
-            return method
+            return str(method)
 
     return None
 
@@ -310,7 +310,7 @@ def get_update_map(recipe: dict) -> dict[str, list[str]]:
         Method→command dict.  May be empty if no methods are derivable
         and no explicit update exists.
     """
-    explicit = recipe.get("update")
+    explicit: dict[str, list[str]] = recipe.get("update") or {}
     if explicit:
         return explicit
 

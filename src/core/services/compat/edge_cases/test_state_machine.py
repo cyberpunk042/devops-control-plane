@@ -11,8 +11,15 @@ from ..lifecycle.state_machine import (
     InvalidTransitionError,
     StepState,
     StepStateMachine,
+    StepStatus,
     determine_state,
 )
+
+
+def _status(sm: StepStateMachine, step_id: str) -> StepStatus:
+    status = sm.get_status(step_id)
+    assert status is not None
+    return status
 
 
 class TestStepStates:
@@ -30,7 +37,7 @@ class TestStepStates:
         sm.transition("s1", StepState.RUNNING)
         sm.transition("s1", StepState.PASSED, summary="Done")
         assert sm.get_state("s1") == StepState.PASSED
-        assert sm.get_status("s1").is_done
+        assert _status(sm, "s1").is_done
 
     def test_running_to_failed(self):
         sm = StepStateMachine("test")
@@ -38,7 +45,7 @@ class TestStepStates:
         sm.transition("s1", StepState.RUNNING)
         sm.transition("s1", StepState.FAILED, error_message="Broke")
         assert sm.get_state("s1") == StepState.FAILED
-        assert sm.get_status("s1").error_message == "Broke"
+        assert _status(sm, "s1").error_message == "Broke"
 
     def test_running_to_needs_attention(self):
         sm = StepStateMachine("test")
@@ -46,7 +53,7 @@ class TestStepStates:
         sm.transition("s1", StepState.RUNNING)
         sm.transition("s1", StepState.NEEDS_ATTENTION, findings_count=5)
         assert sm.get_state("s1") == StepState.NEEDS_ATTENTION
-        assert sm.get_status("s1").findings_count == 5
+        assert _status(sm, "s1").findings_count == 5
 
     def test_running_to_blocked(self):
         sm = StepStateMachine("test")
@@ -54,7 +61,7 @@ class TestStepStates:
         sm.transition("s1", StepState.RUNNING)
         sm.transition("s1", StepState.BLOCKED, blocked_by="core")
         assert sm.get_state("s1") == StepState.BLOCKED
-        assert sm.get_status("s1").blocked_by == "core"
+        assert _status(sm, "s1").blocked_by == "core"
 
 
 class TestInvalidTransitions:
@@ -101,7 +108,7 @@ class TestRetryFlow:
         sm.transition("s1", StepState.FAILED)
         sm.transition("s1", StepState.RUNNING)  # Retry
         assert sm.get_state("s1") == StepState.RUNNING
-        assert sm.get_status("s1").run_count == 2
+        assert _status(sm, "s1").run_count == 2
 
     def test_needs_attention_to_running(self):
         sm = StepStateMachine("test")

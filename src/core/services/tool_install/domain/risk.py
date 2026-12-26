@@ -32,7 +32,7 @@ def _infer_risk(step: dict) -> str:
         ``"low"`` | ``"medium"`` | ``"high"``
     """
     # Explicit risk always wins.
-    explicit = step.get("risk")
+    explicit: str = step.get("risk", "")
     if explicit in ("low", "medium", "high"):
         return explicit
 

@@ -532,7 +532,7 @@ def load_wizard_state(project_root: Path) -> dict:
     except yaml.YAMLError as e:
         logger.warning("Cannot read K8s wizard state from project.yml: %s", e)
         return {"ok": False, "reason": "invalid"}
-    k8s_state = proj.get("kubernetes")
+    k8s_state: dict | None = proj.get("kubernetes")
 
     if not k8s_state:
         return {"ok": False, "reason": "not_found"}

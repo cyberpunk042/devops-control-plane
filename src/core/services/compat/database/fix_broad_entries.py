@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -23,7 +24,7 @@ _ENTRIES_DIR = Path(__file__).parent / "entries" / "python"
 
 # ── Fix definitions ──────────────────────────────────────────────
 
-FIXES_ROUND2 = {
+FIXES_ROUND2: dict[str, dict[str, Any]] = {
     # Entries already fixed with has_keyword but can also benefit from func_value_id
     "python.stdlib.glob_root_dir": {
         "action": "add_match_key",
@@ -123,7 +124,7 @@ FIXES_ROUND2 = {
     },
 }
 
-FIXES = {
+FIXES: dict[str, dict[str, Any]] = {
     # RE entries — pattern syntax, not detectable via Call node
     # → Change severity to info, add note explaining limitation
     "python.stdlib.re_possessive": {
@@ -267,7 +268,7 @@ def apply_fixes(dry_run: bool = False) -> dict:
     stats = {"modified": 0, "entries_fixed": 0, "skipped": 0, "errors": 0}
 
     # Merge all fix rounds
-    all_fixes = {**FIXES, **FIXES_ROUND2}
+    all_fixes: dict[str, dict[str, Any]] = {**FIXES, **FIXES_ROUND2}
 
     for yml_file in sorted(_ENTRIES_DIR.glob("*.yml")):
         if yml_file.name.startswith("_"):

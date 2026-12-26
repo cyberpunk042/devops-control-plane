@@ -29,7 +29,8 @@ import re
 import threading
 import time
 import uuid
-from typing import TYPE_CHECKING
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
 
 from src.core.services.cdp_test.models import (
     TestRunResult,
@@ -1982,7 +1983,7 @@ def replay_suite(
     suite: TestSuite,
     target_id: str,
     variables: dict[str, str],
-    callback: callable,
+    callback: Callable[[str, dict], None],
     stop_event: threading.Event,
     *,
     run_id: str = "",
@@ -2020,7 +2021,7 @@ def replay_suite(
 
     # Create the result object — use provided run_id for consistency
     # with the ID returned to the frontend by start_replay().
-    result_kwargs = {
+    result_kwargs: dict[str, Any] = {
         "suite_id": suite.id,
         "suite_name": suite.name,
         "total_steps": len(suite.steps),
@@ -2047,7 +2048,7 @@ def replay_suite(
 
     # ── Verify and activate target tab ───────────────────────
     if not ws_url:
-        ws_url = _verify_target_tab(target_id, cdp_port=cdp_port)
+        ws_url = _verify_target_tab(target_id, cdp_port=cdp_port) or ""
     if not ws_url:
         run_result.status = "error"
         run_result.error = f"Target tab not found (id={target_id}). Was it closed?"
@@ -2073,12 +2074,12 @@ def replay_suite(
     # The 2.2s bridge connect happens while the user still sees
     # the DCP admin panel — no blank page staring.
     _t_session = time.monotonic()
-    session = cdp_client.CdpSession(ws_url)
+    session: cdp_client.CdpSession | None = cdp_client.CdpSession(ws_url)
     logger.info(
         "Replay: CdpSession() took %.0fms",
         (time.monotonic() - _t_session) * 1000,
     )
-    if session.connected:
+    if session and session.connected:
         logger.info("Replay using streaming CDP session (%s)", session._mode)
     else:
         logger.warning("Streaming session failed, falling back to one-shot mode")
@@ -2175,7 +2176,7 @@ def replay_suite(
             # Only include main-flow steps (not branch steps)
             if not _st.branch_id:
                 step_list.append(_st)
-            _cur = _st.next_step_id
+            _cur = _st.next_step_id or ""
         # Update total_steps to reflect the initial traversal
         run_result.total_steps = len(step_list)
     else:
@@ -2232,13 +2233,13 @@ def replay_suite(
         })()""", timeout=3.0)
         time.sleep(0.3)  # Let backdrop fade + scroll settle
 
-    captures = {}  # Captured values keyed by step_id (for cross-step assertions)
+    captures: dict[str, Any] = {}  # Captured values keyed by step_id (for cross-step assertions)
 
     # ── Graph-mode detection ──────────────────────────────────
     # If the suite has a steps_dict and start_step_id, we're in
     # graph mode: follow next_step_id edges instead of sequence.
     _graph_mode = bool(suite.steps_dict and suite.start_step_id)
-    _step_lookup: dict[str, object] = {}  # step_id → TestStep
+    _step_lookup: dict[str, Any] = {}  # step_id → TestStep
     if _graph_mode:
         _step_lookup = suite.steps_dict
         logger.info("Replay: graph mode enabled (start=%s, %d steps in graph)",
@@ -2727,7 +2728,7 @@ def start_replay(
     suite: TestSuite,
     target_id: str,
     variables: dict[str, str] | None = None,
-    callback: callable | None = None,
+    callback: Callable[[str, dict], None] | None = None,
     *,
     ws_url: str = "",
     dcp_tab_id: str | None = None,

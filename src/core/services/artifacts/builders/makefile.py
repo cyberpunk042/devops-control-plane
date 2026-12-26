@@ -228,6 +228,7 @@ class MakefileBuilder(ArtifactBuilder):
                 env=env,
             )
 
+            assert proc.stdout is not None  # stdout=PIPE
             for line in iter(proc.stdout.readline, ""):
                 yield evt_log(line.rstrip("\n"), stage_info.name)
 

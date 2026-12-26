@@ -72,6 +72,10 @@ class LanguageBackend(ABC):
             True if the node matches all constraints.
         """
 
+    def _get_parent_map(self, tree: Any) -> dict:
+        """Child→parent map of *tree*; empty when the backend needs none."""
+        return {}
+
     @abstractmethod
     def get_node_context(self, node: Any, tree: Any) -> str:
         """Determine the context of a node in the AST.

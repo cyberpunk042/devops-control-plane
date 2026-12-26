@@ -145,15 +145,15 @@ def content_glossary():
     if not rel_path:
         return jsonify({"error": "Missing 'path' or 'smart_folder' parameter"}), 400
 
-    resolved = resolve_safe_path(rel_path)
-    if resolved is None:
+    target_dir = resolve_safe_path(rel_path)
+    if target_dir is None:
         return jsonify({"error": "Invalid path"}), 404
 
-    if not resolved.is_dir():
+    if not target_dir.is_dir():
         return jsonify({"error": "Not a directory"}), 404
 
     from src.core.services.content.outline import extract_folder_glossary
 
-    result = extract_folder_glossary(resolved, root, recursive=recursive)
+    result = extract_folder_glossary(target_dir, root, recursive=recursive)
 
     return jsonify(result)

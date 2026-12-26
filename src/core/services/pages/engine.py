@@ -62,7 +62,8 @@ def _save_project_yml(project_root: Path, data: dict) -> None:
 def _get_pages_config(project_root: Path) -> dict:
     """Get the pages: section from project.yml."""
     data = _load_project_yml(project_root)
-    return data.get("pages", {})
+    pages: dict = data.get("pages", {})
+    return pages
 
 
 def _set_pages_config(project_root: Path, pages_config: dict) -> None:
@@ -257,7 +258,8 @@ def get_build_status(project_root: Path, name: str) -> dict | None:
     if not meta_path.is_file():
         return None
     try:
-        return json.loads(meta_path.read_text(encoding="utf-8"))
+        data: dict = json.loads(meta_path.read_text(encoding="utf-8"))
+        return data
     except Exception:
         return None
 

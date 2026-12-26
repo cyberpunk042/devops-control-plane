@@ -19,6 +19,7 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -317,7 +318,7 @@ def _detect_wsl_interop() -> dict:
       - curl_exe_path: path to curl.exe if found
       - cdp_channel_level: 0–3 operability level
     """
-    result: dict[str, object] = {
+    result: dict[str, Any] = {
         "available": False,
         "binfmt_registered": False,
         "windows_user": None,

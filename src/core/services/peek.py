@@ -116,7 +116,7 @@ def _get_index_symbols() -> dict[str, list] | None:
         m = get_mediator()
 
         result = m.get("index.symbols")
-        data = result.get("data")
+        data: dict[str, list] | None = result.get("data")
         if data is None:
             return None
         return data

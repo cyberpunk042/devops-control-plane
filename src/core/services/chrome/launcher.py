@@ -230,7 +230,7 @@ def _get_browser_id(port: int) -> str | None:
         if raw:
             try:
                 data = _json.loads(raw)
-                return data.get("webSocketDebuggerUrl", "")
+                return str(data.get("webSocketDebuggerUrl", ""))
             except (ValueError, AttributeError):
                 return raw[:80] if isinstance(raw, str) else None
         return None
@@ -238,7 +238,7 @@ def _get_browser_id(port: int) -> str | None:
         from src.ui.web.cdp_client import get_version
         info = get_version(port=port)
         if info:
-            return info.get("webSocketDebuggerUrl", "")
+            return str(info.get("webSocketDebuggerUrl", ""))
         return None
 
 
@@ -648,6 +648,7 @@ class ChromeLauncher:
         if exit_code is not None:
             stderr = ""
             with contextlib.suppress(Exception):
+                assert proc.stderr is not None  # stderr=PIPE
                 stderr = proc.stderr.read().decode("utf-8", errors="replace")
             raise ChromeStartupFailedError(
                 f"Chrome exited immediately (code={exit_code})",

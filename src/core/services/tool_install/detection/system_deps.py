@@ -43,28 +43,28 @@ def _is_pkg_installed(pkg: str, pkg_manager: str) -> bool:
         if pkg_manager in ("dnf", "yum", "zypper"):
             r = subprocess.run(
                 ["rpm", "-q", pkg],
-                capture_output=True, timeout=10,
+                capture_output=True, text=True, timeout=10,
             )
             return r.returncode == 0
 
         if pkg_manager == "apk":
             r = subprocess.run(
                 ["apk", "info", "-e", pkg],
-                capture_output=True, timeout=10,
+                capture_output=True, text=True, timeout=10,
             )
             return r.returncode == 0
 
         if pkg_manager == "pacman":
             r = subprocess.run(
                 ["pacman", "-Q", pkg],
-                capture_output=True, timeout=10,
+                capture_output=True, text=True, timeout=10,
             )
             return r.returncode == 0
 
         if pkg_manager == "brew":
             r = subprocess.run(
                 ["brew", "ls", "--versions", pkg],
-                capture_output=True, timeout=30,  # brew is slow
+                capture_output=True, text=True, timeout=30,  # brew is slow
             )
             return r.returncode == 0
 

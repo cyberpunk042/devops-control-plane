@@ -365,7 +365,8 @@ def get_scan_view() -> ScanView | None:
         m = get_mediator()
         result = m.peek("index.view")
         if result is not None:
-            return result["data"]
+            data: ScanView = result["data"]
+            return data
     except (RuntimeError, KeyError, Exception):
         pass
     return None
@@ -637,13 +638,13 @@ def incremental_symbols(
         if not abs_path.is_file():
             continue
         try:
-            analysis = registry.parse_file(abs_path, project_root)
-            if analysis is None:
+            parsed = registry.parse_file(abs_path, project_root)
+            if parsed is None:
                 continue
-            for sym in analysis.symbols:
+            for sym in parsed.symbols:
                 entry = IndexSymbolEntry(
                     name=sym.name,
-                    file=analysis.path,
+                    file=parsed.path,
                     line=sym.lineno,
                     kind=sym.kind,
                 )
@@ -1219,7 +1220,8 @@ def register_index(mediator: QueryMediator) -> None:
         _state["symbol_acc"] = incremental_symbols(
             root, delta, _state["symbol_acc"],
         )
-        return _state["symbol_acc"]
+        symbol_acc: dict[str, list[IndexSymbolEntry]] = _state["symbol_acc"]
+        return symbol_acc
 
     tree.register(TreeRegistration(
         path="index.symbols",
@@ -1237,7 +1239,8 @@ def register_index(mediator: QueryMediator) -> None:
         _state["peek_acc"] = incremental_peek(
             root, delta, symbols, scan, _state["peek_acc"],
         )
-        return _state["peek_acc"]
+        peek_acc: dict[str, dict[str, list[dict]]] = _state["peek_acc"]
+        return peek_acc
 
     tree.register(TreeRegistration(
         path="index.peek",

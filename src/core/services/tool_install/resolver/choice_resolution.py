@@ -74,7 +74,7 @@ def _resolve_choice_option(
         for key, expected in hw.items():
             # Dot-path resolution into system_profile
             parts = key.split(".")
-            val = system_profile
+            val: Any = system_profile
             for p in parts:
                 if isinstance(val, dict):
                     val = val.get(p)
@@ -203,11 +203,11 @@ def _input_condition_met(
             expected = cond.get("equals")
             actual = answers.get(choice_id)
             if expected is not None:
-                return actual == expected
+                return bool(actual == expected)
             # "not_equals"
             not_expected = cond.get("not_equals")
             if not_expected is not None:
-                return actual != not_expected
+                return bool(actual != not_expected)
             return actual is not None
 
         # Profile-dependent: {"profile": "has_systemd", "equals": True}
@@ -215,7 +215,7 @@ def _input_condition_met(
             key = cond["profile"]
             expected = cond.get("equals")
             parts = key.split(".")
-            val = system_profile
+            val: Any = system_profile
             for p in parts:
                 if isinstance(val, dict):
                     val = val.get(p)
@@ -223,7 +223,7 @@ def _input_condition_met(
                     val = None
                     break
             if expected is not None:
-                return val == expected
+                return bool(val == expected)
             return bool(val)
 
     return True
@@ -562,7 +562,7 @@ def _apply_inputs(
 
     def _sub_list(lst: list) -> list:
         """Recursively substitute in a list (command args)."""
-        result = []
+        result: list = []
         for item in lst:
             if isinstance(item, str):
                 result.append(_sub_str(item))
@@ -576,7 +576,7 @@ def _apply_inputs(
 
     def _sub_dict(d: dict) -> dict:
         """Recursively substitute in a dict."""
-        result = {}
+        result: dict = {}
         for k, v in d.items():
             if isinstance(v, str):
                 result[k] = _sub_str(v)

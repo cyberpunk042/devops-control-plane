@@ -684,7 +684,7 @@ class FlaskRouteAnalyzer:
             elif isinstance(sub.func, ast.Attribute):
                 # Get the full dotted name for method calls
                 parts = []
-                obj = sub.func
+                obj: ast.expr = sub.func
                 while isinstance(obj, ast.Attribute):
                     parts.append(obj.attr)
                     obj = obj.value

@@ -15,6 +15,7 @@ import subprocess
 import time
 from datetime import UTC
 from pathlib import Path
+from typing import Any
 
 from src.core.services.audit.models import wrap_result
 
@@ -200,8 +201,8 @@ def _detect_large_files(project_root: Path) -> dict:
             "suggestions": [str, ...],
         }
     """
-    large = []
-    binaries = []
+    large: list[dict[str, Any]] = []
+    binaries: list[dict[str, Any]] = []
 
     for f in sorted(project_root.rglob("*")):
         # Skip excluded dirs

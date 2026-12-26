@@ -8,6 +8,7 @@ Node.js (eslint + prettier) lint steps.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 from src.core.models.template import GeneratedFile
@@ -36,7 +37,7 @@ def _node_lint_steps() -> str:
 """
 
 
-_LINT_STEPS: dict[str, callable] = {
+_LINT_STEPS: dict[str, Callable[..., str]] = {
     "python": _python_lint_steps,
     "node": _node_lint_steps,
     "typescript": _node_lint_steps,

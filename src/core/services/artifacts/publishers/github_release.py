@@ -65,7 +65,7 @@ class GitHubReleasePublisher(ArtifactPublisher):
         ]
         yield evt_pipeline_start(stage_list)
         pipeline_start = time.time()
-        stage_results = []
+        stage_results: list[dict] = []
 
         # ── Stage 1: Validate ──
         yield evt_stage_start("validate", "Validate")

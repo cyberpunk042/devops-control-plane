@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -392,7 +393,10 @@ def handle_edit_pom_java_version(ctx: UpgradeContext, mode: str) -> dict:
     return {"ok": False, "error": "No pom.xml or build.gradle found"}
 
 
-def _edit_xml_version(path, project_root, new_value, mode, patterns, desc):
+def _edit_xml_version(
+    path: Path, project_root: Path, new_value: str, mode: str,
+    patterns: list[str], desc: str,
+) -> dict:
     rel = str(path.relative_to(project_root))
     content = path.read_text(encoding="utf-8")
     olds, nc = [], content
@@ -411,7 +415,7 @@ def _edit_xml_version(path, project_root, new_value, mode, patterns, desc):
     return {"ok": True, "summary": f"Updated {rel}", "file": rel, "old_value": olds[0], "new_value": new_value}
 
 
-def _edit_gradle_version(path, project_root, new_value, mode):
+def _edit_gradle_version(path: Path, project_root: Path, new_value: str, mode: str) -> dict:
     rel = str(path.relative_to(project_root))
     content = path.read_text(encoding="utf-8")
     olds, nc = [], content

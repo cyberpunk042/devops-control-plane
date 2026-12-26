@@ -642,10 +642,10 @@ class FixEngine:
                 for parent in ast.walk(tree):
                     for child in ast.iter_child_nodes(parent):
                         parent_map[id(child)] = parent
-                parent = parent_map.get(id(node))
-                if isinstance(parent, (ast.Import, ast.ImportFrom)):
+                owner = parent_map.get(id(node))
+                if isinstance(owner, (ast.Import, ast.ImportFrom)):
                     continue
-                if isinstance(parent, ast.alias):
+                if isinstance(owner, ast.alias):
                     continue
 
                 replacements.append((

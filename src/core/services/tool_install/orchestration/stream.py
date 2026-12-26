@@ -269,7 +269,7 @@ def stream_step_execution(
         for k in ("shell_restart", "reboot_required", "service_restart")
     ) else []
 
-    done_event: dict[str, Any] = {
+    done_event = {
         "type": "done",
         "ok": True,
         "plan_id": plan_id,

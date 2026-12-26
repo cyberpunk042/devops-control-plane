@@ -185,9 +185,9 @@ def _cache_or_needs_scan(root, cache_key, compute_fn, bust):
     if mediator_path:
         try:
             m = get_mediator()
-            result = m.peek(mediator_path)
-            if result is not None:
-                data = result.get("data")
+            cached = m.peek(mediator_path)
+            if cached is not None:
+                data = cached.get("data")
                 if data is not None:
                     return data
         except Exception:

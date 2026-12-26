@@ -55,7 +55,7 @@ POLL_INTERVAL_S = 5.0
 # ── Runtime-mutable watcher state ───────────────────────────────
 # Read by the poll loop each iteration so config changes take effect
 # without restarting the thread.
-watcher_state: dict[str, object] = {
+watcher_state: dict[str, Any] = {
     "poll_interval": POLL_INTERVAL_S,
     "smart_dispatch": True,
     "enabled": True,

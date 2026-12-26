@@ -28,7 +28,8 @@ smart_folders_bp = Blueprint("smart_folders", __name__)
 
 def _load_config() -> dict:
     """Load project config."""
-    return config_ops.read_config(_project_root()).get("config", {})
+    config: dict = config_ops.read_config(_project_root()).get("config", {})
+    return config
 
 
 # ── List configured smart folders ───────────────────────────────────

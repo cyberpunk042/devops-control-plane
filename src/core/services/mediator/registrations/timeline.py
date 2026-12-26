@@ -277,8 +277,8 @@ def register_timeline(mediator: QueryMediator) -> None:
         all_entry_dicts.sort(key=lambda d: d.get("ts", 0), reverse=True)
 
         # ── Build chains and calendar from event store ────────────
-        chains_data = []
-        calendar_data = []
+        chains_data: list[dict[str, Any]] = []
+        calendar_data: list[dict[str, Any]] = []
         if event_store and event_store.count() > 0:
             from src.core.services.events.projections.calendar import CalendarProjection
             from src.core.services.events.projections.chains import ChainProjection
@@ -315,6 +315,7 @@ def register_timeline(mediator: QueryMediator) -> None:
         chains_data.sort(key=lambda c: c.get("last_ts", 0), reverse=True)
 
         # Build facets: start from event store, merge external adapters
+        facets: dict[str, Any]
         if event_store and event_store.count() > 0:
             from src.core.services.events.projections.domains import DomainProjection
             facets = DomainProjection(event_store).build()

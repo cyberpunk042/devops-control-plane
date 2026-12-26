@@ -14,6 +14,7 @@ import json as _json
 import logging
 import textwrap as _textwrap
 from pathlib import Path
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -284,7 +285,7 @@ def setup_dns(root: Path, data: dict) -> dict:
                 "secretName": f"{domain.replace('.', '-')}-tls",
             }]
 
-        ingress_manifest = {
+        ingress_manifest: dict[str, Any] = {
             "apiVersion": "networking.k8s.io/v1",
             "kind": "Ingress",
             "metadata": {

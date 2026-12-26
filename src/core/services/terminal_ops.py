@@ -118,6 +118,7 @@ def _smoke_test_terminal(entry: dict, timeout: float = 2.0) -> bool:
             # Crashed (negative = signal, positive = error)
             stderr_out = ""
             with contextlib.suppress(Exception):
+                assert proc.stderr is not None  # stderr=PIPE
                 stderr_out = proc.stderr.read().decode(errors="replace")[:200]
             logger.warning(
                 "Terminal '%s' crashed (rc=%d): %s",
@@ -137,7 +138,8 @@ def detect_terminal() -> str | None:
         if not shutil.which(entry["name"]):
             continue
         if _smoke_test_terminal(entry):
-            return entry["name"]
+            name: str = entry["name"]
+            return name
     return None
 
 
@@ -262,6 +264,7 @@ def spawn_terminal(
                 # Process already died — this terminal is broken
                 stderr_out = ""
                 with contextlib.suppress(Exception):
+                    assert proc.stderr is not None  # stderr=PIPE
                     stderr_out = proc.stderr.read().decode(errors="replace")[:300]
                 logger.warning(
                     "Terminal '%s' crashed immediately (rc=%d): %s",

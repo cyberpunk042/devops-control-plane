@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import time
+from collections.abc import Generator
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -71,7 +72,8 @@ def _save_project_yml(project_root: Path, data: dict) -> None:
 def _get_artifacts_config(project_root: Path) -> dict:
     """Get the artifacts: section from project.yml."""
     data = _load_project_yml(project_root)
-    return data.get("artifacts", {})
+    artifacts: dict = data.get("artifacts", {})
+    return artifacts
 
 
 def _set_artifacts_config(project_root: Path, artifacts_config: dict) -> None:
@@ -174,7 +176,8 @@ def get_build_status(project_root: Path, name: str) -> dict | None:
         return None
     try:
         with open(meta_path) as f:
-            return json.load(f)
+            data: dict = json.load(f)
+            return data
     except (json.JSONDecodeError, OSError):
         return None
 
@@ -203,7 +206,7 @@ def _save_build_status(
 
 def build_target_stream(
     project_root: Path, name: str
-) -> __import__("typing").Generator[str, None, None]:
+) -> Generator[str, None, None]:
     """Build an artifact target, yielding JSON event strings for SSE.
 
     Resolves the builder, runs the build, saves the result.
@@ -593,7 +596,7 @@ def publish_target_stream(
     version: str = "",
     release_notes: str = "",
     tag_name: str = "",
-) -> __import__("typing").Generator[str, None, None]:
+) -> Generator[str, None, None]:
     """Publish an artifact, yielding JSON event strings for SSE.
 
     Args:

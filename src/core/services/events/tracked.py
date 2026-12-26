@@ -448,10 +448,12 @@ def _extract_response(response) -> dict | None:
     if isinstance(response, tuple):
         response = response[0]
     if hasattr(response, "get_json"):
-        return response.get_json(silent=True)
+        parsed: dict | None = response.get_json(silent=True)
+        return parsed
     if hasattr(response, "data"):
         try:
-            return json.loads(response.data)
+            data: dict = json.loads(response.data)
+            return data
         except Exception:
             pass
     return None

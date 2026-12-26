@@ -591,7 +591,7 @@ def _render_smart_markdown(result) -> str:
         )
 
         # Summary by pair
-        pairs = Counter()
+        pairs: Counter[tuple[str, str]] = Counter()
         for c in result.lateral_couplings:
             pairs[(c.source_package, c.target_package)] += 1
 

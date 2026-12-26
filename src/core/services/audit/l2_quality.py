@@ -127,7 +127,7 @@ def _detect_hotspots(analyses: dict[str, FileAnalysis]) -> list[dict]:
         - no_docstrings: file with 0% docstring coverage and > 3 symbols
         - god_class: class with > 15 methods
     """
-    hotspots = []
+    hotspots: list[dict] = []
 
     for rel_path, analysis in analyses.items():
         m = analysis.metrics
@@ -238,7 +238,7 @@ def _naming_analysis(analyses: dict[str, FileAnalysis]) -> dict:
     correct = 0
     wrong = 0
     unconv = 0
-    violations = []
+    violations: list[dict] = []
 
     for rel_path, analysis in analyses.items():
         lang = analysis.language

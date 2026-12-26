@@ -210,7 +210,8 @@ class NpmAdapter(EcosystemAdapter):
             req = urllib.request.Request(url, headers={"Accept": "application/json"})
             with urllib.request.urlopen(req, timeout=10) as resp:
                 data = _json.loads(resp.read())
-                return data.get("dist-tags", {}).get("latest")
+                latest: str | None = data.get("dist-tags", {}).get("latest")
+                return latest
         except Exception:
             return None
 

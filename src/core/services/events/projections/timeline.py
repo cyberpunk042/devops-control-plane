@@ -157,8 +157,8 @@ class TimelineProjection:
     def __init__(self, store: EventStore) -> None:
         self._store = store
 
-    def build(self, limit: int = 5000) -> list[dict[str, Any]]:
-        """Build timeline entries from all events."""
+    def build(self, limit: int = 5000) -> list[tuple[str, TimelineEntry, dict[str, Any]]]:
+        """Build ``(domain, entry, entry as dict)`` for every event."""
         events = self._store.all_events()
         entries = []
 

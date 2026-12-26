@@ -14,6 +14,7 @@ import contextlib
 import json
 import logging
 from pathlib import Path
+from typing import Literal
 
 from src.core.services.chat.chat_crypto import decrypt_text, encrypt_text, is_encrypted
 from src.core.services.chat.chat_refs import parse_refs
@@ -153,7 +154,7 @@ def send_message(
     trace_id: str | None = None,
     publish: bool = False,
     encrypt: bool = False,
-    source: str = "manual",
+    source: Literal["manual", "trace", "system"] = "manual",
 ) -> ChatMessage:
     """Send a message.
 

@@ -139,7 +139,7 @@ def remove_recorder(target_ws_url: str) -> bool:
     if result:
         value = result.get("result", {}).get("result", {}).get("value")
         logger.info("CDP recorder removal: %s", value)
-        return value == "removed"
+        return bool(value == "removed")
     return False
 
 
@@ -176,7 +176,7 @@ def pause_recorder(target_ws_url: str) -> bool:
     result = cdp_client.evaluate_js(target_ws_url, js, timeout=2.0)
     if result:
         value = result.get("result", {}).get("result", {}).get("value")
-        return value == "paused"
+        return bool(value == "paused")
     return False
 
 
@@ -201,7 +201,7 @@ def resume_recorder(target_ws_url: str) -> bool:
     result = cdp_client.evaluate_js(target_ws_url, js, timeout=2.0)
     if result:
         value = result.get("result", {}).get("result", {}).get("value")
-        return value == "resumed"
+        return bool(value == "resumed")
     return False
 
 

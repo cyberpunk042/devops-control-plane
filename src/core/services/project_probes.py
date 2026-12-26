@@ -392,9 +392,9 @@ def probe_dns(root: Path) -> dict:
     # Count zone files in dns/ dir
     zone_files: list[str] = []
     if has_dns_dir:
-        for f in (root / "dns").iterdir():
-            if f.is_file() and f.suffix in (".zone", ".json"):
-                zone_files.append(f.name)
+        for entry in (root / "dns").iterdir():
+            if entry.is_file() and entry.suffix in (".zone", ".json"):
+                zone_files.append(entry.name)
 
     # Determine overall status
     effective_domain = domain or cname_domain
@@ -455,7 +455,7 @@ def suggest_next(statuses: dict) -> str | None:
                 for d in deps
             )
             if deps_met:
-                return key
+                return str(key)
     return None
 
 

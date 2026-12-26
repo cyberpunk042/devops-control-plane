@@ -80,9 +80,9 @@ def delete_generated_configs(root: Path, target: str) -> dict:
                     if fp.is_file():
                         fp.unlink()
                         deleted.append(f)
-                for f in root.glob("docker-compose*.y*ml"):
-                    rel = str(f.relative_to(root))
-                    f.unlink()
+                for compose in root.glob("docker-compose*.y*ml"):
+                    rel = str(compose.relative_to(root))
+                    compose.unlink()
                     deleted.append(rel)
             elif t == "k8s":
                 k8s_dir = root / "k8s"

@@ -151,7 +151,8 @@ def tier_priority_for_path(
     tier_name = tier_for_path(path)
     tiers = (config or _DEFAULTS).get("tiers", {})
     tier_cfg = tiers.get(tier_name, {})
-    return tier_cfg.get("priority", 3)  # fallback to LOW
+    priority: int = tier_cfg.get("priority", 3)
+    return priority
 
 
 # ── Public API ──────────────────────────────────────────────────

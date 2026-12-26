@@ -216,7 +216,8 @@ def peek_topic(
 
 def _find_group(resolved: dict, module_name: str) -> dict | None:
     """Find a module group by name in the resolved smart folder."""
-    for g in resolved.get("groups", []):
+    groups: list[dict] = resolved.get("groups", [])
+    for g in groups:
         if g["module"] == module_name:
             return g
     return None
@@ -239,7 +240,8 @@ def _find_first_doc(node: dict, max_depth: int) -> dict | None:
         return None
     # This node's own files
     if node.get("files"):
-        return node["files"][0]
+        first: dict = node["files"][0]
+        return first
     # Recurse into children
     for child in node.get("children", []):
         found = _find_first_doc(child, max_depth - 1)

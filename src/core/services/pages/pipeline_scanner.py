@@ -224,11 +224,11 @@ def _analyze_shell_script(content: str, script: DetectedScript) -> None:
         r'^\s*OUTPUT_DIR\s*=\s*["\']?(.+?)["\']?\s*$'
     )
     for i, line in enumerate(lines, 1):
-        m = output_dir_re.match(line)
-        if m:
+        output_match = output_dir_re.match(line)
+        if output_match:
             output_dir_line = line
             output_dir_lineno = i
-            output_dir_value = m.group(1)
+            output_dir_value = output_match.group(1)
             break
 
     if "DEVOPS_OUTPUT_DIR" in content or "DEVOPS_" in content:

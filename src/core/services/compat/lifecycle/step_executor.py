@@ -14,10 +14,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from ..analysis.engine import DetectionEngine
     from ..analysis.finding import Finding
     from ..backends.base import LanguageBackend
     from ..database.registry import FeatureRegistry
+    from ..database.schema import FeatureEntry
     from ..fix.engine import FixEngine, ModuleFixResult
 
 from .state_machine import StepState, StepStateMachine, determine_state
@@ -309,7 +312,7 @@ class StepExecutor:
         module_dir: Path,
         target_version: str,
         project_root: Path,
-        feature_filter: object,
+        feature_filter: Callable[[FeatureEntry], bool],
         direction: str,
         module_configs: list[dict] | None,
     ) -> StepExecutionResult:

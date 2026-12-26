@@ -39,6 +39,7 @@ import os
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 
 def main() -> int:
@@ -938,7 +939,7 @@ def _render_json(init_result, doc_result) -> str:
     """Render the code hygiene audit as JSON."""
     from dataclasses import asdict
 
-    data = {
+    data: dict[str, Any] = {
         "generated": datetime.now(UTC).isoformat(),
     }
 

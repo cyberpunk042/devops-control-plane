@@ -31,15 +31,13 @@ def _evaluate_condition(
     if condition is None:
         return True
     if condition == "has_systemd":
-        return system_profile.get("capabilities", {}).get("systemd", False)
+        return bool(system_profile.get("capabilities", {}).get("systemd", False))
     if condition == "has_openrc":
-        return (
-            system_profile.get("init_system", {}).get("type") == "openrc"
-        )
+        return bool(system_profile.get("init_system", {}).get("type") == "openrc")
     if condition == "not_root":
         return not system_profile.get("capabilities", {}).get("is_root", False)
     if condition == "is_root":
-        return system_profile.get("capabilities", {}).get("is_root", False)
+        return bool(system_profile.get("capabilities", {}).get("is_root", False))
     if condition == "not_container":
         return not system_profile.get("container", {}).get("in_container", False)
     if condition == "has_docker":

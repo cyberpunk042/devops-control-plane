@@ -14,6 +14,7 @@ import shutil
 import sys
 import time as _time  # separate alias; `time` is imported locally in l0_system_profile
 from pathlib import Path
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -167,12 +168,12 @@ def _detect_runtime(project_root: Path) -> dict:
     venv_dirs = [".venv", "venv", ".env", "env"]
     found_venvs: list[dict] = []
     for name in venv_dirs:
-        p = project_root / name
-        if p.is_dir() and (p / "bin" / "python").exists():
+        venv = project_root / name
+        if venv.is_dir() and (venv / "bin" / "python").exists():
             found_venvs.append({
                 "path": name,
-                "python": str(p / "bin" / "python"),
-                "active": str(p.resolve()) in sys.prefix,
+                "python": str(venv / "bin" / "python"),
+                "active": str(venv.resolve()) in sys.prefix,
             })
 
     return {
@@ -336,7 +337,7 @@ def _detect_manifests(project_root: Path) -> list[dict]:
 # that doesn't correspond to file changes.
 
 
-_deep_cache: dict[str, object] = {}  # {"data": {...}, "ts": float}
+_deep_cache: dict[str, Any] = {}  # {"data": {...}, "ts": float}
 _DEEP_CACHE_TTL = 300  # 5 minutes
 
 from src.core.services.audit.l0_deep_detectors import (  # noqa: E402

@@ -98,7 +98,8 @@ def load_plan_state(plan_id: str) -> dict | None:
     if not path.is_file():
         return None
     try:
-        return json.loads(path.read_text())
+        data: dict = json.loads(path.read_text())
+        return data
     except (json.JSONDecodeError, OSError) as exc:
         logger.warning("Failed to load plan state %s: %s", plan_id, exc)
         return None

@@ -876,7 +876,7 @@ def _generic_update_deps(ctx, mode, language_label, check_fn, find_alt_fn) -> di
     Runs the compat check first, then for each incompatible dep
     queries for older compatible versions.
     """
-    compat_result = check_fn(ctx, mode)
+    compat_result: dict = check_fn(ctx, mode)
     if not compat_result.get("ok"):
         return compat_result
 

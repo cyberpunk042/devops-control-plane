@@ -125,16 +125,15 @@ def _validate_cross_domain(
 def _extract_pod_spec(res: dict) -> dict | None:
     """Extract the pod spec from a workload resource."""
     kind = res.get("kind", "")
-    spec = res.get("spec", {})
+    spec: dict = res.get("spec", {})
     if kind == "Pod":
         return spec
-    if kind in ("Deployment", "StatefulSet", "DaemonSet", "ReplicaSet"):
-        return spec.get("template", {}).get("spec", {})
-    if kind == "Job":
-        return spec.get("template", {}).get("spec", {})
     if kind == "CronJob":
-        return spec.get("jobTemplate", {}).get("spec", {}).get("template", {}).get("spec", {})
-    return None
+        spec = spec.get("jobTemplate", {}).get("spec", {})
+    elif kind not in ("Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Job"):
+        return None
+    pod_spec: dict = spec.get("template", {}).get("spec", {})
+    return pod_spec
 
 
 def _cross_docker_k8s(

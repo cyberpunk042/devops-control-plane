@@ -499,7 +499,7 @@ class TransportRouter:
         try:
             req = urllib.request.Request(url)
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                body = resp.read().decode("utf-8")
+                body: str = resp.read().decode("utf-8")
             lat = (time.monotonic() - t0) * 1000
             self._health[channel].record_success(lat)
             logger.debug(
@@ -530,7 +530,7 @@ class TransportRouter:
         try:
             req = urllib.request.Request(url, method="PUT")
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                body = resp.read().decode("utf-8")
+                body: str = resp.read().decode("utf-8")
             lat = (time.monotonic() - t0) * 1000
             self._health[channel].record_success(lat)
             return body

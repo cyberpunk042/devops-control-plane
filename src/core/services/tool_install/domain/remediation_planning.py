@@ -355,7 +355,8 @@ def _get_family(system_profile: dict | None) -> str:
     """Extract distro family from system_profile."""
     if not system_profile:
         return ""
-    return system_profile.get("distro", {}).get("family", "")
+    family: str = system_profile.get("distro", {}).get("family", "")
+    return family
 
 
 def _get_available_pms(system_profile: dict | None) -> list[str]:

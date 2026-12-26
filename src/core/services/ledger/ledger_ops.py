@@ -157,7 +157,8 @@ def get_saved_audit(
     if not audit_path.is_file():
         return None
     try:
-        return json.loads(audit_path.read_text(encoding="utf-8"))
+        data: dict[str, Any] = json.loads(audit_path.read_text(encoding="utf-8"))
+        return data
     except (json.JSONDecodeError, OSError) as e:
         logger.warning("Failed to read saved audit %s: %s", snapshot_id, e)
         return None

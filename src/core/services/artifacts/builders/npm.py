@@ -126,6 +126,7 @@ class NpmBuilder(ArtifactBuilder):
                 bufsize=1,
                 env=build_env,
             )
+            assert proc.stdout is not None  # stdout=PIPE
             for line in iter(proc.stdout.readline, ""):
                 yield evt_log(line.rstrip("\n"), "install")
             proc.wait()
@@ -172,6 +173,7 @@ class NpmBuilder(ArtifactBuilder):
                 bufsize=1,
                 env=build_env,
             )
+            assert proc.stdout is not None  # stdout=PIPE
             for line in iter(proc.stdout.readline, ""):
                 yield evt_log(line.rstrip("\n"), "build")
             proc.wait()

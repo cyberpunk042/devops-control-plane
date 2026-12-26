@@ -193,7 +193,8 @@ def de_escalate_chain(chain: dict) -> dict | None:
     # The new top entry becomes "ready" (its deps are now satisfied)
     stack[0]["status"] = "ready"
     chain["status"] = "de_escalating"
-    return stack[0]
+    top: dict = stack[0]
+    return top
 
 
 def mark_chain_executing(chain: dict) -> dict:
@@ -320,7 +321,7 @@ def load_chain(chain_id: str) -> dict | None:
     if not path.is_file():
         return None
     try:
-        chain = json.loads(path.read_text())
+        chain: dict = json.loads(path.read_text())
         # Restore sets from lists
         if isinstance(chain.get("visited_tools"), list):
             chain["visited_tools"] = set(chain["visited_tools"])

@@ -404,7 +404,7 @@ def _analyze_makefile(
 ) -> tuple[list[ImportInfo], list[SymbolInfo], FileMetrics, dict]:
     targets = _RE_MAKE_TARGET.findall(source)
     phony_lines = _RE_MAKE_PHONY.findall(source)
-    phonies = set()
+    phonies: set[str] = set()
     for line in phony_lines:
         phonies.update(t.strip() for t in line.split())
     includes = _RE_MAKE_INCLUDE.findall(source)
@@ -642,7 +642,7 @@ def _analyze_markdown(
     todos = _RE_MD_TODO.findall(source)
 
     # Heading hierarchy
-    h_levels = {}
+    h_levels: dict[str, int] = {}
     for hashes, _ in headings:
         level = len(hashes)
         h_levels[f"h{level}"] = h_levels.get(f"h{level}", 0) + 1

@@ -191,7 +191,7 @@ def _can_reach(endpoint: str, *, timeout: int = 5) -> bool:
     # Check cache
     cached = _REACH_CACHE.get(host)
     if cached and (time.time() - cached["ts"]) < 60:
-        return cached["ok"]
+        return bool(cached["ok"])
 
     try:
         req = urllib.request.Request(

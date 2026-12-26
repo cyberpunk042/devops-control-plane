@@ -835,7 +835,7 @@ def gh_auth_device_poll_http(
 
     # ── Saving state: gh auth login running in background ──
     if session.get("state") == "saving":
-        bg_result = session.get("bg_result")
+        bg_result: dict | None = session.get("bg_result")
         if bg_result is not None:
             # Background thread finished — return final result
             del _device_sessions[session_id]

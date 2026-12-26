@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 def run_docker(
     *args: str,
     cwd: Path,
-    timeout: int = 60,
+    timeout: float = 60,
 ) -> subprocess.CompletedProcess[str]:
     """Run a docker command and return the result."""
     return subprocess.run(

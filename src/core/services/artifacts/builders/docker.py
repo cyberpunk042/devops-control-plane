@@ -58,7 +58,7 @@ class DockerBuilder(ArtifactBuilder):
 
     def _resolve_tag(self, target: ArtifactTarget, project_root: Path) -> str:
         """Resolve the image tag from config or project name."""
-        tag = target.config.get("tag", "")
+        tag: str = target.config.get("tag", "")
         if tag:
             return tag
 
@@ -88,7 +88,7 @@ class DockerBuilder(ArtifactBuilder):
         yield evt_pipeline_start(stage_list)
 
         pipeline_start = time.time()
-        stage_results = []
+        stage_results: list[dict] = []
 
         # ── Stage 1: Detect engine ──
         yield evt_stage_start("detect", "Detect Engine")
@@ -163,6 +163,7 @@ class DockerBuilder(ArtifactBuilder):
                 },
             )
 
+            assert proc.stdout is not None  # stdout=PIPE
             for line in iter(proc.stdout.readline, ""):
                 yield evt_log(line.rstrip("\n"), "build")
 

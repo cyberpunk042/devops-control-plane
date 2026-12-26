@@ -16,6 +16,7 @@ import platform
 import re
 import shutil
 import subprocess
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -96,7 +97,7 @@ def _parse_version_tuple(version_str: str) -> list[int]:
 
 def _detect_container() -> dict:
     """Detect if running inside a container (Docker, K8s, podman)."""
-    result: dict[str, object] = {
+    result: dict[str, Any] = {
         "in_container": False,
         "runtime": None,
         "in_k8s": False,
@@ -161,7 +162,7 @@ def _detect_container() -> dict:
 
 def _detect_capabilities() -> dict:
     """Detect system capabilities: systemd, sudo, root."""
-    result: dict[str, object] = {
+    result: dict[str, Any] = {
         "has_systemd": False,
         "systemd_state": None,
         "has_sudo": shutil.which("sudo") is not None,
@@ -187,7 +188,7 @@ def _detect_capabilities() -> dict:
         try:
             r = subprocess.run(
                 ["sudo", "-n", "true"],
-                capture_output=True, timeout=5,
+                capture_output=True, text=True, timeout=5,
             )
             result["passwordless_sudo"] = r.returncode == 0
         except (subprocess.TimeoutExpired, OSError):
@@ -298,7 +299,7 @@ def _detect_os() -> dict:
     if machine.lower() == "aarch64" and pointer_bits == 32:
         machine = "armv7l"
 
-    info: dict[str, object] = {
+    info: dict[str, Any] = {
         "system": system,
         "release": platform.release(),
         "machine": machine,
@@ -369,7 +370,7 @@ def _detect_os() -> dict:
     info["libraries"] = _detect_libraries()
 
     # ── Hardware basics (fast tier) ────────────────────────────
-    hw: dict[str, object] = {
+    hw: dict[str, Any] = {
         "cpu_cores": os.cpu_count() or 1,
         "arch": info["arch"],
     }

@@ -20,6 +20,7 @@ import contextlib
 import json
 import logging
 import re
+import subprocess
 import threading as _threading
 import time as _time
 from pathlib import Path
@@ -31,6 +32,7 @@ from src.core.services.wsl_transport.ps_bridge import (
     bridge_status,
     warm_bridge,
 )
+from src.core.services.wsl_transport.websocket import PyWebSocket
 
 logger = logging.getLogger(__name__)
 
@@ -77,7 +79,8 @@ def _get_json(
     if raw is None:
         return None
     try:
-        return json.loads(raw)
+        data: dict | list = json.loads(raw)
+        return data
     except (ValueError, json.JSONDecodeError):
         return None
 
@@ -132,7 +135,8 @@ def get_version(*, port: int | None = None) -> dict | None:
             "WebKit-Version": "..."
         }
     """
-    return _get_json("/json/version", port=port)
+    version = _get_json("/json/version", port=port)
+    return version if isinstance(version, dict) else None
 
 
 def get_targets(*, port: int | None = None) -> list[dict]:
@@ -233,7 +237,8 @@ def create_tab(url: str, *, port: int | None = None) -> dict | None:
     if raw is None:
         return None
     try:
-        return json.loads(raw)
+        data: dict = json.loads(raw)
+        return data
     except (ValueError, json.JSONDecodeError):
         return None
 
@@ -635,13 +640,13 @@ class CdpSession:
     )
 
     def __init__(self, ws_url: str, connect_timeout: float = 10.0):
-        self._ws = None
-        self._fresh_process = None
+        self._ws: PyWebSocket | None = None
+        self._fresh_process: subprocess.Popen[str] | None = None
         self._connected = False
         self._cmd_id = 0
         self._ws_url = ws_url
         self._mode = ""
-        self._script_path = None
+        self._script_path: str | None = None
 
         import time as _t
         _t0 = _t.monotonic()
@@ -776,7 +781,7 @@ class CdpSession:
             win_path = tmp_path
 
         try:
-            self._fresh_process = subprocess.Popen(
+            process = subprocess.Popen(
                 [
                     "powershell.exe", "-NoProfile",
                     "-ExecutionPolicy", "Bypass",
@@ -787,12 +792,15 @@ class CdpSession:
                 stderr=subprocess.PIPE,
                 text=True,
             )
+            self._fresh_process = process
+            assert process.stdout is not None  # stdout=PIPE
+            ready_output = process.stdout
 
             connected = [False]
 
             def _wait():
                 try:
-                    line = self._fresh_process.stdout.readline().strip()
+                    line = ready_output.readline().strip()
                     connected[0] = (line == "CONNECTED")
                 except Exception:
                     pass
@@ -824,7 +832,7 @@ class CdpSession:
             return self._ws is not None
         if self._mode == "bridge":
             bs = bridge_status()
-            return bs.get("ready", False)
+            return bool(bs.get("ready", False))
         if self._mode == "fresh_ps":
             return (
                 self._fresh_process is not None
@@ -892,19 +900,22 @@ class CdpSession:
 
     def _evaluate_python(self, cmd: str, timeout: float) -> dict | None:
         """Send/receive via Python socket WebSocket."""
-        old_timeout = self._ws._sock.gettimeout()
-        self._ws._sock.settimeout(timeout)
+        ws = self._ws
+        assert ws is not None  # "python" mode is only set with a socket
+        old_timeout = ws._sock.gettimeout()
+        ws._sock.settimeout(timeout)
         try:
-            self._ws.send(cmd)
-            resp = self._ws.recv()
-            return json.loads(resp)
+            ws.send(cmd)
+            resp = ws.recv()
+            data: dict = json.loads(resp)
+            return data
         except Exception as exc:
             logger.warning("CdpSession Python eval failed: %s", exc)
             self._connected = False
             return None
         finally:
             with contextlib.suppress(Exception):
-                self._ws._sock.settimeout(old_timeout)
+                ws._sock.settimeout(old_timeout)
 
     def _evaluate_fresh_ps(
         self, cmd: str, timeout: float,
@@ -913,16 +924,18 @@ class CdpSession:
         proc = self._fresh_process
         if not proc or proc.poll() is not None:
             return None
+        proc_in, proc_out = proc.stdin, proc.stdout
+        assert proc_in is not None and proc_out is not None  # both are PIPE
 
         try:
-            proc.stdin.write(cmd + "\n")
-            proc.stdin.flush()
+            proc_in.write(cmd + "\n")
+            proc_in.flush()
 
             result_holder: list[dict | None] = [None]
 
             def _read():
                 try:
-                    line = proc.stdout.readline().strip()
+                    line = proc_out.readline().strip()
                     if line:
                         result_holder[0] = json.loads(line)
                 except Exception:
@@ -954,6 +967,7 @@ class CdpSession:
         if self._mode == "fresh_ps" and self._fresh_process:
             if self._fresh_process.poll() is None:
                 try:
+                    assert self._fresh_process.stdin is not None  # stdin=PIPE
                     self._fresh_process.stdin.write("EXIT\n")
                     self._fresh_process.stdin.flush()
                     self._fresh_process.wait(timeout=3.0)
@@ -1025,7 +1039,7 @@ def try_discover_endpoint() -> bool:
                     fqdn, None, socket.AF_INET, socket.SOCK_STREAM,
                 )
                 if infos:
-                    host_ip = infos[0][4][0]
+                    host_ip = str(infos[0][4][0])
                     set_endpoint(host_ip, _DEFAULT_PORT)
                     if is_available():
                         logger.info(

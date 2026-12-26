@@ -275,7 +275,7 @@ def _enrich_with_compat_analysis(
         # compat code steps → deps → config → venv → install → test → CI
         deps_steps = []
         config_steps = []
-        venv_steps = []
+        venv_steps: list[dict] = []
         test_steps = []
         ci_steps = []
         other_steps = []
@@ -460,7 +460,8 @@ def _load_recipe(language: str) -> dict | None:
 
     try:
         with open(recipe_path, encoding="utf-8") as f:
-            return json.load(f)
+            data: dict = json.load(f)
+            return data
     except (OSError, json.JSONDecodeError) as exc:
         logger.error("Failed to load recipe '%s': %s", recipe_path, exc)
         return None
@@ -474,7 +475,8 @@ def _load_common_recipe() -> dict | None:
 
     try:
         with open(common_path, encoding="utf-8") as f:
-            return json.load(f)
+            data: dict = json.load(f)
+            return data
     except (OSError, json.JSONDecodeError) as exc:
         logger.error("Failed to load common recipe: %s", exc)
         return None

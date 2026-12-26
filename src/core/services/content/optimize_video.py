@@ -146,7 +146,8 @@ def _detect_hw_encoder() -> str | None:
     Result is cached for the process lifetime.
     """
     if "h264" in _hw_encoder_cache:
-        return _hw_encoder_cache["h264"]
+        h264: str = _hw_encoder_cache["h264"]
+        return h264
 
     _hw_encoder_cache["h264"] = None  # default: no hw encoder
 
@@ -197,7 +198,8 @@ def _probe_media(file_path: Path) -> dict | None:
         )
         if proc.returncode != 0:
             return None
-        return json.loads(proc.stdout)
+        data: dict = json.loads(proc.stdout)
+        return data
     except Exception as e:
         logger.debug(f"ffprobe failed: {e}")
         return None
@@ -467,13 +469,14 @@ def optimize_video(
             "duration_sec": duration_sec,
         }
 
-        proc = subprocess.Popen(
+        encoder = subprocess.Popen(
             cmd,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
         )
-        _active_ffmpeg_proc = proc
+        assert encoder.stderr is not None  # stderr=PIPE
+        _active_ffmpeg_proc = encoder
 
         stderr_lines: list = []
         start_time = _time.monotonic()
@@ -483,9 +486,9 @@ def optimize_video(
 
         try:
             while True:
-                retcode = proc.poll()
+                retcode = encoder.poll()
 
-                line = proc.stderr.readline()
+                line = encoder.stderr.readline()
                 if line:
                     stderr_lines.append(line.rstrip())
                     now = _time.monotonic()
@@ -509,7 +512,7 @@ def optimize_video(
                         last_log_time = now
 
                 if retcode is not None:
-                    remaining = proc.stderr.read()
+                    remaining = encoder.stderr.read()
                     if remaining:
                         stderr_lines.extend(remaining.rstrip().split('\n'))
                     break
@@ -532,8 +535,8 @@ def optimize_video(
                             f"Grace period expired — killing ffmpeg "
                             f"(elapsed={elapsed:.0f}s, deadline={current_deadline:.0f}s)"
                         )
-                        proc.kill()
-                        proc.wait()
+                        encoder.kill()
+                        encoder.wait()
                         raise subprocess.TimeoutExpired(cmd, current_deadline)
 
                     if not _optimization_state.get("deadline_warning"):
@@ -546,14 +549,14 @@ def optimize_video(
         _optimization_state = {"status": "idle"}
         stderr_text = '\n'.join(stderr_lines)
         elapsed_total = _time.monotonic() - start_time
-        logger.info(f"ffmpeg finished in {elapsed_total:.0f}s (rc={proc.returncode})")
+        logger.info(f"ffmpeg finished in {elapsed_total:.0f}s (rc={encoder.returncode})")
 
-        if proc.returncode != 0:
-            if proc.returncode == -9:
+        if encoder.returncode != 0:
+            if encoder.returncode == -9:
                 logger.info("ffmpeg killed (cancelled by user)")
             else:
                 logger.warning(
-                    f"ffmpeg video optimization failed (rc={proc.returncode}): "
+                    f"ffmpeg video optimization failed (rc={encoder.returncode}): "
                     f"{stderr_text[-500:]}"
                 )
             return data, mime_type, in_ext

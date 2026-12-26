@@ -574,6 +574,7 @@ class WslTunnel:
 
     def _accept_loop(self) -> None:
         """Main loop: accept connections and spawn handler threads."""
+        assert self._server_sock is not None  # set by start() before this thread runs
         logger.debug("Tunnel accept loop started on port %d", self._local_port)
         while self._running:
             try:
@@ -781,6 +782,7 @@ class SocatTunnel:
             # Brief wait to catch immediate failures (e.g. port busy)
             time.sleep(0.3)
             if self._process.poll() is not None:
+                assert self._process.stderr is not None  # stderr=PIPE
                 stderr = self._process.stderr.read().decode("utf-8", errors="replace")[:300]
                 logger.warning("SocatTunnel: socat exited immediately: %s", stderr)
                 self._process = None
@@ -797,6 +799,7 @@ class SocatTunnel:
                     break  # socat is accepting
                 except OSError:
                     if self._process.poll() is not None:
+                        assert self._process.stderr is not None  # stderr=PIPE
                         stderr = self._process.stderr.read().decode("utf-8", errors="replace")[:300]
                         logger.warning("SocatTunnel: socat died during startup: %s", stderr)
                         self._process = None
@@ -1246,6 +1249,7 @@ class SshTunnel:
             # Wait for SSH to establish or fail
             time.sleep(2.0)
             if self._process.poll() is not None:
+                assert self._process.stderr is not None  # stderr=PIPE
                 stderr = self._process.stderr.read().decode(
                     "utf-8", errors="replace",
                 )[:300]

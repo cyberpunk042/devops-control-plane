@@ -16,6 +16,7 @@ import os
 import shutil
 import subprocess
 from pathlib import Path
+from typing import Any
 
 from flask import Blueprint, jsonify, request
 
@@ -436,7 +437,7 @@ def check_wsl_firewall_status(port: int = 9222) -> dict:
     """
     import socket as _socket
 
-    result = {
+    result: dict[str, Any] = {
         "rule_exists": False,
         "rule_enabled": False,
         "rule_port": port,
@@ -475,7 +476,7 @@ def check_wsl_firewall_status(port: int = 9222) -> dict:
                     fqdn, None, _socket.AF_INET, _socket.SOCK_STREAM,
                 )
                 if infos:
-                    host_ip = infos[0][4][0]
+                    host_ip = str(infos[0][4][0])
             except (_socket.gaierror, OSError):
                 pass
     except Exception:
@@ -506,9 +507,9 @@ def check_wsl_firewall_status(port: int = 9222) -> dict:
 def _check_wsl_firewall_rule() -> bool:
     """Legacy wrapper — returns True if firewall is OK."""
     status = check_wsl_firewall_status()
-    return status["port_reachable"] or (
+    return bool(status["port_reachable"] or (
         status["rule_exists"] and status["rule_enabled"]
-    )
+    ))
 
 # ── Tab lifecycle beacon endpoints ────────────────────────────
 # These receive navigator.sendBeacon() payloads when tabs close,
@@ -1159,7 +1160,7 @@ def wsl_test_hostname():
             fqdn, None, socket.AF_INET, socket.SOCK_STREAM,
         )
         if infos:
-            resolved_ip = infos[0][4][0]
+            resolved_ip = str(infos[0][4][0])
             result["steps"]["dns_resolve"]["ok"] = True
             result["steps"]["dns_resolve"]["ip"] = resolved_ip
         else:
@@ -1773,7 +1774,7 @@ def check_tunnel_prerequisites(
     """
     import socket as _socket
 
-    result = {
+    result: dict[str, Any] = {
         "hostname_resolves": False,
         "hostname_ip": target_host,
         "firewall_ok": False,
@@ -1798,7 +1799,7 @@ def check_tunnel_prerequisites(
                         fqdn, None, _socket.AF_INET, _socket.SOCK_STREAM,
                     )
                     if infos:
-                        target_host = infos[0][4][0]
+                        target_host = str(infos[0][4][0])
                         result["hostname_resolves"] = True
                         result["hostname_ip"] = target_host
                 except (_socket.gaierror, OSError):
@@ -2175,7 +2176,7 @@ def wsl_start_tunnel():
                     fqdn, None, _socket.AF_INET, _socket.SOCK_STREAM,
                 )
                 if infos:
-                    target_host = infos[0][4][0]
+                    target_host = str(infos[0][4][0])
             except (_socket.gaierror, OSError):
                 pass
     except Exception:
@@ -2190,7 +2191,7 @@ def wsl_start_tunnel():
     # User-initiated: ensure Windows routing (netsh portproxy) exists.
     # This is the ONLY place UAC should fire — on explicit user action.
     # tunnel.start() no longer calls this to prevent auto-restart UAC.
-    if method not in ("mirrored", "netsh"):
+    if target_host and method not in ("mirrored", "netsh"):
         from src.core.services.wsl_transport.tunnel_backends import (
             _ensure_windows_routing,
         )
@@ -2306,7 +2307,7 @@ def wsl_setup_routing():
                     fqdn, None, _socket.AF_INET, _socket.SOCK_STREAM,
                 )
                 if infos:
-                    target_host = infos[0][4][0]
+                    target_host = str(infos[0][4][0])
             except (_socket.gaierror, OSError):
                 pass
     except Exception:

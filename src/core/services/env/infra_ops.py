@@ -16,6 +16,7 @@ import logging
 import re
 import shutil
 from pathlib import Path
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -201,7 +202,7 @@ def env_card_status(project_root: Path) -> dict:
                 "env_files": [], "has_env": False, "total_vars": 0}
 
     project = load_project(config_path)
-    env_defs = [{"name": e.name, "default": e.default} for e in project.environments]
+    env_defs: list[dict[str, Any]] = [{"name": e.name, "default": e.default} for e in project.environments]
 
     # ── 2. Active environment ───────────────────────────────────
     active = vault_env_ops.read_active_env(project_root)

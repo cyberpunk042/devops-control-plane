@@ -29,6 +29,7 @@ import re
 import threading
 import time
 import uuid
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -355,7 +356,7 @@ def _execute_cdp_test_step(
     namespace: dict[str, Any],
     cdp_port: int | None,
     stop_event: threading.Event,
-    callback: callable,
+    callback: Callable[[str, dict], None],
     clear_site_data: bool | None = None,
 ) -> StepResult:
     """Execute a CDP test step via the replayer (synchronous)."""
@@ -480,7 +481,7 @@ def _execute_checkpoint_step(
     namespace: dict[str, Any],
     plan_run: _PlanRun,
     plan_mode: str,
-    callback: callable,
+    callback: Callable[[str, dict], None],
     sorted_steps: list | None = None,
     step_results_map: dict | None = None,
 ) -> StepResult:
@@ -663,7 +664,7 @@ def _kill_plan_browser(port: int) -> None:
 def execute_plan(
     project_root: Path,
     plan: ExecutionPlan,
-    callback: callable,
+    callback: Callable[[str, dict], None],
     stop_event: threading.Event,
     *,
     run_id: str = "",
@@ -1000,7 +1001,7 @@ def execute_plan(
 def start_plan(
     project_root: Path,
     plan: ExecutionPlan,
-    callback: callable,
+    callback: Callable[[str, dict], None],
     runtime_options: dict | None = None,
 ) -> str | PlanRunResult:
     """Start plan execution in a background thread.

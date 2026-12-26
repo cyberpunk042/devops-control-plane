@@ -248,7 +248,8 @@ class DependencyAnalyzer:
             req = urllib.request.Request(url, headers={"Accept": "application/json"})
             with urllib.request.urlopen(req, timeout=10) as resp:
                 if resp.status == 200:
-                    return json.loads(resp.read())
+                    data: dict = json.loads(resp.read())
+                    return data
         except Exception as exc:
             logger.debug("PyPI query failed for %s: %s", package, exc)
         return None

@@ -119,6 +119,9 @@ def _on_computed(event: dict[str, Any]) -> None:
         status = "ok"
         error_msg = ""
 
+    if _project_root is None:
+        return  # register() has not run
+
     # 1. Activity logging
     try:
         from src.core.services.devops.activity import (

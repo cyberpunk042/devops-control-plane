@@ -35,6 +35,7 @@ def service_worker():  # type: ignore[no-untyped-def]
     places it at the root scope, giving it control over all pages
     on this origin (admin panel + Docusaurus sites).
     """
+    assert current_app.static_folder is not None  # set in create_app()
     static_dir = Path(current_app.static_folder)
     sw_path = static_dir / "sw.js"
     if not sw_path.is_file():
@@ -54,6 +55,7 @@ def _get_light_script() -> str:
     """Load the tab mesh light script once and cache it."""
     global _TAB_MESH_LIGHT_SCRIPT
     if _TAB_MESH_LIGHT_SCRIPT is None:
+        assert current_app.template_folder is not None  # set in create_app()
         tmpl_dir = Path(current_app.template_folder)
         script_path = tmpl_dir / "scripts" / "_tab_mesh_light.html"
         if script_path.is_file():

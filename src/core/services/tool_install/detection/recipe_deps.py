@@ -23,4 +23,5 @@ def _get_system_deps(tool: str) -> list[str]:
         return []
     from src.core.services.audit.l0_detection import _detect_os
     family = _detect_os().get("distro", {}).get("family", "debian")
-    return pkg_map.get(family, pkg_map.get("debian", []))
+    packages: list[str] = pkg_map.get(family, pkg_map.get("debian", []))
+    return packages

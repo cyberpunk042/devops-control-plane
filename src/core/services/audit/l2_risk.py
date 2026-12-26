@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import logging
 import time
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from src.core.services.audit.models import wrap_result
 
@@ -49,7 +51,7 @@ def _cached_or_compute(project_root: Path, key: str) -> dict | None:
     return None
 
 
-def _cached_get(project_root: Path, key: str, compute_fn) -> dict:
+def _cached_get(project_root: Path, key: str, compute_fn: Callable[[], dict]) -> dict:
     """Read-through: return mediator-cached data or compute directly.
 
     For known devops keys, uses the mediator (non-blocking get).
@@ -62,7 +64,8 @@ def _cached_get(project_root: Path, key: str, compute_fn) -> dict:
             from src.core.services.mediator import get_mediator
             m = get_mediator()
             result = m.get(mediator_path)
-            return result["data"]
+            data: dict = result["data"]
+            return data
         except Exception:
             pass
     # No mediator path or mediator failed — compute directly
@@ -90,7 +93,7 @@ def _make_finding(
         files: Optional list of dicts with file-level detail.
                Each: {file, line?, pattern?, match_preview?}
     """
-    finding = {
+    finding: dict[str, Any] = {
         "category": category,
         "severity": severity,
         "title": title,

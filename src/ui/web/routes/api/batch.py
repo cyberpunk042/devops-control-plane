@@ -36,10 +36,15 @@ import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
+from typing import TYPE_CHECKING, cast
 
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, Flask, current_app, jsonify, request
 
 batch_bp = Blueprint("batch", __name__)
+
+if TYPE_CHECKING:
+    from werkzeug.local import LocalProxy
+
 logger = logging.getLogger(__name__)
 
 # ── Batch Registry ──────────────────────────────────────────────
@@ -117,7 +122,7 @@ def batch_resolve():  # type: ignore[no-untyped-def]
     # Capture the real Flask app object so worker threads can push
     # their own app context.  ThreadPoolExecutor threads do NOT
     # inherit the request thread's application context.
-    app = current_app._get_current_object()
+    app = cast("LocalProxy[Flask]", current_app)._get_current_object()
 
     def _run_resolver(key: str) -> dict:
         """Run a single resolver inside an app context."""
@@ -188,7 +193,8 @@ def _ensure_registry() -> None:
         from src.core.services.mediator import get_mediator
         m = get_mediator()
         result = m.get("catalog.tools")
-        return result["data"]
+        data: dict = result["data"]
+        return data
 
     # ── boot-deferred ──────────────────────────────────────
 
@@ -207,7 +213,8 @@ def _ensure_registry() -> None:
         from src.core.services.mediator import get_mediator
         m = get_mediator()
         result = m.get("devops.github")
-        return result["data"]
+        data: dict = result["data"]
+        return data
 
     def _resolve_notifications_badge() -> dict:
         from src.core.services.error_log import get_unacked_count

@@ -81,8 +81,8 @@ def chat_poll():
                 d = m.model_dump(mode="json")
                 if d.get("trace_id") and d.get("source") == "trace":
                     from src.core.services.trace import get_trace
-                    t = get_trace(root, d["trace_id"])
-                    d["trace_shared"] = t.shared if t else False
+                    trace = get_trace(root, d["trace_id"])
+                    d["trace_shared"] = trace.shared if trace else False
                 messages.append(d)
 
         return jsonify({

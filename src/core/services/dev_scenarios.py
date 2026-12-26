@@ -448,12 +448,14 @@ def _synthesize_stderr(handler: dict) -> str:
     Uses the ``example_stderr`` field added in D1.1.
     Falls back to the raw pattern string if no example exists.
     """
-    return handler.get("example_stderr", handler.get("pattern", "error"))
+    example_stderr: str = handler.get("example_stderr", handler.get("pattern", "error"))
+    return example_stderr
 
 
 def _synthesize_exit_code(handler: dict) -> int:
     """Return the exit code for the handler."""
-    return handler.get("example_exit_code", handler.get("exit_code", 1))
+    example_exit_code: int = handler.get("example_exit_code", handler.get("exit_code", 1))
+    return example_exit_code
 
 
 # ═════════════════════════════════════════════════════════════════

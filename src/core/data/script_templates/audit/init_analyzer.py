@@ -329,7 +329,7 @@ class PythonInitAnalyzer:
         body_lines = (node.end_lineno or node.lineno) - node.lineno
 
         # Check docstring
-        has_docstring = (
+        has_docstring = bool(
             node.body
             and isinstance(node.body[0], ast.Expr)
             and isinstance(node.body[0].value, ast.Constant)
@@ -341,7 +341,7 @@ class PythonInitAnalyzer:
         if has_docstring:
             real_body = node.body[1:]
 
-        is_trivial = (
+        is_trivial = bool(
             len(real_body) <= 1
             and real_body
             and isinstance(real_body[0], (ast.Return, ast.Pass, ast.Raise, ast.Expr))

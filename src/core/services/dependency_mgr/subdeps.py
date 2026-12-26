@@ -61,7 +61,7 @@ def get_package_deps(
 
 def _pip_deps(project_root: Path, package: str, venv_path: str | None) -> dict[str, Any]:
     """Get sub-dependencies for a pip package."""
-    result = {
+    result: dict[str, Any] = {
         "name": package,
         "version": "",
         "requires": [],
@@ -109,7 +109,7 @@ def _npm_deps(project_root: Path, package: str, module_path: str | None) -> dict
     Reads the package's own package.json from node_modules to get
     its declared dependencies. Uses npm ls for required-by info.
     """
-    result = {
+    result: dict[str, Any] = {
         "name": package,
         "version": "",
         "requires": [],
@@ -210,7 +210,7 @@ def get_package_deps_batch(
     # Batch pip show — one subprocess for all packages
     batch = _pip_show_batch(project_root, packages, venv_path)
 
-    results = {}
+    results: dict[str, dict[str, Any]] = {}
     for pkg in packages:
         raw = batch.get(pkg.lower())
         if not raw:

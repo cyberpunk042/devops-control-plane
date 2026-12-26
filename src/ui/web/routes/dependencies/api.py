@@ -184,7 +184,7 @@ def dep_history():
     try:
         from src.core.services.mediator import get_mediator
         m = get_mediator()
-        if not m or not getattr(m, '_event_store', None):
+        if not m or not m._event_store:
             return jsonify({"events": []})
         # Only show completed/failed user operations, not starts or cache recomputations
         _op_suffixes = (".completed", ".failed")
