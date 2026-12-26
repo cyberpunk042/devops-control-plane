@@ -35,49 +35,47 @@ from __future__ import annotations
 import json
 import logging
 
-
 from flask import Blueprint, Response, jsonify, request
 
+from src.core.services.events.tracked import tracked
 from src.core.services.pages.engine import (
-    # Segment CRUD
-    get_segments as _get_segments,
     add_segment,
-    update_segment,
-    remove_segment,
-    # Metadata
-    get_pages_meta,
-    set_pages_meta,
     # Build
     build_segment,
+    # Build streaming
+    build_segment_stream,
+    deploy_to_ghpages,
+    # Setup detection
+    detect_pages_setup,
+    # CI
+    generate_ci_workflow,
     get_build_status,
+    # Metadata
+    get_pages_meta,
+    # Segment CRUD
+    get_segments as _get_segments,
+    # Auto-init
+    init_pages_from_project,
+    install_builder_events,
+    # Install streaming
+    install_builder_stream,
+    # Builder / feature listing
+    list_feature_categories,
+    list_previews,
     # Merge + Deploy
     merge_segments,
-    deploy_to_ghpages,
+    remove_segment,
+    # File resolution
+    resolve_file_to_segments,
+    # Pipeline scanner
+    scan_project_pipelines,
+    set_pages_meta,
     # Preview
     start_preview,
     stop_preview,
-    list_previews,
-    # CI
-    generate_ci_workflow,
-    # Builder / feature listing
-
-    list_feature_categories,
-    # File resolution
-    resolve_file_to_segments,
-    # Auto-init
-    init_pages_from_project,
-    # Setup detection
-    detect_pages_setup,
-    # Install streaming
-    install_builder_stream,
-    install_builder_events,
-    # Build streaming
-    build_segment_stream,
-    # Pipeline scanner
-    scan_project_pipelines,
+    update_segment,
 )
 from src.core.services.pages_builders import SegmentConfig
-from src.core.services.events.tracked import tracked
 from src.ui.web.helpers import project_root as _project_root, requires_git_auth
 
 logger = logging.getLogger(__name__)

@@ -23,6 +23,7 @@ request context, response parsing, and correlation automatically.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import time
 from typing import Any
@@ -57,8 +58,8 @@ def emit_event(
             the next access recomputes it with the new event.
     """
     try:
-        from src.core.services.mediator import get_mediator
         from src.core.services.events.models import Event
+        from src.core.services.mediator import get_mediator
 
         m = get_mediator()
         if not m or not getattr(m, "_event_store", None):
@@ -80,10 +81,8 @@ def emit_event(
         ))
 
         if invalidate_timeline:
-            try:
+            with contextlib.suppress(Exception):
                 m.invalidate("timeline.data")
-            except Exception:
-                pass
 
     except Exception:
         logger.debug("emit_event failed for %s", event_type, exc_info=True)

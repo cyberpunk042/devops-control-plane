@@ -22,11 +22,9 @@ Routes (this file):
 from __future__ import annotations
 
 import logging
-from pathlib import Path
 
 from flask import (
     Blueprint,
-    current_app,
     jsonify,
     request,
 )
@@ -47,8 +45,8 @@ logger = logging.getLogger(__name__)
 def api_folder_tree():  # type: ignore[no-untyped-def]
     """Return the full recursive directory tree for folder selection."""
     max_depth = min(int(request.args.get("depth", "6")), 10)
-    tree = backup_ops.folder_tree(_project_root(), max_depth=max_depth)
-    return jsonify({"tree": tree})
+    folders = backup_ops.folder_tree(_project_root(), max_depth=max_depth)
+    return jsonify({"tree": folders})
 
 
 @backup_bp.route("/backup/folders")
@@ -61,7 +59,9 @@ def api_folders():  # type: ignore[no-untyped-def]
 # ── Import sub-modules to register their routes on backup_bp ──────
 # These imports MUST come after backup_bp is defined (circular import guard).
 
-from . import ops       # noqa: E402, F401 — registers routes
-from . import tree      # noqa: E402, F401 — registers routes
-from . import archive   # noqa: E402, F401 — registers routes
-from . import restore   # noqa: E402, F401 — registers routes
+from . import (  # noqa: E402 — needs the blueprint above
+    archive,  # noqa: F401 — registers routes
+    ops,  # noqa: F401 — registers routes
+    restore,  # noqa: F401 — registers routes
+    tree,  # noqa: F401 — registers routes
+)

@@ -15,4 +15,4 @@ from flask import Blueprint
 
 ci_bp = Blueprint("ci", __name__)
 
-from . import status, generate  # noqa: E402, F401
+from . import generate, status  # noqa: E402, F401

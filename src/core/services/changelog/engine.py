@@ -12,7 +12,7 @@ from __future__ import annotations
 import logging
 import re
 import subprocess
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from src.core.services.changelog.models import (
@@ -23,7 +23,6 @@ from src.core.services.changelog.models import (
 from src.core.services.changelog.parser import (
     SECTION_ORDER,
     cc_section,
-    normalize_type,
     parse_cc_message,
 )
 
@@ -418,7 +417,7 @@ def cut_release(
         The newly created release section.
     """
     if not date:
-        date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        date = datetime.now(UTC).strftime("%Y-%m-%d")
 
     # Create release section from current unreleased
     release = ChangelogSection(

@@ -7,7 +7,7 @@ import sys
 
 import click
 
-from . import testing, _resolve_project_root
+from . import _resolve_project_root, testing
 
 
 @testing.command("inventory")

@@ -32,11 +32,12 @@ description: Audits code hygiene across the project. Two sub-audits:
 """
 
 from __future__ import annotations
+
 import argparse
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 
@@ -143,7 +144,7 @@ def main() -> int:
 
 def _render_markdown(init_result, doc_result) -> str:
     """Render the code hygiene audit as a markdown report."""
-    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    timestamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
     parts: list[str] = []
 
     # ── Header ──
@@ -319,7 +320,7 @@ def _render_smart_markdown(init_result, doc_result) -> str:
     8. Cross-reference — init leaks correlated with stale docs
     9. Fix checklist — ordered action items
     """
-    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    timestamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
     parts: list[str] = []
 
     # ── Header ──
@@ -725,8 +726,6 @@ def _render_smart_markdown(init_result, doc_result) -> str:
                 by_target.items(), key=lambda x: -len(x[1])
             ):
                 # Determine if this is a file ref or function ref
-                file_refs = [r for r in refs if r.reference_type == "file"]
-                func_refs = [r for r in refs if r.reference_type != "file"]
 
                 issue = refs[0].issue or "Unknown issue"
                 # Collect unique doc files that reference this target
@@ -765,10 +764,12 @@ def _render_smart_markdown(init_result, doc_result) -> str:
             related_refs: list = []
             for fa in doc_result.files:
                 for ref in fa.stale_references:
-                    if ref.target_file.startswith(init_dir):
-                        if ref.target_file not in related_targets:
-                            related_targets.add(ref.target_file)
-                            related_refs.append(ref)
+                    if (
+                        ref.target_file.startswith(init_dir)
+                        and ref.target_file not in related_targets
+                    ):
+                        related_targets.add(ref.target_file)
+                        related_refs.append(ref)
             if related_refs:
                 overlaps.append((f, related_refs))
 
@@ -938,7 +939,7 @@ def _render_json(init_result, doc_result) -> str:
     from dataclasses import asdict
 
     data = {
-        "generated": datetime.now(timezone.utc).isoformat(),
+        "generated": datetime.now(UTC).isoformat(),
     }
 
     if init_result is not None:

@@ -156,7 +156,6 @@ def generate() -> None:
 def gen_ci(ctx: click.Context, write: bool) -> None:
     """Generate a GitHub Actions CI workflow from detected stacks."""
     from src.core.services.ci_ops import generate_ci_workflow
-    from src.core.services.docker_ops import write_generated_file
 
     project_root = _resolve_project_root(ctx)
     stack_names = _detect_stack_names(project_root)
@@ -179,7 +178,6 @@ def gen_ci(ctx: click.Context, write: bool) -> None:
 def gen_lint(ctx: click.Context, write: bool) -> None:
     """Generate a GitHub Actions lint workflow."""
     from src.core.services.ci_ops import generate_lint_workflow
-    from src.core.services.docker_ops import write_generated_file
 
     project_root = _resolve_project_root(ctx)
     stack_names = _detect_stack_names(project_root)

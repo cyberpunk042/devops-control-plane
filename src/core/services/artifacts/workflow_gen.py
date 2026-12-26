@@ -10,9 +10,7 @@ targets based on the detected project stacks.
 
 from __future__ import annotations
 
-import shutil
 from pathlib import Path
-
 
 # ── Stack → workflow build/publish steps ────────────────────────────
 

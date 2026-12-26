@@ -80,8 +80,8 @@ def content_save():  # type: ignore[no-untyped-def]
     # ── Config change detection ──────────────────────────────────
     # When project.yml is saved, the server may need a restart to
     # pick up port, host, or other structural changes.
-    _CONFIG_FILES = {"project.yml", "project.yaml"}
-    if rel_path in _CONFIG_FILES:
+    _config_files = {"project.yml", "project.yaml"}
+    if rel_path in _config_files:
         from src.core.services.notifications import create_notification
 
         create_notification(

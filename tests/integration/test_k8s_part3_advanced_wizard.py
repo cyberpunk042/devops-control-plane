@@ -21,13 +21,8 @@ Covers:
   - Config delete for K8s
 """
 
-import json
-import textwrap
 from pathlib import Path
 from unittest.mock import patch
-
-import pytest
-
 
 _NO_KUBECTL = patch(
     "src.core.services.k8s.detect._kubectl_available",
@@ -206,7 +201,6 @@ class TestMultiContainerPods:
     def test_sidecar_container(self):
         """Service with sidecar → pod template has 2+ containers."""
         from src.core.services.k8s.wizard import wizard_state_to_resources
-        from src.core.services.k8s.wizard_generate import generate_k8s_wizard
         state = {
             "namespace": "default",
             "_services": [
@@ -408,7 +402,7 @@ class TestComplexVolumes:
             "configMapName": "app-config",
             "readOnly": True,
         }
-        volume, mount = _build_wizard_volume(vol, 0, "api")
+        _volume, mount = _build_wizard_volume(vol, 0, "api")
         assert mount.get("readOnly") is True
 
     def test_volume_claim_template_statefulset(self):
@@ -771,7 +765,7 @@ class TestAdvancedGeneration:
 
     def test_statefulset_yaml(self, tmp_path: Path):
         """StatefulSet → valid YAML with correct apiVersion."""
-        import yaml
+
         from src.core.services.k8s.wizard import wizard_state_to_resources
         from src.core.services.k8s.wizard_generate import generate_k8s_wizard
 
@@ -799,7 +793,7 @@ class TestAdvancedGeneration:
 
     def test_daemonset_yaml(self, tmp_path: Path):
         """DaemonSet → valid YAML."""
-        import yaml
+
         from src.core.services.k8s.wizard import wizard_state_to_resources
         from src.core.services.k8s.wizard_generate import generate_k8s_wizard
 
@@ -824,7 +818,7 @@ class TestAdvancedGeneration:
 
     def test_cronjob_yaml_has_schedule(self, tmp_path: Path):
         """CronJob → YAML includes schedule field."""
-        import yaml
+
         from src.core.services.k8s.wizard import wizard_state_to_resources
         from src.core.services.k8s.wizard_generate import generate_k8s_wizard
 
@@ -850,7 +844,7 @@ class TestAdvancedGeneration:
 
     def test_hpa_yaml(self, tmp_path: Path):
         """HPA → valid YAML with autoscaling apiVersion."""
-        import yaml
+
         from src.core.services.k8s.wizard import wizard_state_to_resources
         from src.core.services.k8s.wizard_generate import generate_k8s_wizard
 
@@ -965,8 +959,8 @@ class TestSetupK8sIntegration:
     @_NO_KUBECTL
     def test_setup_generated_files_pass_validation(self, _m, tmp_path: Path):
         """setup_k8s output must pass validate_manifests."""
-        from src.core.services.wizard_setup import setup_k8s
         from src.core.services.k8s.validate import validate_manifests
+        from src.core.services.wizard_setup import setup_k8s
 
         setup_k8s(tmp_path, {
             "namespace": "default",
@@ -982,8 +976,8 @@ class TestSetupK8sIntegration:
     @_NO_KUBECTL
     def test_setup_generated_files_detected(self, _m, tmp_path: Path):
         """setup_k8s output must be found by k8s_status."""
-        from src.core.services.wizard_setup import setup_k8s
         from src.core.services.k8s.detect import k8s_status
+        from src.core.services.wizard_setup import setup_k8s
 
         setup_k8s(tmp_path, {
             "namespace": "default",
@@ -1047,7 +1041,7 @@ class TestDeleteK8sConfig:
 
     def test_setup_then_delete_round_trip(self, tmp_path: Path):
         """Setup K8s → delete → k8s_status shows nothing."""
-        from src.core.services.wizard_setup import setup_k8s, delete_generated_configs
+        from src.core.services.wizard_setup import delete_generated_configs, setup_k8s
 
         setup_k8s(tmp_path, {
             "namespace": "default",
@@ -1103,6 +1097,7 @@ class TestSkaffoldGeneration:
     def test_skaffold_yaml_is_valid(self, tmp_path: Path):
         """Generated skaffold.yaml must be valid YAML."""
         import yaml
+
         from src.core.services.wizard_setup import setup_k8s
         result = setup_k8s(tmp_path, {
             "namespace": "default",

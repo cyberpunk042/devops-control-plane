@@ -9,34 +9,33 @@ from __future__ import annotations
 
 from src.core.services.tool_install.data.constants import _PIP
 
-
 _SCANNERS_RECIPES: dict[str, dict] = {
     "pip-audit": {
         "label": "pip-audit",
         "category": "security",
-        "install": {"_default": _PIP + ["install", "pip-audit"]},
+        "install": {"_default": [*_PIP, "install", "pip-audit"]},
         "needs_sudo": {"_default": False},
         "install_via": {"_default": "pip"},
-        "verify": _PIP + ["show", "pip-audit"],
-        "update": {"_default": _PIP + ["install", "--upgrade", "pip-audit"]},
+        "verify": [*_PIP, "show", "pip-audit"],
+        "update": {"_default": [*_PIP, "install", "--upgrade", "pip-audit"]},
     },
     "safety": {
         "label": "Safety",
         "category": "security",
-        "install": {"_default": _PIP + ["install", "safety"]},
+        "install": {"_default": [*_PIP, "install", "safety"]},
         "needs_sudo": {"_default": False},
         "install_via": {"_default": "pip"},
         "verify": ["safety", "--version"],
-        "update": {"_default": _PIP + ["install", "--upgrade", "safety"]},
+        "update": {"_default": [*_PIP, "install", "--upgrade", "safety"]},
     },
     "bandit": {
         "label": "Bandit",
         "category": "security",
-        "install": {"_default": _PIP + ["install", "bandit"]},
+        "install": {"_default": [*_PIP, "install", "bandit"]},
         "needs_sudo": {"_default": False},
         "install_via": {"_default": "pip"},
         "verify": ["bandit", "--version"],
-        "update": {"_default": _PIP + ["install", "--upgrade", "bandit"]},
+        "update": {"_default": [*_PIP, "install", "--upgrade", "bandit"]},
     },
 
     "trivy": {
@@ -270,7 +269,7 @@ _SCANNERS_RECIPES: dict[str, dict] = {
         # Heavy dependency tree — brew is simpler for end users.
         "install": {
             "brew": ["brew", "install", "checkov"],
-            "_default": _PIP + ["install", "checkov"],
+            "_default": [*_PIP, "install", "checkov"],
         },
         "needs_sudo": {"brew": False, "_default": False},
         "install_via": {"_default": "pip"},
@@ -278,7 +277,7 @@ _SCANNERS_RECIPES: dict[str, dict] = {
         "verify": ["checkov", "--version"],
         "update": {
             "brew": ["brew", "upgrade", "checkov"],
-            "_default": _PIP + ["install", "--upgrade", "checkov"],
+            "_default": [*_PIP, "install", "--upgrade", "checkov"],
         },
     },
 
@@ -294,7 +293,7 @@ _SCANNERS_RECIPES: dict[str, dict] = {
         "install": {
             "brew": ["brew", "install", "semgrep"],
             "snap": ["snap", "install", "semgrep"],
-            "_default": _PIP + ["install", "semgrep"],
+            "_default": [*_PIP, "install", "semgrep"],
         },
         "needs_sudo": {"brew": False, "snap": True, "_default": False},
         "install_via": {"_default": "pip"},
@@ -303,7 +302,7 @@ _SCANNERS_RECIPES: dict[str, dict] = {
         "update": {
             "brew": ["brew", "upgrade", "semgrep"],
             "snap": ["snap", "refresh", "semgrep"],
-            "_default": _PIP + ["install", "--upgrade", "semgrep"],
+            "_default": [*_PIP, "install", "--upgrade", "semgrep"],
         },
     },
 
@@ -317,7 +316,7 @@ _SCANNERS_RECIPES: dict[str, dict] = {
         # Lightweight Python package, few native deps.
         "install": {
             "brew": ["brew", "install", "detect-secrets"],
-            "_default": _PIP + ["install", "detect-secrets"],
+            "_default": [*_PIP, "install", "detect-secrets"],
         },
         "needs_sudo": {"brew": False, "_default": False},
         "install_via": {"_default": "pip"},
@@ -325,7 +324,7 @@ _SCANNERS_RECIPES: dict[str, dict] = {
         "verify": ["detect-secrets", "--version"],
         "update": {
             "brew": ["brew", "upgrade", "detect-secrets"],
-            "_default": _PIP + ["install", "--upgrade", "detect-secrets"],
+            "_default": [*_PIP, "install", "--upgrade", "detect-secrets"],
         },
     },
 }

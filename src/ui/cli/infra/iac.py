@@ -6,7 +6,7 @@ import json
 
 import click
 
-from . import infra, _resolve_project_root
+from . import _resolve_project_root, infra
 
 
 @infra.group("iac")

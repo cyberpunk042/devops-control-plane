@@ -10,10 +10,9 @@ from pathlib import Path
 import yaml
 
 from src.core.services.k8s.wizard_generate import (
-    generate_k8s_wizard,
     _generate_skaffold,
+    generate_k8s_wizard,
 )
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  generate_k8s_wizard
@@ -1010,8 +1009,8 @@ class TestSkaffoldIntegration:
 
         0.2.19e: end-to-end round-trip from wizard → disk → detection.
         """
-        from src.core.services.wizard_setup import setup_k8s
         from src.core.services.k8s.wizard_detect import skaffold_status
+        from src.core.services.wizard_setup import setup_k8s
 
         state = {
             "namespace": "default",
@@ -1157,10 +1156,10 @@ class TestSkaffoldBuildArtifacts:
         artifacts = content["build"]["artifacts"]
         assert len(artifacts) == 2
 
-        api_art = [a for a in artifacts if a["image"] == "api:v1"][0]
+        api_art = next(a for a in artifacts if a["image"] == "api:v1")
         assert api_art["docker"]["dockerfile"] == "api/Dockerfile"
 
-        worker_art = [a for a in artifacts if a["image"] == "worker:v1"][0]
+        worker_art = next(a for a in artifacts if a["image"] == "worker:v1")
         assert worker_art["docker"]["target"] == "worker-stage"
 
 
@@ -2257,7 +2256,7 @@ class TestSkaffoldDevFromLocalProfile:
         """
         result = _generate_skaffold(self._wizard_state(), [])
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "dev-from-local"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "dev-from-local")
         assert profile["build"]["local"]["push"] is False
 
     def test_dev_from_local_sha256_tag(self):
@@ -2267,7 +2266,7 @@ class TestSkaffoldDevFromLocalProfile:
         """
         result = _generate_skaffold(self._wizard_state(), [])
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "dev-from-local"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "dev-from-local")
         assert "sha256" in profile["build"]["tagPolicy"]
 
     def test_dev_from_local_command_activation(self):
@@ -2277,7 +2276,7 @@ class TestSkaffoldDevFromLocalProfile:
         """
         result = _generate_skaffold(self._wizard_state(), [])
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "dev-from-local"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "dev-from-local")
         activations = profile.get("activation", [])
         commands = [a["command"] for a in activations if "command" in a]
         assert "dev" in commands
@@ -2289,7 +2288,7 @@ class TestSkaffoldDevFromLocalProfile:
         """
         result = _generate_skaffold(self._wizard_state(), [])
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "dev-from-local"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "dev-from-local")
         assert "portForward" in profile, "Missing portForward in dev-from-local"
         pf = profile["portForward"]
         assert len(pf) == 2, f"Expected 2 port-forwards, got {len(pf)}"
@@ -2301,7 +2300,7 @@ class TestSkaffoldDevFromLocalProfile:
         """
         result = _generate_skaffold(self._wizard_state(), [])
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "dev-from-local"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "dev-from-local")
         deploy = profile.get("deploy", {})
         kubectl = deploy.get("kubectl", {})
         assert kubectl.get("defaultNamespace") == "default"
@@ -2317,7 +2316,7 @@ class TestSkaffoldDevFromLocalProfile:
             [{"path": "k8s/api-deployment.yaml"}],
         )
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "dev-from-local"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "dev-from-local")
         hooks = profile.get("deploy", {}).get("kubectl", {}).get("hooks", {})
         before = hooks.get("before", [])
         assert len(before) >= 1, f"No pre-deploy hooks: {profile.get('deploy')}"
@@ -2334,7 +2333,7 @@ class TestSkaffoldDevFromLocalProfile:
         state["namespace"] = "myapp"
         result = _generate_skaffold(state, [])
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "dev-from-local"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "dev-from-local")
         pf = profile["portForward"]
         for entry in pf:
             assert entry.get("namespace") == "myapp", \
@@ -2350,7 +2349,7 @@ class TestSkaffoldDevFromLocalProfile:
         result = _generate_skaffold(state, [])
         raw = result["content"]
         assert "SKAFFOLD_DEFAULT_REPO" in raw, \
-            f"Missing SKAFFOLD_DEFAULT_REPO comment in output"
+            "Missing SKAFFOLD_DEFAULT_REPO comment in output"
 
     def test_dev_from_local_env_loading_comment(self):
         """Generated YAML includes .env loading instructions.
@@ -2362,7 +2361,7 @@ class TestSkaffoldDevFromLocalProfile:
         result = _generate_skaffold(state, [])
         raw = result["content"]
         assert "source .env" in raw, \
-            f"Missing .env loading comment in output"
+            "Missing .env loading comment in output"
 
 
 class TestSkaffoldCIDevProfile:
@@ -2391,7 +2390,7 @@ class TestSkaffoldCIDevProfile:
         """
         result = _generate_skaffold(self._wizard_state(), [])
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "dev"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "dev")
         assert profile["build"]["local"]["push"] is True
 
     def test_dev_profile_no_port_forward(self):
@@ -2401,7 +2400,7 @@ class TestSkaffoldCIDevProfile:
         """
         result = _generate_skaffold(self._wizard_state(), [])
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "dev"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "dev")
         assert "portForward" not in profile
 
     def test_dev_profile_kustomize_overlay(self):
@@ -2411,7 +2410,7 @@ class TestSkaffoldCIDevProfile:
         """
         result = _generate_skaffold(self._wizard_state(), [])
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "dev"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "dev")
         deploy = profile.get("deploy", {})
         paths = deploy.get("kustomize", {}).get("paths", [])
         assert any("overlays/dev" in p for p in paths)
@@ -2425,7 +2424,7 @@ class TestSkaffoldCIDevProfile:
         """
         result = _generate_skaffold(self._wizard_state(), [])
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "dev"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "dev")
         manifests = profile.get("manifests", {})
         paths = manifests.get("kustomize", {}).get("paths", [])
         assert any("overlays/dev" in p for p in paths), \
@@ -2438,7 +2437,7 @@ class TestSkaffoldCIDevProfile:
         """
         result = _generate_skaffold(self._wizard_state(), [])
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "dev"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "dev")
         deploy = profile.get("deploy", {})
         # Kustomize deploy — no kubectl section at all
         hooks = deploy.get("kubectl", {}).get("hooks", {})
@@ -2466,7 +2465,7 @@ class TestSkaffoldStagingProdProfiles:
         """
         result = _generate_skaffold(self._wizard_state(), [])
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "staging"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "staging")
         assert profile["build"]["local"]["push"] is True
 
     def test_prod_git_commit_tag(self):
@@ -2476,7 +2475,7 @@ class TestSkaffoldStagingProdProfiles:
         """
         result = _generate_skaffold(self._wizard_state(), [])
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "prod"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "prod")
         assert "gitCommit" in profile["build"]["tagPolicy"]
 
     def test_prod_server_side_apply(self):
@@ -2486,7 +2485,7 @@ class TestSkaffoldStagingProdProfiles:
         """
         result = _generate_skaffold(self._wizard_state(), [])
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "prod"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "prod")
         deploy = profile.get("deploy", {})
         kubectl = deploy.get("kubectl", {})
         flags = kubectl.get("flags", {})
@@ -2499,7 +2498,7 @@ class TestSkaffoldStagingProdProfiles:
         """
         result = _generate_skaffold(self._wizard_state(), [])
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "staging"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "staging")
         deploy = profile.get("deploy", {})
         kubectl = deploy.get("kubectl", {})
         # Staging namespace should include 'staging' somehow
@@ -2514,7 +2513,7 @@ class TestSkaffoldStagingProdProfiles:
         state = {**self._wizard_state(), "deployStrategy": "kustomize"}
         result = _generate_skaffold(state, [])
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "staging"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "staging")
         # manifests override
         m_paths = profile.get("manifests", {}).get("kustomize", {}).get("paths", [])
         assert any("overlays/staging" in p for p in m_paths), \
@@ -2532,7 +2531,7 @@ class TestSkaffoldStagingProdProfiles:
         state = {**self._wizard_state(), "deployStrategy": "kustomize"}
         result = _generate_skaffold(state, [])
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "prod"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "prod")
         # manifests override
         m_paths = profile.get("manifests", {}).get("kustomize", {}).get("paths", [])
         assert any("overlays/prod" in p for p in m_paths), \
@@ -2571,7 +2570,7 @@ class TestSkaffoldProfilePatches:
             [],
         )
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "prod"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "prod")
         patches = profile.get("patches", [])
         assert len(patches) >= 1, f"No patches: {profile.keys()}"
         assert patches[0]["op"] == "replace"
@@ -2599,7 +2598,7 @@ class TestSkaffoldProfilePatches:
             [],
         )
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "staging"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "staging")
         patches = profile.get("patches", [])
         assert len(patches) >= 1, f"No patches: {profile.keys()}"
         assert patches[0]["op"] == "add"
@@ -2618,7 +2617,7 @@ class TestSkaffoldProfilePatches:
             [],
         )
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "dev"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "dev")
         assert "patches" not in profile
 
 
@@ -2647,7 +2646,7 @@ class TestSkaffoldPortForwarding:
         """
         result = _generate_skaffold(self._wizard_state(), [])
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "dev-from-local"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "dev-from-local")
         pf = profile["portForward"]
         for entry in pf:
             assert entry["resourceType"] == "service"
@@ -2659,7 +2658,7 @@ class TestSkaffoldPortForwarding:
         """
         result = _generate_skaffold(self._wizard_state(), [])
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "dev-from-local"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "dev-from-local")
         pf = profile["portForward"]
         names = [p["resourceName"] for p in pf]
         assert "api" in names
@@ -2672,9 +2671,9 @@ class TestSkaffoldPortForwarding:
         """
         result = _generate_skaffold(self._wizard_state(), [])
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "dev-from-local"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "dev-from-local")
         pf = profile["portForward"]
-        api_pf = [p for p in pf if p["resourceName"] == "api"][0]
+        api_pf = next(p for p in pf if p["resourceName"] == "api")
         assert api_pf["port"] == 8080
         assert api_pf["localPort"] == 8080
 
@@ -2693,7 +2692,7 @@ class TestSkaffoldPortForwarding:
         }
         result = _generate_skaffold(state, [])
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "dev-from-local"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "dev-from-local")
         pf = profile["portForward"]
         local_ports = [p["localPort"] for p in pf]
         assert len(set(local_ports)) == 2, f"Port collision not resolved: {local_ports}"
@@ -2713,7 +2712,7 @@ class TestSkaffoldPortForwarding:
         }
         result = _generate_skaffold(state, [])
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "dev-from-local"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "dev-from-local")
         pf = profile["portForward"]
         assert len(pf) == 1
         assert pf[0]["resourceName"] == "api"
@@ -2750,7 +2749,7 @@ class TestSkaffoldFileSync:
             [],
         )
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "dev-from-local"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "dev-from-local")
         artifacts = profile["build"].get("artifacts", [])
         assert len(artifacts) > 0, "No artifacts in dev-from-local profile"
         sync = artifacts[0].get("sync", {})
@@ -2772,7 +2771,7 @@ class TestSkaffoldFileSync:
             [],
         )
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "dev-from-local"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "dev-from-local")
         artifacts = profile["build"]["artifacts"]
         sync = artifacts[0].get("sync", {})
         manual = sync.get("manual", [])
@@ -2793,7 +2792,7 @@ class TestSkaffoldFileSync:
             [],
         )
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "dev-from-local"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "dev-from-local")
         artifacts = profile["build"].get("artifacts", [])
         if artifacts:
             assert "sync" not in artifacts[0], "Go should not have sync rules"
@@ -2811,7 +2810,7 @@ class TestSkaffoldFileSync:
             [],
         )
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "dev-from-local"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "dev-from-local")
         artifacts = profile["build"].get("artifacts", [])
         if artifacts:
             assert "sync" not in artifacts[0]
@@ -2829,7 +2828,7 @@ class TestSkaffoldFileSync:
             [],
         )
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "dev-from-local"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "dev-from-local")
         artifacts = profile["build"]["artifacts"]
         manual = artifacts[0]["sync"]["manual"]
         assert all(m["dest"] == "/app" for m in manual)
@@ -2847,7 +2846,7 @@ class TestSkaffoldFileSync:
             [],
         )
         content = yaml.safe_load(result["content"])
-        prod = [p for p in content["profiles"] if p["name"] == "prod"][0]
+        prod = next(p for p in content["profiles"] if p["name"] == "prod")
         prod_artifacts = prod["build"].get("artifacts", [])
         if prod_artifacts:
             assert "sync" not in prod_artifacts[0]
@@ -3022,7 +3021,7 @@ class TestSkaffoldEdgeCases:
             [],
         )
         content = yaml.safe_load(result["content"])
-        profile = [p for p in content["profiles"] if p["name"] == "dev-from-local"][0]
+        profile = next(p for p in content["profiles"] if p["name"] == "dev-from-local")
         pf = profile["portForward"]
         local_ports = sorted([p["localPort"] for p in pf])
         assert local_ports == [8080, 8081, 8082]

@@ -193,7 +193,7 @@ class TestAdapterChat:
             cid = e.get("chain_id")
             if cid:
                 by_chain.setdefault(cid, []).append(e)
-        for cid, group in by_chain.items():
+        for group in by_chain.values():
             assert all(e["source"] == "chat" for e in group)
 
 

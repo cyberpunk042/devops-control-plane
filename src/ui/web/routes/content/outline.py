@@ -10,6 +10,7 @@ Routes:
 
 from __future__ import annotations
 
+import contextlib
 import logging
 
 from flask import jsonify, request
@@ -54,10 +55,8 @@ def content_outline():
 
     # Replace absolute path with relative for the response
     root = _project_root()
-    try:
+    with contextlib.suppress(ValueError):
         result["path"] = str(resolved.relative_to(root))
-    except ValueError:
-        pass
 
     return jsonify(result)
 
@@ -96,9 +95,8 @@ def content_glossary():
 
     # ── Smart folder mode: combined glossary for all modules ──
     if smart_folder_name:
-        from src.core.services import smart_folders as sf
+        from src.core.services import config_ops, smart_folders as sf
         from src.core.services.content.outline import extract_folder_glossary
-        from src.core.services import config_ops
 
         cfg = config_ops.read_config(root).get("config", {})
         smart_list = cfg.get("smart_folders", [])

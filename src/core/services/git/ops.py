@@ -10,15 +10,14 @@ all other git submodules, plus the porcelain git operations
 
 from __future__ import annotations
 
-import json
 import logging
-import shutil
 import subprocess
 from pathlib import Path
 
+from src.core.services.audit_helpers import make_auditor
+
 logger = logging.getLogger(__name__)
 
-from src.core.services.audit_helpers import make_auditor
 
 _audit = make_auditor("git")
 
@@ -606,7 +605,7 @@ def git_diff_file(
         if truncated:
             lines = lines[:max_lines]
 
-        diff_lines = [f"--- /dev/null", f"+++ b/{path}", f"@@ -0,0 +1,{len(lines)} @@"]
+        diff_lines = ["--- /dev/null", f"+++ b/{path}", f"@@ -0,0 +1,{len(lines)} @@"]
         diff_lines.extend(f"+{ln}" for ln in lines)
         if truncated:
             diff_lines.append(f"\\ ... truncated ({len(content.splitlines())} total lines)")

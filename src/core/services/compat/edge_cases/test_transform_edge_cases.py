@@ -14,9 +14,9 @@ from pathlib import Path
 
 def _fix_all(code: str, target: str = "3.8") -> str:
     """Apply ALL fixes to code and return result."""
+    from ..analysis.engine import DetectionEngine
     from ..backends.python_backend import PythonBackend
     from ..database.registry import FeatureRegistry
-    from ..analysis.engine import DetectionEngine
     from ..fix.engine import FixEngine
 
     registry = FeatureRegistry.load()
@@ -63,7 +63,7 @@ clean = text.removeprefix("prefix_")
         assert "removeprefix" not in result
         assert "startswith" in result
         # Both should be rewritten
-        lines = [l for l in result.split("\n") if "startswith" in l]
+        lines = [line for line in result.split("\n") if "startswith" in line]
         assert len(lines) == 2
 
     def test_strenum_keeps_other_enum_imports(self):

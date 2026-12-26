@@ -71,9 +71,12 @@ class DependencyAnalysisResult:
         """Highest minimum Python version among all deps."""
         highest = ""
         for p in self.packages:
-            if p.min_version and not p.unknown:
-                if not highest or _compare_versions(p.min_version, highest) > 0:
-                    highest = p.min_version
+            if (
+                p.min_version
+                and not p.unknown
+                and (not highest or _compare_versions(p.min_version, highest) > 0)
+            ):
+                highest = p.min_version
         return highest
 
     def summary(self) -> dict:

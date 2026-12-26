@@ -15,6 +15,7 @@ Exports:
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import re
@@ -23,19 +24,20 @@ import subprocess
 import tempfile
 import time as _time
 from pathlib import Path
-from typing import Optional, Tuple
+
+from src.core.services.audit_helpers import make_auditor
 
 from .optimize import (
-    VIDEO_MAX_HEIGHT,
-    VIDEO_BITRATE,
     AUDIO_BITRATE,
+    VIDEO_BITRATE,
     VIDEO_CRF,
+    VIDEO_MAX_HEIGHT,
     VIDEO_SKIP_BELOW,
 )
 
 logger = logging.getLogger(__name__)
 
-from src.core.services.audit_helpers import make_auditor
+
 
 _audit = make_auditor("content")
 
@@ -48,7 +50,7 @@ _audit = make_auditor("content")
 _hw_encoder_cache: dict = {}
 
 # Active ffmpeg process reference for cancellation
-_active_ffmpeg_proc: Optional[subprocess.Popen] = None
+_active_ffmpeg_proc: subprocess.Popen | None = None
 
 # Optimization state for frontend polling
 # { "status": "encoding"|"done"|"idle", "elapsed": float, "deadline": float,
@@ -67,10 +69,8 @@ def cancel_active_optimization() -> bool:
     global _active_ffmpeg_proc, _optimization_state
     if _active_ffmpeg_proc is not None and _active_ffmpeg_proc.poll() is None:
         _active_ffmpeg_proc.kill()
-        try:
+        with contextlib.suppress(Exception):
             _active_ffmpeg_proc.wait(timeout=5)
-        except Exception:
-            pass
         logger.info("Killed active ffmpeg process (user cancelled)")
         _active_ffmpeg_proc = None
         _optimization_state = {"status": "idle"}
@@ -138,7 +138,7 @@ def _ffmpeg_available() -> bool:
     return shutil.which("ffmpeg") is not None
 
 
-def _detect_hw_encoder() -> Optional[str]:
+def _detect_hw_encoder() -> str | None:
     """Detect if NVIDIA NVENC is available for H.264 encoding.
 
     Tests by running a tiny encode — some systems have the encoder listed
@@ -182,7 +182,7 @@ def _detect_hw_encoder() -> Optional[str]:
         return None
 
 
-def _probe_media(file_path: Path) -> Optional[dict]:
+def _probe_media(file_path: Path) -> dict | None:
     """Probe a media file for codec, resolution, bitrate info."""
     try:
         proc = subprocess.run(
@@ -240,7 +240,7 @@ def _needs_video_reencode(
     )
 
 
-def _build_scale_filter(input_path: Path, max_height: int) -> Optional[str]:
+def _build_scale_filter(input_path: Path, max_height: int) -> str | None:
     """Probe video dimensions and return an ffmpeg scale filter if needed."""
     try:
         result = subprocess.run(
@@ -303,7 +303,7 @@ def optimize_video(
     video_bitrate: str = VIDEO_BITRATE,
     audio_bitrate: str = AUDIO_BITRATE,
     crf: int = VIDEO_CRF,
-) -> Tuple[bytes, str, str]:
+) -> tuple[bytes, str, str]:
     """
     Optimize a video: probe first, then re-encode only if needed.
 
@@ -606,7 +606,7 @@ def optimize_audio(
     mime_type: str,
     *,
     bitrate: str = AUDIO_BITRATE,
-) -> Tuple[bytes, str, str]:
+) -> tuple[bytes, str, str]:
     """Optimize audio: re-encode to AAC in M4A container."""
     if not _ffmpeg_available():
         logger.info("ffmpeg not available — storing audio as-is")

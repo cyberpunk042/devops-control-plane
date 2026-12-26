@@ -478,7 +478,7 @@ def _testing_findings(project_root: Path) -> list[dict]:
                     "Low test coverage",
                     f"Test-to-source ratio: {ratio:.1%} ({test_files} test files vs {src_files} source files). Framework: {fw_str}",
                     "testing_ops.testing_status",
-                    recommendation=f"Add tests for the largest source modules. Run: pytest --co to see existing test inventory",
+                    recommendation="Add tests for the largest source modules. Run: pytest --co to see existing test inventory",
                     files=test_detail,
                 ))
 

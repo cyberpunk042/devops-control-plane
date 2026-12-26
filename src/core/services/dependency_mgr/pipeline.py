@@ -27,8 +27,9 @@ import logging
 import sys
 import time
 import uuid
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Iterator, Literal
+from typing import Literal
 
 from .ecosystem import EcosystemRegistry
 from .models import OpEvent
@@ -268,7 +269,7 @@ def run_operation(
     if action == "install":
         if packages:
             # Single or multiple specific packages
-            cmd = [sys.executable, "-m", "pip", "install"] + packages
+            cmd = [sys.executable, "-m", "pip", "install", *packages]
         else:
             cmd = adapter.install_cmd(directory, dev=dev, frozen=frozen)
     elif action == "update":
@@ -281,7 +282,7 @@ def run_operation(
     elif action == "clean":
         # Uninstall packages
         if packages:
-            cmd = [sys.executable, "-m", "pip", "uninstall", "-y"] + packages
+            cmd = [sys.executable, "-m", "pip", "uninstall", "-y", *packages]
         else:
             # Ecosystem clean — uninstall all packages from manifest
             # Get package names from the tree
@@ -300,7 +301,7 @@ def run_operation(
             except Exception:
                 pass
             if eco_pkgs:
-                cmd = [sys.executable, "-m", "pip", "uninstall", "-y"] + eco_pkgs
+                cmd = [sys.executable, "-m", "pip", "uninstall", "-y", *eco_pkgs]
             else:
                 yield OpEvent(type="error", scope=scope,
                                message="No packages found to clean",
@@ -353,7 +354,7 @@ def run_operation(
                         pip_args = cmd[pip_idx + 1:]  # everything after "pip"
                         # Strip flags that uv doesn't support
                         pip_args = [a for a in pip_args if a not in ("-y", "--yes", "--break-system-packages")]
-                        cmd = ["uv", "pip"] + pip_args
+                        cmd = ["uv", "pip", *pip_args]
                         # Set VIRTUAL_ENV so uv targets the right env
                         import os
                         venv_dir = os.path.dirname(os.path.dirname(target_python))
@@ -372,13 +373,18 @@ def run_operation(
                     if pip_idx2 >= 0:
                         pip_args2 = cmd[pip_idx2 + 1:]
                         pip_args2 = [a for a in pip_args2 if a not in ("-y", "--yes", "--break-system-packages")]
-                        cmd = ["uv", "pip"] + pip_args2
+                        cmd = ["uv", "pip", *pip_args2]
         except Exception:
             pass
 
-    if break_system and cmd and "-m" in cmd and "pip" in cmd:
-        if "--break-system-packages" not in cmd:
-            cmd.append("--break-system-packages")
+    if (
+        break_system
+        and cmd
+        and "-m" in cmd
+        and "pip" in cmd
+        and "--break-system-packages" not in cmd
+    ):
+        cmd.append("--break-system-packages")
 
     yield OpEvent(type="operation_start", scope=scope,
                    command=" ".join(cmd))
@@ -391,13 +397,11 @@ def run_operation(
             # Always yield raw log
             yield OpEvent(type="log", scope=scope, line=chunk.line)
             # Parse for structured events
-            for parsed_event in parser.feed_line(chunk.line, chunk.stream):
-                yield parsed_event
+            yield from parser.feed_line(chunk.line, chunk.stream)
 
         elif chunk.type == "done":
             # Finalize parser
-            for final_event in parser.finalize(chunk.exit_code):
-                yield final_event
+            yield from parser.finalize(chunk.exit_code)
 
             # ── 5. Done sentinel ──────────────────────────────
             elapsed_ms = int((time.monotonic() - t0) * 1000)

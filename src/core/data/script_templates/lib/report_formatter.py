@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from .code_analyzer import ClassInfo, ProjectAnalysis
@@ -27,7 +27,6 @@ from .graph_builder import (
     extract_package_dependencies,
 )
 from .mermaid_generator import MermaidConfig, render_class_diagram, render_component_diagram
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  Public functions
@@ -67,7 +66,7 @@ def format_markdown_report(
     sections: list[tuple[str, str]] = []  # (heading, content)
 
     # Header
-    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    timestamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
     header = f"# {title}\n\n> Generated: {timestamp}\n"
 
     # Statistics
@@ -121,7 +120,7 @@ def format_json_report(
     Returns:
         Pretty-printed JSON string.
     """
-    timestamp = datetime.now(timezone.utc).isoformat()
+    timestamp = datetime.now(UTC).isoformat()
 
     # Build class list
     classes: list[dict] = []
@@ -218,7 +217,7 @@ def format_smart_report(
     Returns:
         Complete Markdown document as a string.
     """
-    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    timestamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
     parts: list[str] = []
 
     # ── Header ──

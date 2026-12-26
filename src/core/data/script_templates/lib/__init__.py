@@ -42,14 +42,6 @@ Usage::
 """
 
 # ── Step 1: File discovery ────────────────────────────────────────
-from .file_discovery import (
-    DEFAULT_EXCLUDES,
-    discover_files,
-    discover_python_files,
-    file_relative_module,
-    group_by_package,
-)
-
 # ── Step 2: Code analysis ────────────────────────────────────────
 from .code_analyzer import (
     ClassInfo,
@@ -58,6 +50,13 @@ from .code_analyzer import (
     ProjectAnalysis,
     analyze_file,
     analyze_python_project,
+)
+from .file_discovery import (
+    DEFAULT_EXCLUDES,
+    discover_files,
+    discover_python_files,
+    file_relative_module,
+    group_by_package,
 )
 
 # ── Step 3: Graph building ────────────────────────────────────────
@@ -84,8 +83,7 @@ from .report_formatter import (
     write_report,
 )
 
-
-__all__ = [
+__all__ = [  # noqa: RUF022 — grouped by topic
     # File discovery
     "DEFAULT_EXCLUDES",
     "discover_files",

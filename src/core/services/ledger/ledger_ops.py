@@ -11,6 +11,7 @@ never raise exceptions to callers.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 from pathlib import Path
@@ -25,7 +26,6 @@ except Exception:  # pragma: no cover — bus may not be available in all contex
 from src.core.services.ledger.worktree import (
     create_run_tag,
     current_head_sha,
-    current_user,
     ensure_worktree,
     ledger_add_and_commit,
     pull_ledger_branch,
@@ -129,7 +129,8 @@ def save_audit_snapshot(
 
     # Publish to event bus (if available)
     if _bus is not None:
-        try:
+        # event bus failure must never break ledger recording
+        with contextlib.suppress(Exception):
             _bus.publish(
                 "audit:saved",
                 key=snapshot_id,
@@ -140,8 +141,6 @@ def save_audit_snapshot(
                     "iso": snapshot_data.get("iso"),
                 },
             )
-        except Exception:
-            pass  # event bus failure must never break ledger recording
 
     return snapshot_id
 

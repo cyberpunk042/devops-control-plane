@@ -12,15 +12,15 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
+from src.core.services.wizard.setup_ci import setup_ci
+from src.core.services.wizard.setup_dns import setup_dns
 from src.core.services.wizard.setup_git import setup_git, setup_github
 from src.core.services.wizard.setup_infra import (
     setup_docker,
     setup_k8s,
-    setup_terraform,
     setup_pages,
+    setup_terraform,
 )
-from src.core.services.wizard.setup_ci import setup_ci
-from src.core.services.wizard.setup_dns import setup_dns
 
 logger = logging.getLogger(__name__)
 

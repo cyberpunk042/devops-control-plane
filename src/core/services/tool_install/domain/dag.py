@@ -70,8 +70,7 @@ def _validate_dag(steps: list[dict]) -> list[str]:
     # Cycle detection (Kahn's algorithm)
     in_degree: dict[str, int] = {s["id"]: 0 for s in steps}
     for s in steps:
-        for dep in s.get("depends_on", []):
-            in_degree[s["id"]] += 1
+        in_degree[s["id"]] += len(s.get("depends_on", []))
 
     queue = [sid for sid, deg in in_degree.items() if deg == 0]
     processed = 0

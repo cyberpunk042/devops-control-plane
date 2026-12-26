@@ -17,25 +17,25 @@ from pathlib import Path
 
 from .common import _K8S_API_VERSIONS, _parse_k8s_yaml
 from .detect import k8s_status
+from .validate_cluster import _validate_cluster_aware
+from .validate_cross_domain import _validate_cross_domain
+from .validate_cross_resource import _validate_cross_resource
+from .validate_env_aware import _validate_env_aware
+from .validate_security import _validate_security
+from .validate_strategy import _validate_deployment_strategy
 
 # Layer validators
 from .validate_structural import (
-    _validate_deployment,
-    _validate_service,
-    _validate_pod_spec,
-    _validate_statefulset,
-    _validate_job,
     _validate_cronjob,
     _validate_daemonset,
-    _validate_ingress,
+    _validate_deployment,
     _validate_hpa,
+    _validate_ingress,
+    _validate_job,
+    _validate_pod_spec,
+    _validate_service,
+    _validate_statefulset,
 )
-from .validate_cross_resource import _validate_cross_resource
-from .validate_env_aware import _validate_env_aware
-from .validate_cluster import _validate_cluster_aware
-from .validate_security import _validate_security
-from .validate_cross_domain import _validate_cross_domain
-from .validate_strategy import _validate_deployment_strategy
 
 logger = logging.getLogger(__name__)
 
@@ -77,7 +77,6 @@ def validate_manifests(project_root: Path) -> dict:
             kind = res.get("kind", "")
             api_version = res.get("apiVersion", "")
             metadata = res.get("metadata", {})
-            spec = res.get("spec", {})
 
             # Collect for cross-resource checks
             all_resources.append((rel_path, res))

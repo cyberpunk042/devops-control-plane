@@ -63,7 +63,6 @@ class TestLockUnlock:
         from src.core.services.vault import lock_vault
 
         env_path = project_dir / ".env"
-        original_content = env_path.read_bytes()
 
         result = lock_vault(env_path, "test-passphrase")
 
@@ -176,8 +175,7 @@ class TestErrors:
 
 class TestRateLimiting:
     def test_rate_limit_after_three_failures(self, project_dir: Path) -> None:
-        from src.core.services.vault import core as vault
-        from src.core.services.vault import lock_vault, unlock_vault
+        from src.core.services.vault import core as vault, lock_vault, unlock_vault
 
         env_path = project_dir / ".env"
         lock_vault(env_path, "correct")
@@ -204,10 +202,7 @@ class TestRateLimiting:
         env_path = project_dir / ".env"
         vault.lock_vault(env_path, "pass1234")
 
-        # Restore for unlock test
-        env_path2 = project_dir / ".env"
-        # Need to re-create env so we can't test unlock easily
-        # But we can test that _reset_rate_limit works
+        # The success path calls _reset_rate_limit; exercise it directly
         vault._reset_rate_limit()
         assert vault._failed_attempts == 0
 
@@ -378,7 +373,6 @@ class TestExportImport:
         from src.core.services.vault import export_vault_file, import_vault_file
 
         env_path = project_dir / ".env"
-        original = env_path.read_text()
 
         envelope = export_vault_file(env_path, "export-password-8")
 
@@ -558,7 +552,7 @@ class TestVaultRoutes:
         names = [k["key"] for k in data["keys"]]
         assert "DATABASE_URL" in names
 
-        # Verify sections are returned  
+        # Verify sections are returned
         assert "sections" in data
         assert isinstance(data["sections"], list)
         # Flat .env without section comments → all keys in one "General" section

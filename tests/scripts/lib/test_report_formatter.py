@@ -1,9 +1,6 @@
 """Tests for report_formatter shared library module."""
 
 import json
-from pathlib import Path
-
-import pytest
 
 from src.core.data.script_templates.lib.code_analyzer import (
     ClassInfo,
@@ -18,9 +15,6 @@ from src.core.data.script_templates.lib.graph_builder import (
     RelationType,
 )
 from src.core.data.script_templates.lib.report_formatter import (
-    format_json_report,
-    format_markdown_report,
-    write_report,
     _arrow_for_table,
     _class_to_dict,
     _generate_class_index,
@@ -28,8 +22,10 @@ from src.core.data.script_templates.lib.report_formatter import (
     _generate_stats,
     _generate_toc,
     _short_name,
+    format_json_report,
+    format_markdown_report,
+    write_report,
 )
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  Helpers

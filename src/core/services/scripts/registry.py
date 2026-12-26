@@ -12,7 +12,6 @@ Thread-safe via threading.Lock (consistent with event_bus pattern).
 from __future__ import annotations
 
 import logging
-
 import re
 import threading
 from pathlib import Path
@@ -78,10 +77,9 @@ def discover_scripts(
 
     # Layer 2: Templates
     templates: dict[str, ScriptMeta] = {}
-    if _should_load_templates(cfg):
-        if TEMPLATE_DIR.is_dir():
-            for meta in _scan_directory(TEMPLATE_DIR, source="template"):
-                templates[meta.id] = meta
+    if _should_load_templates(cfg) and TEMPLATE_DIR.is_dir():
+        for meta in _scan_directory(TEMPLATE_DIR, source="template"):
+            templates[meta.id] = meta
 
     # Layer 1: Root scripts
     root_scripts: dict[str, ScriptMeta] = {}
@@ -157,7 +155,7 @@ def _scan_directory(base_dir: Path, source: str) -> list[ScriptMeta]:
 def _has_script_shebang(filepath: Path) -> bool:
     """Check if a file without extension has a recognized shebang line."""
     try:
-        with open(filepath, "r", encoding="utf-8", errors="replace") as f:
+        with open(filepath, encoding="utf-8", errors="replace") as f:
             first_line = f.readline(256)
         if not first_line.startswith("#!"):
             return False

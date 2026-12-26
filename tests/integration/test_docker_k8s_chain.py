@@ -150,7 +150,7 @@ class TestAutoWiring:
     def _check_bridge(self):
         """Skip all auto-wiring tests if the bridge function doesn't exist yet."""
         try:
-            from src.core.services.docker.k8s_bridge import docker_to_k8s_services  # noqa: F401
+            from src.core.services.docker.k8s_bridge import docker_to_k8s_services
             self._bridge = docker_to_k8s_services
         except ImportError:
             pytest.skip("docker_k8s_bridge.docker_to_k8s_services not yet implemented")

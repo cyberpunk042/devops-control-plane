@@ -13,48 +13,48 @@ Public re-exports below keep ``from src.core.services.backup import X`` working.
 
 from __future__ import annotations
 
-# ── Common helpers & constants ──
-from .common import (  # noqa: F401
-    classify_file,
-    backup_dir_for,
-    safe_backup_name,
-    resolve_folder,
-    read_manifest,
-    get_enc_key,
-    encrypt_archive,
-    decrypt_archive,
-    SKIP_DIRS,
-    MEDIA_EXT,
-    DOC_EXT,
-)
-
 # ── Folder scanning + archive CRUD ──
 from .archive import (  # noqa: F401
-    folder_tree,
-    list_folders,
     create_backup,
-    list_backups,
-    preview_backup,
     delete_backup,
+    folder_tree,
+    list_backups,
+    list_folders,
+    preview_backup,
     rename_backup,
     sanitize_backup_name,
     upload_backup,
 )
 
-# ── Restore / import / wipe / in-place encrypt ──
-from .restore import (  # noqa: F401
-    restore_backup,
-    import_backup,
-    wipe_folder,
-    encrypt_backup_inplace,
-    decrypt_backup_inplace,
+# ── Common helpers & constants ──
+from .common import (  # noqa: F401
+    DOC_EXT,
+    MEDIA_EXT,
+    SKIP_DIRS,
+    backup_dir_for,
+    classify_file,
+    decrypt_archive,
+    encrypt_archive,
+    get_enc_key,
+    read_manifest,
+    resolve_folder,
+    safe_backup_name,
 )
 
 # ── Git tracking + file tree + release ops ──
 from .extras import (  # noqa: F401
-    mark_special,
-    file_tree_scan,
-    upload_backup_to_release,
-    delete_backup_release,
     _cleanup_release_sidecar,
+    delete_backup_release,
+    file_tree_scan,
+    mark_special,
+    upload_backup_to_release,
+)
+
+# ── Restore / import / wipe / in-place encrypt ──
+from .restore import (  # noqa: F401
+    decrypt_backup_inplace,
+    encrypt_backup_inplace,
+    import_backup,
+    restore_backup,
+    wipe_folder,
 )

@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from src.core.services.tool_install.data.constants import _PIP
 
-
 _CICD_RECIPES: dict[str, dict] = {
     "gh": {
         "cli": "gh",
@@ -254,14 +253,14 @@ _CICD_RECIPES: dict[str, dict] = {
         "label": "pre-commit (Git hooks)",
         "category": "git",
         "install": {
-            "_default": _PIP + ["install", "pre-commit"],
+            "_default": [*_PIP, "install", "pre-commit"],
             "brew": ["brew", "install", "pre-commit"],
         },
         "needs_sudo": {"_default": False, "brew": False},
         "install_via": {"_default": "pip"},
         "verify": ["pre-commit", "--version"],
         "update": {
-            "_default": _PIP + ["install", "--upgrade", "pre-commit"],
+            "_default": [*_PIP, "install", "--upgrade", "pre-commit"],
             "brew": ["brew", "upgrade", "pre-commit"],
         },
     },

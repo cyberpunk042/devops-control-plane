@@ -6,7 +6,6 @@ Pure data, no logic.
 
 from __future__ import annotations
 
-
 _GITHUB_RELEASE_HANDLERS: list[dict] = [
             # ── GitHub API rate limit ────────────────────────────
             # Many install commands first query the GitHub API to

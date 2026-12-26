@@ -165,7 +165,7 @@ def _analyze_shell_script(content: str, script: DetectedScript) -> None:
             header_lines.append(line.lstrip("# ").strip())
     if header_lines:
         script.description = " ".join(
-            l for l in header_lines[:3] if l
+            line for line in header_lines[:3] if line
         )
 
     # Detect flags from case/getopts/argparse patterns
@@ -275,9 +275,9 @@ def _analyze_shell_script(content: str, script: DetectedScript) -> None:
             f"but it's hardcoded to: {output_dir_value}"
         )
         notes.append(
-            f"The control plane can auto-patch this line to make it "
-            f"accept DEVOPS_OUTPUT_DIR while keeping the current "
-            f"default for standalone use."
+            "The control plane can auto-patch this line to make it "
+            "accept DEVOPS_OUTPUT_DIR while keeping the current "
+            "default for standalone use."
         )
         remediation = {
             "type": "replace_line",
@@ -564,7 +564,7 @@ def _analyze_github_workflow(
 
     # Find build commands and env vars in jobs
     jobs = data.get("jobs", {})
-    for job_name, job_data in jobs.items():
+    for _job_name, job_data in jobs.items():
         if not isinstance(job_data, dict):
             continue
         steps = job_data.get("steps", [])
@@ -575,9 +575,8 @@ def _analyze_github_workflow(
             if isinstance(run_cmd, str) and (
                 "build" in run_cmd.lower()
                 or "deploy" in run_cmd.lower()
-            ):
-                if not ci.build_script:
-                    ci.build_script = run_cmd.strip()
+            ) and not ci.build_script:
+                ci.build_script = run_cmd.strip()
 
             # Collect env vars
             step_env = step.get("env", {})
@@ -585,7 +584,7 @@ def _analyze_github_workflow(
                 ci.env_vars.update(step_env)
 
     # Detect deploy target
-    for job_name, job_data in jobs.items():
+    for _job_name, job_data in jobs.items():
         if not isinstance(job_data, dict):
             continue
         env_config = job_data.get("environment", {})

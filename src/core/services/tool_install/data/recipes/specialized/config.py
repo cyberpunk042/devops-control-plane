@@ -7,7 +7,6 @@ Pure data, no logic.
 
 from __future__ import annotations
 
-
 _CONFIG_RECIPES: dict[str, dict] = {
     #
     # Spec: domain-config-files §Examples.

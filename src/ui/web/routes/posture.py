@@ -126,7 +126,6 @@ def _enrich_posture_actions(posture_dict: dict) -> None:
                 updatable_count += 1
             else:
                 # Has recipe but no update command — manual hint
-                cli = recipe.get("cli", tool_id)
                 item["actions"] = [{
                     "type": "manual",
                     "available": True,
@@ -407,7 +406,6 @@ def _enrich_posture_actions(posture_dict: dict) -> None:
             ) if module_path and _project_root else {"status": "unknown", "count": 0}
 
     # ── Module test warnings ──────────────────────────────────
-    mod_warnings = modules_pillar.get("warnings", [])
     mod_recs = modules_pillar.get("recommendations", [])
     for item in mod_items:
         ts = item.get("test_status", {})
@@ -511,7 +509,6 @@ def posture_rescan():  # type: ignore[no-untyped-def]
     Invalidates all caches and runs a fresh scan.
     Returns the new full posture.
     """
-    via = request.args.get("via", "")
 
     try:
         from src.core.services.mediator import get_mediator
@@ -549,9 +546,6 @@ def posture_rescan_tool():  # type: ignore[no-untyped-def]
     Returns:
         Fresh posture summary (same shape as ``/posture/summary``).
     """
-    body = request.get_json(silent=True) or {}
-    tool = body.get("tool", "")
-    via = request.args.get("via", "")
 
     try:
         from src.core.services.mediator import get_mediator
@@ -924,6 +918,7 @@ def posture_module_defer():  # type: ignore[no-untyped-def]
 
     try:
         import yaml
+
         from src.core.config.loader import find_project_file
 
         config_path = find_project_file()
@@ -974,6 +969,7 @@ def posture_module_clear_defer():  # type: ignore[no-untyped-def]
 
     try:
         import yaml
+
         from src.core.config.loader import find_project_file
 
         config_path = find_project_file()
@@ -1025,8 +1021,10 @@ def posture_module_plan():  # type: ignore[no-untyped-def]
         return jsonify({"error": "module required"}), 400
 
     try:
-        import yaml
         from pathlib import Path as _Path
+
+        import yaml
+
         from src.core.config.loader import find_project_file
 
         config_path = find_project_file()
@@ -1190,6 +1188,7 @@ def posture_module_plan_progress():  # type: ignore[no-untyped-def]
 
     try:
         import yaml
+
         from src.core.config.loader import find_project_file
 
         config_path = find_project_file()
@@ -1249,7 +1248,9 @@ def posture_module_plan_add_step():  # type: ignore[no-untyped-def]
 
     try:
         import uuid as _uuid
+
         import yaml
+
         from src.core.config.loader import find_project_file
 
         config_path = find_project_file()
@@ -1309,6 +1310,7 @@ def posture_module_plan_remove_step():  # type: ignore[no-untyped-def]
 
     try:
         import yaml
+
         from src.core.config.loader import find_project_file
 
         config_path = find_project_file()
@@ -1615,6 +1617,7 @@ def posture_module_generate_toml():  # type: ignore[no-untyped-def]
 
     try:
         from pathlib import Path as _Path
+
         from src.core.config.loader import load_project
 
         project = load_project()
@@ -1628,8 +1631,6 @@ def posture_module_generate_toml():  # type: ignore[no-untyped-def]
         rel_path = str(toml_path.relative_to(project_root))
 
         # Gather pre-fill data from stack/module config
-        from src.core.services.detection import detect_language
-        language = detect_language(ref.stack) if ref.stack else None
 
         # Read existing requirements.txt for dependencies
         existing_deps = []
@@ -1651,13 +1652,17 @@ def posture_module_generate_toml():  # type: ignore[no-untyped-def]
             import re as _re
             content = toml_path.read_text(encoding="utf-8")
             m = _re.search(r'name\s*=\s*"([^"]*)"', content)
-            if m: existing_name = m.group(1)
+            if m:
+                existing_name = m.group(1)
             m = _re.search(r'version\s*=\s*"([^"]*)"', content)
-            if m: existing_version = m.group(1)
+            if m:
+                existing_version = m.group(1)
             m = _re.search(r'description\s*=\s*"([^"]*)"', content)
-            if m: existing_desc = m.group(1)
+            if m:
+                existing_desc = m.group(1)
             m = _re.search(r'requires-python\s*=\s*"([^"]*)"', content)
-            if m: existing_requires_python = m.group(1)
+            if m:
+                existing_requires_python = m.group(1)
 
         # Detect requires-python from plan target or stack
         if not existing_requires_python:
@@ -1775,16 +1780,7 @@ def posture_module_compat_fix():  # type: ignore[no-untyped-def]
             matching_entries = compat.registry.search(search)
 
             if matching_entries:
-                # Use compat engine: detect + fix
-                target = "3.8"  # TODO: get from module's plan
-                try:
-                    from src.core.services.module_upgrade.automation.executor import _get_plan_target
-                    plan_target = _get_plan_target(module_name)
-                    if plan_target:
-                        target = plan_target
-                except Exception:
-                    pass
-
+                # Use compat engine: detect + fix.
                 # Get compat analysis (cached or computed on demand)
                 _analysis_data = _m.get(f"compat.analysis.{module_name}")
                 result = _analysis_data["data"]
@@ -2089,11 +2085,10 @@ def posture_module_note():  # type: ignore[no-untyped-def]
         return jsonify({"error": "version_note or version_strategy required"}), 400
 
     try:
-        from pathlib import Path as _Path
-
-        from src.core.config.loader import find_project_file
 
         import yaml
+
+        from src.core.config.loader import find_project_file
 
         config_path = find_project_file()
         if not config_path:

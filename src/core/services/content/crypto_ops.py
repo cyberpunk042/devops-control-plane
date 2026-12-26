@@ -8,10 +8,12 @@ update release artifacts, audit) so routes stay thin.
 from __future__ import annotations
 
 import logging
+from datetime import UTC
 from pathlib import Path
 
-from .crypto import encrypt_file, decrypt_file
 from src.core.services.audit_helpers import make_auditor
+
+from .crypto import decrypt_file, encrypt_file
 
 logger = logging.getLogger(__name__)
 _audit = make_auditor("content")
@@ -39,7 +41,7 @@ def encrypt_content_file(
         Dict with success info, sizes, and flags.
     """
     import json
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     source = (project_root / rel_path).resolve()
 
@@ -82,7 +84,7 @@ def encrypt_content_file(
             new_meta.write_text(json.dumps({
                 "file_id": file_id,
                 "asset_name": output.name,
-                "uploaded_at": datetime.now(timezone.utc).isoformat(),
+                "uploaded_at": datetime.now(UTC).isoformat(),
                 "status": "uploading",
             }, indent=2))
             result["release_updated"] = True
@@ -135,7 +137,7 @@ def decrypt_content_file(
         Dict with success info, sizes, and flags.
     """
     import json
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     vault_file = (project_root / rel_path).resolve()
 
@@ -177,7 +179,7 @@ def decrypt_content_file(
             new_meta.write_text(json.dumps({
                 "file_id": file_id,
                 "asset_name": output.name,
-                "uploaded_at": datetime.now(timezone.utc).isoformat(),
+                "uploaded_at": datetime.now(UTC).isoformat(),
                 "status": "uploading",
             }, indent=2))
             result["release_updated"] = True

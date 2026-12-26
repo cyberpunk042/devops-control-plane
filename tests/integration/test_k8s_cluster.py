@@ -10,12 +10,12 @@ Run with:
 
 import subprocess
 import warnings
+from typing import ClassVar
 from unittest.mock import patch
 
 import pytest
 
-from src.core.services.k8s.cluster import cluster_status, _detect_cluster_type
-
+from src.core.services.k8s.cluster import _detect_cluster_type, cluster_status
 
 # ═══════════════════════════════════════════════════════════════════
 #  Cluster detection fixture
@@ -177,7 +177,7 @@ class TestDetectClusterType:
     0.2.2h: pattern matching on context names and node labels.
     """
 
-    _REQUIRED_KEYS = {"type", "detected_via"}
+    _REQUIRED_KEYS: ClassVar = {"type", "detected_via"}
 
     def test_minikube_from_context(self):
         """Context 'minikube' → type='minikube'."""

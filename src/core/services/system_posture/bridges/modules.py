@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 from pathlib import Path
 
 from ..models import PillarResult, PostureItem, RankLevel
@@ -131,12 +130,12 @@ def bridge_modules(project_root: Path | None = None) -> PillarResult:
         current = lifecycle.get("current", "")
 
         # Strategy deduction
-        strategy, deduced = _resolve_strategy(
+        _strategy, deduced = _resolve_strategy(
             strategy_explicit, floor, current, lifecycle_key,
         )
 
         # ── Deep analysis: deps floor + code floor ────────────
-        deps_floor, deps_details = compute_dependency_floor(
+        deps_floor, _deps_details = compute_dependency_floor(
             project_root, module_path, language,
         )
         code_floor, code_features = compute_code_floor(

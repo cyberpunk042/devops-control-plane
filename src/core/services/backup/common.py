@@ -9,14 +9,11 @@ Extracted from ``src/ui/web/routes_backup*.py``.
 
 from __future__ import annotations
 
-import io
 import json
 import logging
 import re
-import subprocess
 import tarfile
 import tempfile
-from datetime import datetime, timezone
 from pathlib import Path
 
 logger = logging.getLogger(__name__)

@@ -10,8 +10,6 @@ from pathlib import Path
 
 from .wizard_detect import k8s_env_namespaces
 
-
-
 # Environment name patterns that mean "production"
 _PROD_PATTERNS = {"prod", "production", "prd", "live"}
 # Environment name patterns that mean "development"
@@ -150,13 +148,16 @@ def _validate_env_aware(
                         continue
                     target_kind = target.get("kind", "")
                     target_name = target.get("name", "")
-                    if target_kind and target_name:
-                        if (target_kind, target_name) not in base_resource_identities:
-                            issues.append({
-                                "file": f"{k8s_dir}/overlays/{overlay_name}/kustomization.yaml",
-                                "severity": "error",
-                                "message": f"overlay '{overlay_name}': patch targets {target_kind}/{target_name} not found in base resources",
-                            })
+                    if (
+                        target_kind
+                        and target_name
+                        and (target_kind, target_name) not in base_resource_identities
+                    ):
+                        issues.append({
+                            "file": f"{k8s_dir}/overlays/{overlay_name}/kustomization.yaml",
+                            "severity": "error",
+                            "message": f"overlay '{overlay_name}': patch targets {target_kind}/{target_name} not found in base resources",
+                        })
 
     # 5 & 6. Prod replica sanity + dev oversizing
     # Check if any HPA exists (for prod check)

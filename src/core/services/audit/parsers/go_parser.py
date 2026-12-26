@@ -351,8 +351,7 @@ class GoParser(BaseParser):
             receiver = m.group(1)       # receiver type, or None
             name = m.group(2)
             params = m.group(3)         # parameter string
-            return_multi = m.group(4)   # multi-return: (int, error)
-            return_single = m.group(5)  # single return: error
+            # groups 4 and 5: multi-return "(int, error)" / single return "error"
 
             lineno_0 = source[:m.start()].count("\n")
             lineno = lineno_0 + 1
@@ -380,7 +379,6 @@ class GoParser(BaseParser):
             num_args = _count_params(params)
 
             # Error return
-            return_str = return_multi or return_single or ""
 
             # Decorators → none in Go, but we note receiver
             decorators: list[str] = []

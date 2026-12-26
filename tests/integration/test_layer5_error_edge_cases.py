@@ -13,18 +13,16 @@ Layer 5 milestones:
 
 from __future__ import annotations
 
-import shutil
 from pathlib import Path
 from unittest import mock
 
-import yaml
 import pytest
 
-from src.core.services.wizard_validate import (
-    validate_wizard_state,
-    check_required_tools,
-)
 from src.core.services.wizard_setup import delete_generated_configs
+from src.core.services.wizard_validate import (
+    check_required_tools,
+    validate_wizard_state,
+)
 
 pytestmark = pytest.mark.integration
 

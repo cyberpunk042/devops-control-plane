@@ -6,7 +6,7 @@ from flask import jsonify, request
 
 from src.core.services import git_ops
 from src.core.services.events.tracked import tracked
-from src.ui.web.helpers import requires_git_auth, project_root as _project_root
+from src.ui.web.helpers import project_root as _project_root, requires_git_auth
 
 from . import integrations_bp
 

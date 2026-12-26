@@ -9,6 +9,7 @@ No business logic here.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 
 from flask import jsonify, request
@@ -65,10 +66,8 @@ def _parse_sources() -> list[Source]:
     raws = _get_list("source")
     result = []
     for r in raws:
-        try:
+        with contextlib.suppress(ValueError):
             result.append(Source(r.lower()))
-        except ValueError:
-            pass
     return result
 
 
@@ -76,10 +75,8 @@ def _parse_statuses() -> list[EntryStatus]:
     raws = _get_list("status")
     result = []
     for r in raws:
-        try:
+        with contextlib.suppress(ValueError):
             result.append(EntryStatus(r.lower()))
-        except ValueError:
-            pass
     return result
 
 
@@ -90,10 +87,8 @@ def _parse_severities() -> list[Severity | None]:
         if r.lower() == "none":
             result.append(None)
         else:
-            try:
+            with contextlib.suppress(ValueError):
                 result.append(Severity(r.lower()))
-            except ValueError:
-                pass
     return result
 
 
@@ -101,10 +96,8 @@ def _parse_actors() -> list[Actor]:
     raws = _get_list("actor")
     result = []
     for r in raws:
-        try:
+        with contextlib.suppress(ValueError):
             result.append(Actor(r.lower()))
-        except ValueError:
-            pass
     return result
 
 
@@ -112,10 +105,8 @@ def _parse_chain_roles() -> list[ChainRole]:
     raws = _get_list("chain_role")
     result = []
     for r in raws:
-        try:
+        with contextlib.suppress(ValueError):
             result.append(ChainRole(r.lower()))
-        except ValueError:
-            pass
     return result
 
 

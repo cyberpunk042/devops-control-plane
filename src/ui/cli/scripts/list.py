@@ -6,7 +6,7 @@ import json
 
 import click
 
-from . import scripts, _resolve_project_root
+from . import _resolve_project_root, scripts
 
 
 @scripts.command("list")

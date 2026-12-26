@@ -9,11 +9,11 @@ rather than static site content.
 """
 
 from .engine import (  # noqa: F401
-    get_targets,
-    get_target,
     add_target,
-    update_target,
-    remove_target,
-    get_build_status,
     build_target_stream,
+    get_build_status,
+    get_target,
+    get_targets,
+    remove_target,
+    update_target,
 )

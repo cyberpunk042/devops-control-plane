@@ -6,17 +6,17 @@ No Docker daemon required.
 """
 
 from pathlib import Path
+from typing import ClassVar
 
 import pytest
 
+from src.core.services.generators.compose import _resolve_port, generate_compose
 from src.core.services.generators.dockerfile import (
+    _resolve_template,
     generate_dockerfile,
     supported_stacks,
-    _resolve_template,
 )
 from src.core.services.generators.dockerignore import generate_dockerignore
-from src.core.services.generators.compose import generate_compose, _resolve_port
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  supported_stacks
@@ -98,7 +98,7 @@ class TestGenerateDockerfile:
         lines = content.splitlines()
 
         # 1. Multi-stage build — at least 2 FROM lines
-        from_lines = [l for l in lines if l.strip().upper().startswith("FROM ")]
+        from_lines = [line for line in lines if line.strip().upper().startswith("FROM ")]
         assert len(from_lines) >= 2, f"Expected multi-stage, got {len(from_lines)} FROM"
         assert "AS builder" in content or "as builder" in content
 
@@ -106,8 +106,8 @@ class TestGenerateDockerfile:
         assert "WORKDIR /app" in content
 
         # 3. Dependency-first copy (before COPY . .)
-        req_idx = next((i for i, l in enumerate(lines) if "requirements" in l or "pyproject" in l), -1)
-        copy_all_idx = next((i for i, l in enumerate(lines) if l.strip() == "COPY . ."), -1)
+        req_idx = next((i for i, line in enumerate(lines) if "requirements" in line or "pyproject" in line), -1)
+        copy_all_idx = next((i for i, line in enumerate(lines) if line.strip() == "COPY . ."), -1)
         assert req_idx != -1, "Missing dependency file copy"
         assert copy_all_idx != -1, "Missing COPY . ."
         assert req_idx < copy_all_idx, "Dependencies should be copied before source"
@@ -157,7 +157,7 @@ class TestGenerateDockerfile:
         lines = content.splitlines()
 
         # Multi-stage build
-        from_lines = [l for l in lines if l.strip().upper().startswith("FROM ")]
+        from_lines = [line for line in lines if line.strip().upper().startswith("FROM ")]
         assert len(from_lines) >= 2
         assert "AS builder" in content or "as builder" in content
 
@@ -165,8 +165,8 @@ class TestGenerateDockerfile:
         assert "WORKDIR /app" in content
 
         # Dependency-first copy
-        pkg_idx = next((i for i, l in enumerate(lines) if "package" in l and "COPY" in l), -1)
-        copy_all_idx = next((i for i, l in enumerate(lines) if l.strip() == "COPY . ."), -1)
+        pkg_idx = next((i for i, line in enumerate(lines) if "package" in line and "COPY" in line), -1)
+        copy_all_idx = next((i for i, line in enumerate(lines) if line.strip() == "COPY . ."), -1)
         assert pkg_idx != -1, "Missing package.json copy"
         assert copy_all_idx != -1, "Missing COPY . ."
         assert pkg_idx < copy_all_idx, "package.json should be copied before source"
@@ -207,7 +207,7 @@ class TestGenerateDockerfile:
         lines = content.splitlines()
 
         # Multi-stage (golang builder → alpine runtime)
-        from_lines = [l for l in lines if l.strip().upper().startswith("FROM ")]
+        from_lines = [line for line in lines if line.strip().upper().startswith("FROM ")]
         assert len(from_lines) >= 2
         assert "golang:" in content
         assert "alpine:" in content or "alpine" in from_lines[-1].lower()
@@ -216,8 +216,8 @@ class TestGenerateDockerfile:
         assert "WORKDIR /app" in content
 
         # Dependency-first copy
-        mod_idx = next((i for i, l in enumerate(lines) if "go.mod" in l and "COPY" in l), -1)
-        copy_all_idx = next((i for i, l in enumerate(lines) if l.strip() == "COPY . ."), -1)
+        mod_idx = next((i for i, line in enumerate(lines) if "go.mod" in line and "COPY" in line), -1)
+        copy_all_idx = next((i for i, line in enumerate(lines) if line.strip() == "COPY . ."), -1)
         assert mod_idx != -1, "Missing go.mod copy"
         assert copy_all_idx != -1, "Missing COPY . ."
         assert mod_idx < copy_all_idx, "go.mod should be copied before source"
@@ -259,7 +259,7 @@ class TestGenerateDockerfile:
         lines = content.splitlines()
 
         # Multi-stage build
-        from_lines = [l for l in lines if l.strip().upper().startswith("FROM ")]
+        from_lines = [line for line in lines if line.strip().upper().startswith("FROM ")]
         assert len(from_lines) >= 2, f"Expected multi-stage, got {len(from_lines)} FROM"
         assert "AS builder" in content or "as builder" in content
 
@@ -305,7 +305,7 @@ class TestGenerateDockerfile:
         lines = content.splitlines()
 
         # Multi-stage build
-        from_lines = [l for l in lines if l.strip().upper().startswith("FROM ")]
+        from_lines = [line for line in lines if line.strip().upper().startswith("FROM ")]
         assert len(from_lines) >= 2, f"Expected multi-stage, got {len(from_lines)} FROM"
         assert "AS builder" in content or "as builder" in content
 
@@ -354,7 +354,7 @@ class TestGenerateDockerfile:
         lines = content.splitlines()
 
         # Multi-stage build
-        from_lines = [l for l in lines if l.strip().upper().startswith("FROM ")]
+        from_lines = [line for line in lines if line.strip().upper().startswith("FROM ")]
         assert len(from_lines) >= 2
         assert "rust:" in content
         assert "AS builder" in content or "as builder" in content
@@ -363,8 +363,8 @@ class TestGenerateDockerfile:
         assert "WORKDIR /app" in content
 
         # Dependency-first copy
-        cargo_idx = next((i for i, l in enumerate(lines) if "Cargo.toml" in l and "COPY" in l), -1)
-        copy_all_idx = next((i for i, l in enumerate(lines) if l.strip() == "COPY . ."), -1)
+        cargo_idx = next((i for i, line in enumerate(lines) if "Cargo.toml" in line and "COPY" in line), -1)
+        copy_all_idx = next((i for i, line in enumerate(lines) if line.strip() == "COPY . ."), -1)
         assert cargo_idx != -1, "Missing Cargo.toml copy"
         assert copy_all_idx != -1, "Missing COPY . ."
         assert cargo_idx < copy_all_idx, "Cargo.toml should be copied before source"
@@ -406,7 +406,7 @@ class TestGenerateDockerfile:
         lines = content.splitlines()
 
         # Multi-stage build
-        from_lines = [l for l in lines if l.strip().upper().startswith("FROM ")]
+        from_lines = [line for line in lines if line.strip().upper().startswith("FROM ")]
         assert len(from_lines) >= 2
         assert "maven:" in content.lower()
         assert "AS builder" in content or "as builder" in content
@@ -415,8 +415,8 @@ class TestGenerateDockerfile:
         assert "WORKDIR /app" in content
 
         # Dependency-first copy
-        pom_idx = next((i for i, l in enumerate(lines) if "pom.xml" in l and "COPY" in l), -1)
-        copy_all_idx = next((i for i, l in enumerate(lines) if l.strip() == "COPY . ."), -1)
+        pom_idx = next((i for i, line in enumerate(lines) if "pom.xml" in line and "COPY" in line), -1)
+        copy_all_idx = next((i for i, line in enumerate(lines) if line.strip() == "COPY . ."), -1)
         assert pom_idx != -1, "Missing pom.xml copy"
         assert copy_all_idx != -1, "Missing COPY . ."
         assert pom_idx < copy_all_idx, "pom.xml should be copied before source"
@@ -458,7 +458,7 @@ class TestGenerateDockerfile:
         lines = content.splitlines()
 
         # Multi-stage build
-        from_lines = [l for l in lines if l.strip().upper().startswith("FROM ")]
+        from_lines = [line for line in lines if line.strip().upper().startswith("FROM ")]
         assert len(from_lines) >= 2
         assert "dotnet/sdk" in content
         assert "AS builder" in content or "as builder" in content
@@ -467,8 +467,8 @@ class TestGenerateDockerfile:
         assert "WORKDIR /app" in content
 
         # Dependency-first copy
-        proj_idx = next((i for i, l in enumerate(lines) if ".csproj" in l and "COPY" in l), -1)
-        copy_all_idx = next((i for i, l in enumerate(lines) if l.strip() == "COPY . ."), -1)
+        proj_idx = next((i for i, line in enumerate(lines) if ".csproj" in line and "COPY" in line), -1)
+        copy_all_idx = next((i for i, line in enumerate(lines) if line.strip() == "COPY . ."), -1)
         assert proj_idx != -1, "Missing .csproj copy"
         assert copy_all_idx != -1, "Missing COPY . ."
         assert proj_idx < copy_all_idx, ".csproj should be copied before source"
@@ -510,7 +510,7 @@ class TestGenerateDockerfile:
         lines = content.splitlines()
 
         # Multi-stage build
-        from_lines = [l for l in lines if l.strip().upper().startswith("FROM ")]
+        from_lines = [line for line in lines if line.strip().upper().startswith("FROM ")]
         assert len(from_lines) >= 2
         assert "composer:" in content
         assert "AS builder" in content or "as builder" in content
@@ -519,8 +519,8 @@ class TestGenerateDockerfile:
         assert "WORKDIR /app" in content
 
         # Dependency-first copy
-        comp_idx = next((i for i, l in enumerate(lines) if "composer.json" in l and "COPY" in l), -1)
-        copy_all_idx = next((i for i, l in enumerate(lines) if l.strip() == "COPY . ."), -1)
+        comp_idx = next((i for i, line in enumerate(lines) if "composer.json" in line and "COPY" in line), -1)
+        copy_all_idx = next((i for i, line in enumerate(lines) if line.strip() == "COPY . ."), -1)
         assert comp_idx != -1, "Missing composer.json copy"
         assert copy_all_idx != -1, "Missing COPY . ."
         assert comp_idx < copy_all_idx, "composer.json should be copied before source"
@@ -562,7 +562,7 @@ class TestGenerateDockerfile:
         lines = content.splitlines()
 
         # Multi-stage build
-        from_lines = [l for l in lines if l.strip().upper().startswith("FROM ")]
+        from_lines = [line for line in lines if line.strip().upper().startswith("FROM ")]
         assert len(from_lines) >= 2
         assert "ruby:" in content
         assert "AS builder" in content or "as builder" in content
@@ -571,8 +571,8 @@ class TestGenerateDockerfile:
         assert "WORKDIR /app" in content
 
         # Dependency-first copy
-        gem_idx = next((i for i, l in enumerate(lines) if "Gemfile" in l and "COPY" in l), -1)
-        copy_all_idx = next((i for i, l in enumerate(lines) if l.strip() == "COPY . ."), -1)
+        gem_idx = next((i for i, line in enumerate(lines) if "Gemfile" in line and "COPY" in line), -1)
+        copy_all_idx = next((i for i, line in enumerate(lines) if line.strip() == "COPY . ."), -1)
         assert gem_idx != -1, "Missing Gemfile copy"
         assert copy_all_idx != -1, "Missing COPY . ."
         assert gem_idx < copy_all_idx, "Gemfile should be copied before source"
@@ -645,7 +645,7 @@ class TestGenerateDockerfile:
             lines = content.splitlines()
 
             # 1. ≥ 2 FROM lines
-            from_lines = [l for l in lines if l.strip().upper().startswith("FROM ")]
+            from_lines = [line for line in lines if line.strip().upper().startswith("FROM ")]
             assert len(from_lines) >= 2, (
                 f"{stack}: expected multi-stage (≥2 FROM), got {len(from_lines)}"
             )
@@ -687,7 +687,7 @@ class TestGenerateDockerfile:
         lines = content.splitlines()
 
         # 1. First FROM uses custom base image
-        from_lines = [l for l in lines if l.strip().upper().startswith("FROM ")]
+        from_lines = [line for line in lines if line.strip().upper().startswith("FROM ")]
         assert len(from_lines) >= 2, "Multi-stage should still be preserved"
         assert custom in from_lines[0], (
             f"Builder FROM should use custom image: {from_lines[0]}"
@@ -711,7 +711,7 @@ class TestGenerateDockerfile:
         result = generate_dockerfile(tmp_path, "python")
         content = result.content
         lines = content.splitlines()
-        from_lines = [l for l in lines if l.strip().upper().startswith("FROM ")]
+        from_lines = [line for line in lines if line.strip().upper().startswith("FROM ")]
         # Default python base from template
         assert "python:3.12" in from_lines[0]
 
@@ -719,7 +719,7 @@ class TestGenerateDockerfile:
     # Validates that ALL framework-specific stack names resolve to
     # valid templates and produce production-ready Dockerfiles.
 
-    _FRAMEWORK_VARIANTS = [
+    _FRAMEWORK_VARIANTS: ClassVar = [
         # Python variants
         ("python-flask", "python"),
         ("python-fastapi", "python"),
@@ -798,7 +798,7 @@ class TestGenerateDockerfile:
         assert "CMD " in content or "ENTRYPOINT " in content, f"{variant}: missing CMD/ENTRYPOINT"
 
         # Multi-stage
-        from_lines = [l for l in content.splitlines() if l.strip().upper().startswith("FROM ")]
+        from_lines = [line for line in content.splitlines() if line.strip().upper().startswith("FROM ")]
         assert len(from_lines) >= 2, (
             f"{variant}: expected multi-stage (≥2 FROM), got {len(from_lines)}"
         )
@@ -1276,6 +1276,7 @@ class TestGenerateComposeWizard:
         3. GeneratedFile metadata correct
         """
         import yaml
+
         from src.core.services.docker.generate import generate_compose_from_wizard
 
         services = [
@@ -1306,6 +1307,7 @@ class TestGenerateComposeWizard:
         2. Top-level networks section created
         """
         import yaml
+
         from src.core.services.docker.generate import generate_compose_from_wizard
 
         services = [
@@ -1339,6 +1341,7 @@ class TestGenerateComposeWizard:
         1. Dict environment → key: value in parsed output
         """
         import yaml
+
         from src.core.services.docker.generate import generate_compose_from_wizard
 
         services = [
@@ -1366,6 +1369,7 @@ class TestGenerateComposeWizard:
         2. Correct port mapping strings
         """
         import yaml
+
         from src.core.services.docker.generate import generate_compose_from_wizard
 
         services = [
@@ -1393,6 +1397,7 @@ class TestGenerateComposeWizard:
         2. Correct dependency reference
         """
         import yaml
+
         from src.core.services.docker.generate import generate_compose_from_wizard
 
         services = [

@@ -21,7 +21,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol, runtime_checkable
 
-
 # ═══════════════════════════════════════════════════════════════════
 #  Universal Data Models
 # ═══════════════════════════════════════════════════════════════════
@@ -278,8 +277,8 @@ class PythonInitAnalyzer:
         lines = source.splitlines()
         total_lines = len(lines)
         code_lines = sum(
-            1 for l in lines
-            if l.strip() and not l.strip().startswith("#")
+            1 for line in lines
+            if line.strip() and not line.strip().startswith("#")
         )
 
         analysis = InitFileAnalysis(

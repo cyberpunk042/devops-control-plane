@@ -9,20 +9,20 @@ from __future__ import annotations
 
 import subprocess
 from pathlib import Path
-from unittest.mock import patch, MagicMock
+from typing import ClassVar
+from unittest.mock import patch
 
 import pytest
 
 from src.core.services.k8s.common import (
-    _SKIP_DIRS,
     _K8S_API_VERSIONS,
     _K8S_KINDS,
     _MANIFEST_DIRS,
-    _run_kubectl,
+    _SKIP_DIRS,
     _kubectl_available,
     _parse_k8s_yaml,
+    _run_kubectl,
 )
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  Constants
@@ -112,7 +112,7 @@ class TestK8sApiVersions:
 class TestK8sKinds:
     """_K8S_KINDS must include all standard resource kinds."""
 
-    EXPECTED_KINDS = [
+    EXPECTED_KINDS: ClassVar = [
         "Pod", "Deployment", "StatefulSet", "DaemonSet", "ReplicaSet",
         "Job", "CronJob", "Service", "Ingress", "ConfigMap", "Secret",
         "PersistentVolumeClaim", "PersistentVolume", "StorageClass",
@@ -393,6 +393,7 @@ class TestParseK8sYaml:
         with patch.dict("sys.modules", {"yaml": None}):
             # Force re-import to hit the ImportError branch
             import importlib
+
             import src.core.services.k8s.common as mod
             importlib.reload(mod)
             try:

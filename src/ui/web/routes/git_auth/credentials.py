@@ -6,8 +6,8 @@ import logging
 
 from flask import jsonify, request
 
-from src.core.services.git_auth import add_https_credentials, add_ssh_key, check_auth
 from src.core.services.git.auth import check_git_identity, set_git_identity
+from src.core.services.git_auth import add_https_credentials, add_ssh_key, check_auth
 from src.ui.web.helpers import project_root as _project_root
 
 from . import git_auth_bp

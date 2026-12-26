@@ -4,17 +4,21 @@
 from __future__ import annotations
 
 import logging
+from datetime import UTC
 from pathlib import Path
 
-from .generate import (
-    _build_probe, _build_wizard_volume, _build_pod_template,
-    _build_env_vars, _build_mesh_annotations, _api_version_for_kind,
-)
+from src.core.services.audit_helpers import make_auditor
 
+from .generate import (
+    _build_env_vars,
+    _build_mesh_annotations,
+    _build_probe,
+    _build_wizard_volume,
+)
 
 logger = logging.getLogger(__name__)
 
-from src.core.services.audit_helpers import make_auditor
+
 
 _audit = make_auditor("k8s")
 
@@ -479,7 +483,7 @@ _STRIP_TOP = {
 
 def _sanitize_state(data: dict) -> dict:
     """Strip transient/detection fields before persisting."""
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     clean = {k: v for k, v in data.items() if k not in _STRIP_TOP}
     # Strip raw compose data from each service / infra entry
@@ -488,7 +492,7 @@ def _sanitize_state(data: dict) -> dict:
     for inf in clean.get("_infraDecisions", []):
         inf.pop("_compose", None)
     # Add metadata
-    clean["_savedAt"] = datetime.now(timezone.utc).isoformat()
+    clean["_savedAt"] = datetime.now(UTC).isoformat()
     clean["_version"] = 1
     return clean
 
@@ -572,13 +576,12 @@ def wipe_wizard_state(project_root: Path) -> dict:
 # ═══════════════════════════════════════════════════════════════════
 
 from .wizard_detect import (  # noqa: F401, E402
-    skaffold_status,
     k8s_env_namespaces,
+    skaffold_status,
 )
-
 from .wizard_generate import (  # noqa: F401, E402
-    generate_k8s_wizard,
     _generate_skaffold,
+    generate_k8s_wizard,
 )
 
 

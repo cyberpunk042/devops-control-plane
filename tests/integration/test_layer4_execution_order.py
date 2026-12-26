@@ -14,8 +14,8 @@ Layer 4 milestones:
 
 from __future__ import annotations
 
-import yaml
 import pytest
+import yaml
 
 from src.core.services.ci_compose import compose_ci_workflows
 

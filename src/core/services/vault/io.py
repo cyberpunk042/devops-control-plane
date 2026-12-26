@@ -11,27 +11,26 @@ Split from vault.py. Contains:
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
-import json
 import logging
 import os
+from datetime import UTC
 from pathlib import Path
-from typing import Optional
 
+from src.core.services.audit_helpers import make_auditor
 from src.core.services.vault.core import (
-    KEY_BYTES,
-    SALT_BYTES,
-    IV_BYTES,
-    TAG_BYTES,
     EXPORT_FORMAT,
     EXPORT_KDF_ITERATIONS,
+    IV_BYTES,
+    KEY_BYTES,
+    SALT_BYTES,
+    TAG_BYTES,
     _vault_path_for,
 )
 
 logger = logging.getLogger(__name__)
 
-
-from src.core.services.audit_helpers import make_auditor
 
 _audit = make_auditor("vault")
 
@@ -54,7 +53,7 @@ def export_vault_file(secret_path: Path, passphrase: str) -> dict:
     Returns:
         Dict envelope ready to serialize as JSON.
     """
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
@@ -85,7 +84,7 @@ def export_vault_file(secret_path: Path, passphrase: str) -> dict:
     envelope = {
         "format": EXPORT_FORMAT,
         "original_name": secret_path.name,
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": datetime.now(UTC).isoformat(),
         "kdf": "pbkdf2-sha256",
         "kdf_iterations": EXPORT_KDF_ITERATIONS,
         "salt": base64.b64encode(salt).decode("ascii"),
@@ -134,7 +133,7 @@ def import_vault_file(
         ciphertext = base64.b64decode(vault_data["ciphertext"])
         iterations = vault_data.get("kdf_iterations", EXPORT_KDF_ITERATIONS)
     except (KeyError, ValueError) as e:
-        raise ValueError(f"Invalid vault envelope: {e}")
+        raise ValueError(f"Invalid vault envelope: {e}") from e
 
     key = hashlib.pbkdf2_hmac(
         "sha256",
@@ -147,8 +146,8 @@ def import_vault_file(
     aesgcm = AESGCM(key)
     try:
         plaintext = aesgcm.decrypt(iv, ciphertext + tag, None)
-    except Exception:
-        raise ValueError("Wrong password or corrupted vault file")
+    except Exception as e:
+        raise ValueError("Wrong password or corrupted vault file") from e
 
     new_content = plaintext.decode("utf-8")
 
@@ -301,10 +300,8 @@ def _parse_meta_tags(comment_line: str) -> dict:
         elif tag == "generated":
             meta["generated"] = val
         elif tag == "length":
-            try:
+            with contextlib.suppress(ValueError, TypeError):
                 meta["length"] = int(val) if isinstance(val, str) else val
-            except (ValueError, TypeError):
-                pass
 
     return meta
 

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, jsonify, request
 
 logger = logging.getLogger(__name__)
 
@@ -249,7 +249,6 @@ def compat_deps_check():
         return jsonify({"ok": False, "error": "module and target_version required"}), 400
 
     try:
-        from pathlib import Path as _Path
 
         from src.core.services.compat.analysis.dep_analyzer import DependencyAnalyzer
 

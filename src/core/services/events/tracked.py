@@ -28,12 +28,13 @@ This reads the active chain from the tracker's chain registry.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import time
 import uuid
+from collections.abc import Callable
 from functools import wraps
-from typing import Any, Callable
 
 logger = logging.getLogger(__name__)
 
@@ -192,10 +193,11 @@ def tracked(
             if store is None:
                 return fn(*args, **kwargs)
 
-            from src.core.services.events.models import Event
             from src.core.services.events.correlation import (
-                set_correlation, get_correlation, clear_correlation,
+                clear_correlation,
+                set_correlation,
             )
+            from src.core.services.events.models import Event
 
             # Resolve correlation: header > active chain > new correlation
             correlation_id = None
@@ -251,7 +253,7 @@ def tracked(
                 if not summary:
                     summary = _build_summary(event_type, req_context, status, detail)
 
-                try:
+                with contextlib.suppress(Exception):
                     store.append(Event(
                         id="",
                         ts=time.time(),
@@ -266,8 +268,6 @@ def tracked(
                         origin="user",
                         actor="user",
                     ))
-                except Exception:
-                    pass
 
                 # Clear correlation BEFORE forcing timeline recompute
                 # so mediator events don't inherit the user chain
@@ -290,7 +290,7 @@ def tracked(
                 err_detail = dict(req_context) if req_context else {}
                 err_detail["error"] = str(exc)[:200]
                 err_detail["elapsed_ms"] = elapsed_ms
-                try:
+                with contextlib.suppress(Exception):
                     store.append(Event(
                         id="",
                         ts=time.time(),
@@ -305,8 +305,6 @@ def tracked(
                         origin="user",
                         actor="user",
                     ))
-                except Exception:
-                    pass
                 raise
             finally:
                 clear_correlation()

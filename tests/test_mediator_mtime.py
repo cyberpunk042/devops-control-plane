@@ -6,7 +6,6 @@ changes and recompute even when the TTL hasn't expired.
 
 from __future__ import annotations
 
-import os
 import time
 from pathlib import Path
 
@@ -147,7 +146,7 @@ class TestMtimePathsInGet:
         self, mediator_with_mtime: tuple[QueryMediator, list[int]]
     ):
         """The explain output mentions mtime_paths when they cause staleness."""
-        m, call_count = mediator_with_mtime
+        m, _call_count = mediator_with_mtime
 
         # Populate cache
         m.get("detect.docker")

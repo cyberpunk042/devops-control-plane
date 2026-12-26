@@ -86,9 +86,9 @@ class TestPlanGeneration:
 
     def test_plan_for_module_with_issues(self, compat, tmp_module):
         """Plan for module with known issues should have fix steps."""
-        from ..lifecycle.plan_engine import PlanEngine
         from ..analysis.engine import DetectionEngine
         from ..backends.python_backend import PythonBackend
+        from ..lifecycle.plan_engine import PlanEngine
 
         backend = PythonBackend()
         engine = DetectionEngine(compat.registry, backend)
@@ -114,7 +114,6 @@ class TestPlanStepExecution:
 
     def test_scan_step_returns_findings(self, compat, tmp_module):
         """Executing a scan step should return findings."""
-        from ..lifecycle.state_machine import StepStateMachine, StepState
         from ..lifecycle.step_executor import StepExecutor
 
         executor = StepExecutor(
@@ -134,7 +133,7 @@ class TestPlanStepExecution:
 
     def test_scan_step_transitions_state(self, compat, tmp_module):
         """Scan step should transition state machine correctly."""
-        from ..lifecycle.state_machine import StepStateMachine, StepState
+        from ..lifecycle.state_machine import StepState, StepStateMachine
         from ..lifecycle.step_executor import StepExecutor
 
         sm = StepStateMachine("test_mod")
@@ -144,7 +143,7 @@ class TestPlanStepExecution:
             compat.registry, compat.detection, compat.fix, compat.backend,
         )
 
-        result, state = executor.execute_and_transition(
+        _result, state = executor.execute_and_transition(
             step_id="scan:test",
             state_machine=sm,
             module_name="test_mod",
@@ -162,9 +161,9 @@ class TestBatchExecution:
 
     def test_batch_executes_steps(self, compat, tmp_module):
         """Batch should execute steps in order."""
-        from ..lifecycle.state_machine import StepStateMachine, StepState
-        from ..lifecycle.step_executor import StepExecutor
         from ..lifecycle.batch_runner import BatchRunner
+        from ..lifecycle.state_machine import StepStateMachine
+        from ..lifecycle.step_executor import StepExecutor
 
         sm = StepStateMachine("test_mod")
         sm.load_from_plan([
@@ -191,9 +190,9 @@ class TestBatchExecution:
 
     def test_batch_stops_on_needs_attention(self, compat, tmp_module):
         """Batch should stop when a step needs attention."""
-        from ..lifecycle.state_machine import StepStateMachine, StepState
-        from ..lifecycle.step_executor import StepExecutor
         from ..lifecycle.batch_runner import BatchRunner
+        from ..lifecycle.state_machine import StepStateMachine
+        from ..lifecycle.step_executor import StepExecutor
 
         # Create module with known issues
         (tmp_module / "bad.py").write_text("from datetime import UTC\n")
@@ -314,7 +313,7 @@ class TestRealProjectPlans:
         steps = plan["plan"]["steps"]
         assert "scan" in steps[0]["label"].lower()
         last_labels = [s["label"].lower() for s in steps[-3:]]
-        assert any("verify" in l or "re-scan" in l or "update" in l for l in last_labels)
+        assert any("verify" in label or "re-scan" in label or "update" in label for label in last_labels)
 
     def test_plan_assessment_matches_reality(self, compat):
         """Assessment data should match actual analysis."""

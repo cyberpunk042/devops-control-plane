@@ -7,7 +7,7 @@ import sys
 
 import click
 
-from . import vault, _resolve_project_root, _env_path
+from . import _env_path, _resolve_project_root, vault
 
 
 @vault.command("keys")
@@ -196,8 +196,7 @@ def activate_env(ctx: click.Context, name: str, as_json: bool) -> None:
 
         controlplane vault activate staging
     """
-    from src.core.services import vault as vault_module
-    from src.core.services import vault_env_ops
+    from src.core.services import vault as vault_module, vault_env_ops
 
     project_root = _resolve_project_root(ctx)
     result = vault_env_ops.activate_env(

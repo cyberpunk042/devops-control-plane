@@ -38,14 +38,14 @@ from .core import CacheEntry, QueryMediator
 from .tree import DataTree, TreeNode, TreeRegistration
 
 __all__ = [
+    "CacheEntry",
     "DataTree",
+    "QueryMediator",
     "TreeNode",
     "TreeRegistration",
-    "QueryMediator",
-    "CacheEntry",
-    "mediator",
-    "init",
     "get_mediator",
+    "init",
+    "mediator",
 ]
 
 logger = logging.getLogger(__name__)

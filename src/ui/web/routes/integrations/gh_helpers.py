@@ -38,8 +38,8 @@ def requires_gh_auth(fn):  # type: ignore[no-untyped-def]
     def wrapper(*args, **kwargs):  # type: ignore[no-untyped-def]
         # Skip gh auth check when remote is SSH — gh CLI is not needed
         try:
-            from src.ui.web.helpers import project_root as _project_root
             from src.core.services.git.auth import get_remote_url
+            from src.ui.web.helpers import project_root as _project_root
             remote = get_remote_url(_project_root())
             if remote.startswith("git@") or remote.startswith("ssh://"):
                 return fn(*args, **kwargs)
@@ -64,7 +64,10 @@ def requires_gh_auth(fn):  # type: ignore[no-untyped-def]
                 stderr = r.stderr.strip()
                 # Migration error on headless systems — fall back to GH_TOKEN
                 if "migration" in stderr.lower():
-                    from src.core.services.git.ops import get_stored_gh_token, set_gh_migration_broken
+                    from src.core.services.git.ops import (
+                        get_stored_gh_token,
+                        set_gh_migration_broken,
+                    )
                     set_gh_migration_broken(True)
                     if get_stored_gh_token():
                         return fn(*args, **kwargs)

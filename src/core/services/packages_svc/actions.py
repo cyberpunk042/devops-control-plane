@@ -19,9 +19,9 @@ import sys
 from pathlib import Path
 
 from .ops import (
-    _run,
     _PACKAGE_MANAGERS,
     _detect_pm_for_dir,
+    _run,
 )
 
 logger = logging.getLogger(__name__)
@@ -495,15 +495,9 @@ def package_update(
         else:
             cmd = _pip_cmd("install", "--upgrade", "-e", ".")
     elif manager == "npm":
-        if package:
-            cmd = ["npm", "update", package]
-        else:
-            cmd = ["npm", "update"]
+        cmd = ["npm", "update", package] if package else ["npm", "update"]
     elif manager == "go":
-        if package:
-            cmd = ["go", "get", "-u", package]
-        else:
-            cmd = ["go", "get", "-u", "./..."]
+        cmd = ["go", "get", "-u", package] if package else ["go", "get", "-u", "./..."]
     elif manager == "cargo":
         cmd = ["cargo", "update"]
         if package:

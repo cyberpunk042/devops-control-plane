@@ -65,7 +65,7 @@ def _load_raw(project_root: Path) -> list[dict[str, Any]]:
         if isinstance(data, list):
             return data
         return []
-    except (json.JSONDecodeError, IOError) as exc:
+    except (OSError, json.JSONDecodeError) as exc:
         logger.warning("Failed to load notifications: %s", exc)
         return []
 

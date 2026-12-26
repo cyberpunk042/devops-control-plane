@@ -7,7 +7,6 @@ Pure data, no logic.
 
 from __future__ import annotations
 
-
 _DOCKER_HANDLERS: list[dict] = [
             # ── Docker daemon not running ──────────────────────────
             {

@@ -7,7 +7,7 @@ import sys
 
 import click
 
-from . import k8s, _resolve_project_root
+from . import k8s
 
 
 @k8s.command("cluster")

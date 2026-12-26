@@ -191,7 +191,7 @@ def detect_runtime_constraint(
     directory: Path,
     stack_name: str,
     project_root: Path | None = None,
-    stacks: dict[str, "Stack"] | None = None,
+    stacks: dict[str, Stack] | None = None,
 ) -> tuple[str | None, str | None, str | None]:
     """Extract the runtime version constraint for a module.
 
@@ -221,7 +221,7 @@ def detect_runtime_constraint(
     """
 
     # ── Tier 1: Module's own config file ─────────────────────
-    raw, source = _extract_constraint_from_dir(directory, stack_name)
+    raw, _source = _extract_constraint_from_dir(directory, stack_name)
     if raw is not None:
         floor = _parse_constraint_floor(raw)
         if floor:
@@ -237,7 +237,7 @@ def detect_runtime_constraint(
 
     # ── Tier 3: Project root config ──────────────────────────
     if project_root and project_root != directory:
-        raw, source = _extract_constraint_from_dir(project_root, stack_name)
+        raw, _source = _extract_constraint_from_dir(project_root, stack_name)
         if raw is not None:
             floor = _parse_constraint_floor(raw)
             if floor:
@@ -313,7 +313,7 @@ def _extract_constraint_from_dir(
 
 def _extract_constraint_from_stack(
     stack_name: str,
-    stacks: dict[str, "Stack"],
+    stacks: dict[str, Stack],
 ) -> tuple[str | None, str | None]:
     """Extract runtime floor from a stack definition's requires field.
 

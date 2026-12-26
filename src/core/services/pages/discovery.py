@@ -14,6 +14,7 @@ from src.core.services.pages_builders import (
     get_builder,
     list_builders,
 )
+
 from .engine import (
     _get_pages_config,
     _load_project_yml,
@@ -22,7 +23,6 @@ from .engine import (
     get_build_status,
     get_segments,
 )
-
 
 # ── Builder / Feature listing ──────────────────────────────────────
 
@@ -77,8 +77,8 @@ def list_feature_categories() -> list[dict]:
         List of category dicts with key, label, features.
     """
     from src.core.services.pages_builders.template_engine import (
-        FEATURES,
         FEATURE_CATEGORIES,
+        FEATURES,
     )
 
     categories = []

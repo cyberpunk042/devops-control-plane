@@ -8,7 +8,6 @@ when it's not.
 
 from __future__ import annotations
 
-import time
 from pathlib import Path
 
 import pytest
@@ -16,7 +15,6 @@ import pytest
 from src.core.services.mediator.core import QueryMediator
 from src.core.services.mediator.registrations.index import register_index
 from src.core.services.mediator.tree import DataTree
-
 
 # ── Fixtures ────────────────────────────────────────────────────
 

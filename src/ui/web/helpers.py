@@ -9,10 +9,10 @@ busting) lives here so routes stay thin.
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import logging
 import os
-import subprocess
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -97,10 +97,9 @@ def bust_tool_caches() -> None:
                 m.put(path, cascade=True)
         # Bust catalog + detect.wizard nodes
         for bust_path in ("catalog.tools", "catalog.builders", "detect.wizard"):
-            try:
+            # node may not exist yet
+            with contextlib.suppress(KeyError):
                 m.bust(bust_path)
-            except KeyError:
-                pass  # node may not exist yet
     except Exception as exc:
         logger.warning("Failed to bust tool caches: %s", exc)
 

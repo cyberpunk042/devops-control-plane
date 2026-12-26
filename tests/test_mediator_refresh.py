@@ -17,13 +17,11 @@ from __future__ import annotations
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from unittest.mock import MagicMock
 
 import pytest
 
 from src.core.services.mediator.core import QueryMediator
 from src.core.services.mediator.tree import DataTree, TreeRegistration
-
 
 # ── Fixtures ───────────────────────────────────────────────────────
 

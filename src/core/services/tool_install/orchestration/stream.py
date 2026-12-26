@@ -12,10 +12,10 @@ Response.
 
 from __future__ import annotations
 
-import json as _json
 import logging
 import os
-from typing import Any, Iterator
+from collections.abc import Iterator
+from typing import Any
 
 from src.core.services.tool_install.detection.install_failure import (
     _analyse_install_failure,

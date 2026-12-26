@@ -7,15 +7,10 @@ the full trace recording workflow.
 
 from __future__ import annotations
 
-import json
 import subprocess
-import time
 from pathlib import Path
 
-import pytest
-
 from src.core.services.trace.models import SessionTrace, TraceEvent
-
 
 # ═══════════════════════════════════════════════════════════════════════
 #  Helpers
@@ -442,6 +437,7 @@ class TestBusListeners:
     def test_add_and_receive(self):
         """Added listener receives published events."""
         import queue as q_mod
+
         from src.core.services.event_bus import bus
 
         listener = q_mod.Queue(maxsize=100)
@@ -458,6 +454,7 @@ class TestBusListeners:
     def test_remove_stops_delivery(self):
         """Removed listener stops receiving events."""
         import queue as q_mod
+
         from src.core.services.event_bus import bus
 
         listener = q_mod.Queue(maxsize=100)
@@ -470,6 +467,7 @@ class TestBusListeners:
     def test_duplicate_add_is_idempotent(self):
         """Adding the same listener twice doesn't duplicate it."""
         import queue as q_mod
+
         from src.core.services.event_bus import bus
 
         listener = q_mod.Queue(maxsize=100)
@@ -477,7 +475,6 @@ class TestBusListeners:
         bus.add_listener(listener)  # duplicate
 
         try:
-            initial_count = bus.subscriber_count
             bus.publish("test:dup", key="y")
             # Should only get ONE event, not two
             event = listener.get(timeout=1)

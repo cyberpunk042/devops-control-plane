@@ -21,7 +21,6 @@ from __future__ import annotations
 
 from flask import jsonify, request
 
-
 from src.core.services.audit import (
     audit_scores,
     audit_scores_enriched,
@@ -37,7 +36,6 @@ from src.core.services.audit import (
 from src.ui.web.helpers import project_root as _project_root
 
 from . import audit_bp
-
 
 # ── L0: System Profile ─────────────────────────────────────────
 
@@ -166,13 +164,13 @@ def _cache_or_needs_scan(root, cache_key, compute_fn, bust):
     from src.core.services.mediator import get_mediator
 
     # Mapping from legacy devops_cache keys to mediator paths
-    _L2_KEY_MAP = {
+    _l2_key_map = {
         "audit:l2:structure": "audit.l2_structure",
         "audit:l2:quality": "audit.l2_quality",
         "audit:l2:repo": "audit.l2_repo",
         "audit:l2:risks": "audit.l2_risks",
     }
-    mediator_path = _L2_KEY_MAP.get(cache_key)
+    mediator_path = _l2_key_map.get(cache_key)
 
     if bust:
         # Explicit refresh — compute synchronously via mediator.

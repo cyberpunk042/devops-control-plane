@@ -6,7 +6,6 @@ Pure data, no logic.
 
 from __future__ import annotations
 
-
 _CURL_PIPE_BASH_HANDLERS: list[dict] = [
             # ── TLS / certificate error ──────────────────────────
             # Minimal Docker images (alpine, distroless, scratch)

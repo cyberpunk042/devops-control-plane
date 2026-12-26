@@ -79,7 +79,7 @@ def peek_refs():  # type: ignore[no-untyped-def]
     except (OSError, UnicodeDecodeError):
         return jsonify({"references": [], "unresolved": []})
 
-    from src.core.services.peek import scan_and_resolve_all, build_symbol_index
+    from src.core.services.peek import build_symbol_index, scan_and_resolve_all
 
     try:
         # block=False: NEVER trigger the 23-second AST parse in a
@@ -147,7 +147,7 @@ def peek_resolve():  # type: ignore[no-untyped-def]
             "disabled": True,
         })
 
-    from src.core.services.peek import scan_and_resolve_all, build_symbol_index
+    from src.core.services.peek import build_symbol_index, scan_and_resolve_all
 
     data = request.get_json(silent=True) or {}
     doc_path = data.get("doc_path", "").strip()

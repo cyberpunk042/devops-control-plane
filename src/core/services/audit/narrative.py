@@ -257,7 +257,6 @@ def _observe_dependencies(data: dict) -> list[Observation]:
 def _observe_testing(data: dict) -> list[Observation]:
     """Test coverage observations."""
     obs: list[Observation] = []
-    test_data = data.get("test_data", {})
     matched_tests = data.get("matched_tests", [])
 
     if matched_tests:

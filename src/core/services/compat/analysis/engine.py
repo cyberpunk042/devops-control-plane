@@ -14,7 +14,7 @@ from typing import Any
 
 from ..backends.base import LanguageBackend
 from ..database.registry import FeatureRegistry
-from ..database.schema import Detection, DetectionRule, ExclusionRule, FeatureEntry
+from ..database.schema import DetectionRule, ExclusionRule, FeatureEntry
 from .finding import AnalysisResult, Finding, ParseError
 
 logger = logging.getLogger(__name__)
@@ -97,7 +97,8 @@ class DetectionEngine:
             if idx % 10 == 0 and idx > 0:
                 try:
                     from src.core.services.mediator.work_queue import (
-                        current_yield_check, YIELD_SLEEP,
+                        YIELD_SLEEP,
+                        current_yield_check,
                     )
                     if current_yield_check():
                         time.sleep(YIELD_SLEEP)
@@ -218,7 +219,8 @@ class DetectionEngine:
             if idx % 10 == 0 and idx > 0:
                 try:
                     from src.core.services.mediator.work_queue import (
-                        current_yield_check, YIELD_SLEEP,
+                        YIELD_SLEEP,
+                        current_yield_check,
                     )
                     if current_yield_check():
                         time.sleep(YIELD_SLEEP)
@@ -381,10 +383,12 @@ class DetectionEngine:
             nodes_by_type.setdefault(type_name, []).append(node)
 
             # Detect __future__ annotations in the same walk
-            if isinstance(node, _ast.ImportFrom):
-                if node.module == "__future__":
-                    if any(alias.name == "annotations" for alias in node.names):
-                        has_future = True
+            if (
+                isinstance(node, _ast.ImportFrom)
+                and node.module == "__future__"
+                and any(alias.name == "annotations" for alias in node.names)
+            ):
+                has_future = True
 
         # Build parent map (cached on tree by the backend — reuses if exists)
         # This is used by get_node_context for context checks
@@ -486,9 +490,13 @@ class DetectionEngine:
                         if ec.detection_modifier and self._edge_case_matches(node, tree, ec):
                             excluded = True
                             break
-                    elif ec.handling == "downgrade_severity" and ec.severity_override:
-                        if ec.detection_modifier and self._edge_case_matches(node, tree, ec):
-                            severity = ec.severity_override
+                    elif (
+                        ec.handling == "downgrade_severity"
+                        and ec.severity_override
+                        and ec.detection_modifier
+                        and self._edge_case_matches(node, tree, ec)
+                    ):
+                        severity = ec.severity_override
 
                 if excluded:
                     continue
@@ -550,9 +558,12 @@ class DetectionEngine:
                 node_context = self._backend.get_node_context(node, tree)
                 if node_context == rule.context:
                     return True
-            if rule.ast_type and rule.match:
-                if self._backend.node_matches(node, rule.ast_type, rule.match):
-                    return True
+            if (
+                rule.ast_type
+                and rule.match
+                and self._backend.node_matches(node, rule.ast_type, rule.match)
+            ):
+                return True
         return False
 
     def _edge_case_matches(self, node: Any, tree: Any, edge_case: Any) -> bool:

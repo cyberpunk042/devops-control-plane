@@ -20,10 +20,11 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from src.core.data import classify_key  # noqa: F401 — re-exported for secrets.*
+from src.core.services.audit_helpers import make_auditor
+
 logger = logging.getLogger(__name__)
 
-
-from src.core.services.audit_helpers import make_auditor
 
 _audit = make_auditor("secrets")
 
@@ -31,10 +32,6 @@ _audit = make_auditor("secrets")
 # ═══════════════════════════════════════════════════════════════════
 #  Shared helpers
 # ═══════════════════════════════════════════════════════════════════
-
-# Re-export from the data layer — single source of truth.
-from src.core.data import classify_key  # noqa: E402
-
 
 def fresh_env(project_root: Path) -> dict:
     """Build subprocess env with fresh .env values."""

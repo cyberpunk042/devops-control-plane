@@ -203,7 +203,7 @@ def _detect_kernel_profile() -> dict:
             pass
 
     # ── Module check for DevOps-relevant modules ──────────────
-    _MODULES_TO_CHECK = [
+    _modules_to_check = [
         "vfio_pci", "overlay", "br_netfilter",
         "nf_conntrack", "ip_tables",
     ]
@@ -239,7 +239,7 @@ def _detect_kernel_profile() -> dict:
             "config_state": config_state,
         }
 
-    module_check = {mod: _check_module(mod) for mod in _MODULES_TO_CHECK}
+    module_check = {mod: _check_module(mod) for mod in _modules_to_check}
 
     # ── IOMMU groups ──────────────────────────────────────────
     iommu_groups: list[dict] | None = None

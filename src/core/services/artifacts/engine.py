@@ -17,7 +17,6 @@ from pathlib import Path
 
 import yaml
 
-
 # ── Data Models ─────────────────────────────────────────────────────
 
 ARTIFACTS_WORKSPACE = ".artifacts"
@@ -293,7 +292,6 @@ def detect_publish_capabilities(project_root: Path) -> dict:
     """
     import os
     import shutil
-    import subprocess
 
     caps: dict = {
         # Git / GitHub
@@ -461,9 +459,8 @@ def _resolve_publish_options_for_stacks(
 
     # Also check builder/kind for container targets
     # (docker builder might not come from a stack named "docker")
-    if "docker" not in [s.split("-")[0] for s in detected_stacks]:
-        if caps.get("docker_cli"):
-            _add_entries(registry.get("docker", []))
+    if "docker" not in [s.split("-")[0] for s in detected_stacks] and caps.get("docker_cli"):
+        _add_entries(registry.get("docker", []))
 
     return options
 

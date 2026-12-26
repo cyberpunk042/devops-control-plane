@@ -19,6 +19,7 @@ def skaffold_status(project_root: Path) -> dict:
         }
     """
     import shutil
+
     import yaml
 
     cli_available = shutil.which("skaffold") is not None

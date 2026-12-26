@@ -9,7 +9,6 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-
 # ═══════════════════════════════════════════════════════════════════
 #  Facilitate: Changelog generation
 # ═══════════════════════════════════════════════════════════════════
@@ -217,7 +216,7 @@ def generate_readme(project_root: Path) -> dict:
         "### Installation",
         "",
         "```bash",
-        f"git clone <repo-url>",
+        "git clone <repo-url>",
         f"cd {project_root.name}",
     ])
 

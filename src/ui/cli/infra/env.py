@@ -7,7 +7,7 @@ import sys
 
 import click
 
-from . import infra, _resolve_project_root, _handle_generated
+from . import _handle_generated, _resolve_project_root, infra
 
 
 @infra.group("env")
@@ -157,7 +157,6 @@ def env_validate(ctx: click.Context, file: str, as_json: bool) -> None:
 def env_generate_example(ctx: click.Context, write: bool) -> None:
     """Generate .env.example from existing .env."""
     from src.core.services.env_ops import generate_env_example
-    from src.core.services.docker_ops import write_generated_file
 
     project_root = _resolve_project_root(ctx)
     result = generate_env_example(project_root)
@@ -175,7 +174,6 @@ def env_generate_example(ctx: click.Context, write: bool) -> None:
 def env_generate_env(ctx: click.Context, write: bool) -> None:
     """Generate .env from .env.example."""
     from src.core.services.env_ops import generate_env_from_example
-    from src.core.services.docker_ops import write_generated_file
 
     project_root = _resolve_project_root(ctx)
     result = generate_env_from_example(project_root)

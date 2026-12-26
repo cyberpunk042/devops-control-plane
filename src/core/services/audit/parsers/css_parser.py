@@ -159,7 +159,6 @@ class CSSParser(BaseParser):
             )
 
         lines = source.splitlines()
-        total_lines = len(lines)
 
         # ── Imports ──────────────────────────────────────────
         imports = self._extract_imports(source)

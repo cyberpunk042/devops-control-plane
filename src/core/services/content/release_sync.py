@@ -11,6 +11,7 @@ Channel-independent.
 
 from __future__ import annotations
 
+import contextlib
 import json as _json
 import logging
 import shutil
@@ -176,10 +177,8 @@ def list_release_assets(project_root: Path) -> dict:
         for line in proc.stdout.strip().splitlines():
             line = line.strip()
             if line:
-                try:
+                with contextlib.suppress(_json.JSONDecodeError):
                     assets.append(_json.loads(line))
-                except _json.JSONDecodeError:
-                    pass
 
         return {"available": True, "assets": assets}
 

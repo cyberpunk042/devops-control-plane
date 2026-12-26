@@ -10,12 +10,12 @@ browser as docker commands execute.
 
 from __future__ import annotations
 
+import logging
 import selectors
 import subprocess
 from collections.abc import Generator
 from pathlib import Path
 from typing import Literal
-import logging
 
 logger = logging.getLogger(__name__)
 

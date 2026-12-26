@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 
 from flask import jsonify, request
@@ -38,10 +39,8 @@ def chat_poll():
 
         # 1. Pull from remote (non-fatal)
         pulled = False
-        try:
+        with contextlib.suppress(Exception):
             pulled = pull_chat(root)
-        except Exception:
-            pass
 
         # 2. Read threads with message_count and last_message_at
         threads = list_threads(root)

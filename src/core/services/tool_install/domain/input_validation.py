@@ -51,7 +51,7 @@ def _validate_input(input_def: dict, value: Any) -> str | None:
         try:
             num = int(value) if isinstance(value, str) else value
         except (ValueError, TypeError):
-            return f"Must be a number"
+            return "Must be a number"
         if "min" in v and num < v["min"]:
             return f"Must be >= {v['min']}"
         if "max" in v and num > v["max"]:
@@ -65,9 +65,8 @@ def _validate_input(input_def: dict, value: Any) -> str | None:
             return f"Must be at least {v['min_length']} characters"
         if "max_length" in v and len(value) > v["max_length"]:
             return f"Must be at most {v['max_length']} characters"
-        if "pattern" in v:
-            if not re.match(v["pattern"], value):
-                return f"Must match pattern: {v['pattern']}"
+        if "pattern" in v and not re.match(v["pattern"], value):
+            return f"Must match pattern: {v['pattern']}"
 
     elif input_type == "path":
         if not isinstance(value, str):

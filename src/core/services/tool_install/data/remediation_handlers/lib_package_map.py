@@ -8,7 +8,6 @@ Pure data, no logic.
 
 from __future__ import annotations
 
-
 LIB_TO_PACKAGE_MAP: dict[str, dict[str, str]] = {
     "ssl": {
         "debian": "libssl-dev",

@@ -15,7 +15,6 @@ from __future__ import annotations
 import logging
 import shutil
 import subprocess
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -210,7 +209,7 @@ def handle_setup_test_env(ctx: UpgradeContext, mode: str) -> dict:
                     "error": f"Failed to install module: {result.stderr[-500:]}",
                     "output": result.stdout[-500:],
                 }
-            installed.append(f"pyproject.toml (editable install)")
+            installed.append("pyproject.toml (editable install)")
 
         # Install pytest in the venv
         subprocess.run(
@@ -329,10 +328,14 @@ def handle_run_isolated_tests(ctx: UpgradeContext, mode: str) -> dict:
         fm = re.search(r"(\d+) failed", output)
         em = re.search(r"(\d+) error", output)
         sm = re.search(r"(\d+) skipped", output)
-        if pm: passed = int(pm.group(1))
-        if fm: failed = int(fm.group(1))
-        if em: errors = int(em.group(1))
-        if sm: skipped = int(sm.group(1))
+        if pm:
+            passed = int(pm.group(1))
+        if fm:
+            failed = int(fm.group(1))
+        if em:
+            errors = int(em.group(1))
+        if sm:
+            skipped = int(sm.group(1))
         summary_match = pm or fm  # at least one must exist for a valid summary
 
         # Keep full output — don't truncate (frontend handles overflow with scroll)

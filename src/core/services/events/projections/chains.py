@@ -10,15 +10,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from src.core.services.events.store import EventStore
 from src.core.services.events.projections.timeline import (
-    _should_suppress,
+    _derive_domain,
     _derive_source,
     _derive_subtype,
-    _derive_domain,
     _map_status,
+    _should_suppress,
 )
-
+from src.core.services.events.store import EventStore
 
 _DOMAIN_LABELS = {
     "audit": "Audit lifecycle",
@@ -42,7 +41,6 @@ _DOMAIN_LABELS = {
 
 def _friendly_chain_name(cid: str, group: list) -> str:
     """Derive a human-friendly name for a chain."""
-    from datetime import datetime, UTC
 
     # Cycle domain sub-chain: "cycle-xxx:audit" → "Audit lifecycle"
     if cid.startswith("cycle-") and ":" in cid:

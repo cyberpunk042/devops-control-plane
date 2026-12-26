@@ -28,11 +28,10 @@ Not yet implemented
 
 from __future__ import annotations
 
-import os
-
 import fnmatch
 import logging
 import math
+import os
 import threading
 import time
 from collections.abc import Callable, Generator
@@ -40,11 +39,10 @@ from concurrent.futures import Executor, Future
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from .tree import DataTree, TreeNode
+from .tree import DataTree
 
-from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from .work_queue import WorkQueue
 
@@ -97,10 +95,7 @@ def _check_mtime(
     for rel in mtime_paths:
         p = project_root / rel
         try:
-            if rel.endswith("/") and p.is_dir():
-                mt = _walk_max_mtime(p)
-            else:
-                mt = os.stat(p).st_mtime
+            mt = _walk_max_mtime(p) if rel.endswith("/") and p.is_dir() else os.stat(p).st_mtime
             if mt > computed_at:
                 return True  # stale
         except (FileNotFoundError, OSError):
@@ -337,23 +332,21 @@ class QueryMediator:
 
                 # TTL check
                 fresh = True
-                if effective_max is not None and effective_max != math.inf:
-                    if age >= effective_max:
-                        fresh = False
+                if effective_max is not None and effective_max != math.inf and age >= effective_max:
+                    fresh = False
 
                 # mtime_paths check — catches file changes the
                 # FS watcher may miss (e.g. .git/HEAD)
-                if fresh and node.mtime_paths:
-                    if _check_mtime(
-                        self._project_root,
-                        node.mtime_paths,
-                        entry.computed_at,
-                    ):
-                        fresh = False
-                        if explain:
-                            explanation.append(
-                                "mtime_paths changed since last compute"
-                            )
+                if fresh and node.mtime_paths and _check_mtime(
+                    self._project_root,
+                    node.mtime_paths,
+                    entry.computed_at,
+                ):
+                    fresh = False
+                    if explain:
+                        explanation.append(
+                            "mtime_paths changed since last compute"
+                        )
 
                 if fresh:
                     if explain:
@@ -426,17 +419,19 @@ class QueryMediator:
                     age = time.time() - entry.computed_at
                     effective_max = max_age if max_age is not None else node.ttl
                     fresh = True
-                    if effective_max is not None and effective_max != math.inf:
-                        if age >= effective_max:
-                            fresh = False
+                    if (
+                        effective_max is not None
+                        and effective_max != math.inf
+                        and age >= effective_max
+                    ):
+                        fresh = False
                     # mtime_paths check (same as above)
-                    if fresh and node.mtime_paths:
-                        if _check_mtime(
-                            self._project_root,
-                            node.mtime_paths,
-                            entry.computed_at,
-                        ):
-                            fresh = False
+                    if fresh and node.mtime_paths and _check_mtime(
+                        self._project_root,
+                        node.mtime_paths,
+                        entry.computed_at,
+                    ):
+                        fresh = False
                     if fresh:
                         if explain:
                             explanation.append(
@@ -511,10 +506,10 @@ class QueryMediator:
                 try:
                     from src.core.services.events import Event, get_correlation
                     from src.core.services.events.enrichment import (
-                        derive_event_type,
-                        extract_summary,
-                        extract_result_summary,
                         compute_delta,
+                        derive_event_type,
+                        extract_result_summary,
+                        extract_summary,
                     )
                     _evt_status = "error" if isinstance(result, dict) and "error" in result else "ok"
                     _evt_type = derive_event_type(path)
@@ -1231,9 +1226,12 @@ class QueryMediator:
             entry = self._get_cached(path)
             if entry is None:
                 continue  # not cached = nothing to refresh
-            if node.ttl is not None and node.ttl != math.inf:
-                if (now - entry.computed_at) >= node.ttl:
-                    stale_paths.append(path)
+            if (
+                node.ttl is not None
+                and node.ttl != math.inf
+                and (now - entry.computed_at) >= node.ttl
+            ):
+                stale_paths.append(path)
 
         return self.refresh(*stale_paths)
 
@@ -1376,9 +1374,9 @@ class QueryMediator:
             set_operation_id as _set_op_id,
         )
         from src.core.services.events.correlation import (
+            clear_correlation as _clear_corr,
             get_correlation as _get_corr,
             set_correlation as _set_corr,
-            clear_correlation as _clear_corr,
         )
         _captured_op_id = get_operation_id()
         _captured_corr_id = _get_corr()

@@ -19,7 +19,6 @@ they are pure Python + PowerShell with zero external deps.
 
 from __future__ import annotations
 
-
 _WSL_TRANSPORT_RECIPES: dict[str, dict] = {
 
     # ── socat — WSL-side socket relay ────────────────────────────

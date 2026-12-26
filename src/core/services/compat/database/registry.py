@@ -9,9 +9,9 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from .loader import load_all_entries, load_all_language_metas, load_language_meta
+from .loader import load_all_entries, load_all_language_metas
 from .schema import Direction, FeatureEntry, LanguageMeta
-from .version import parse_version, version_above
+from .version import version_above
 
 logger = logging.getLogger(__name__)
 

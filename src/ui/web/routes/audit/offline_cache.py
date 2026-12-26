@@ -21,7 +21,6 @@ from src.core.services.events.tracked import tracked
 
 from . import audit_bp
 
-
 # ── Offline Install Cache ──────────────────────────────────────
 
 
@@ -38,7 +37,10 @@ def audit_cache_plan():
          "download_estimates": {"10 Mbps": "2s", ...}}
     """
     from src.core.services.dev_overrides import resolve_system_profile
-    from src.core.services.tool_install import resolve_install_plan, resolve_install_plan_with_choices
+    from src.core.services.tool_install import (
+        resolve_install_plan,
+        resolve_install_plan_with_choices,
+    )
     from src.core.services.tool_install.domain.download_helpers import _estimate_download_time
     from src.core.services.tool_install.execution.offline_cache import cache_plan
 

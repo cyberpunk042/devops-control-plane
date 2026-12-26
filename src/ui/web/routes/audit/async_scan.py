@@ -27,7 +27,6 @@ from typing import Any
 
 from flask import jsonify, request
 
-
 from src.core.services.event_bus import bus
 from src.core.services.events.tracked import tracked
 from src.ui.web.helpers import project_root as _project_root
@@ -149,7 +148,7 @@ def _run_scan(task: ScanTask, root: Path, force: bool) -> None:
                 continue
 
             # Try mediator first (force=True recomputes and caches)
-            _PHASE_TO_MEDIATOR = {
+            _phase_to_mediator = {
                 "audit:l2:structure": "audit.l2_structure",
                 "audit:l2:quality": "audit.l2_quality",
                 "audit:l2:repo": "audit.l2_repo",
@@ -157,7 +156,7 @@ def _run_scan(task: ScanTask, root: Path, force: bool) -> None:
                 "audit:scores": "audit.scores",
                 "audit:scores:enriched": "audit.scores_enriched",
             }
-            mediator_path = _PHASE_TO_MEDIATOR.get(cache_key)
+            mediator_path = _phase_to_mediator.get(cache_key)
 
             t0 = time.time()
             try:

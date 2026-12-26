@@ -16,13 +16,12 @@ Endpoints:
 
 from __future__ import annotations
 
-from pathlib import Path
-
-from flask import current_app, jsonify, request
+from flask import jsonify, request
 
 from src.core.services.events.tracked import tracked
-from . import devops_bp
 from src.ui.web.helpers import project_root as _project_root
+
+from . import devops_bp
 
 
 @devops_bp.route("/wizard/setup", methods=["POST"])

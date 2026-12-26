@@ -13,8 +13,8 @@ Covers:
 
 from __future__ import annotations
 
-import yaml
 import pytest
+import yaml
 
 from src.core.services.ci_compose import compose_ci_workflows
 
@@ -172,7 +172,7 @@ class TestJobDependencyChains:
             "docker_services": [_docker_svc()],
         }
         result = compose_ci_workflows(state, strategy="split")
-        docker_file = [f for f in result if "docker" in f.path][0]
+        docker_file = next(f for f in result if "docker" in f.path)
         parsed = yaml.safe_load(docker_file.content)
         on_block = parsed.get("on", parsed.get(True, {}))
         assert "workflow_run" in on_block
@@ -309,7 +309,7 @@ class TestMultiEnvironment:
             "environments": ["dev", "prod"],
         }
         result = compose_ci_workflows(state, strategy="split")
-        deploy_file = [f for f in result if "deploy" in f.path][0]
+        deploy_file = next(f for f in result if "deploy" in f.path)
         content = deploy_file.content
         assert "deploy-dev" in content
         assert "deploy-prod" in content

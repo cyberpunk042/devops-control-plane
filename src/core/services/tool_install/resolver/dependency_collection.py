@@ -10,7 +10,6 @@ import logging
 import shutil
 import subprocess
 import time
-from typing import Any
 
 from src.core.services.tool_install.data.recipes import TOOL_RECIPES
 from src.core.services.tool_install.detection.system_deps import _is_pkg_installed
@@ -113,7 +112,7 @@ def _collect_deps(
         if cli_verify:
             try:
                 subprocess.run(
-                    [cli] + list(cli_verify),
+                    [cli, *list(cli_verify)],
                     capture_output=True, timeout=10,
                 ).check_returncode()
                 return  # fully installed

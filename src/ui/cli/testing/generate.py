@@ -6,7 +6,7 @@ import sys
 
 import click
 
-from . import testing, _resolve_project_root
+from . import _resolve_project_root, testing
 
 
 @testing.group("generate")
@@ -21,8 +21,8 @@ def generate() -> None:
 @click.pass_context
 def gen_template(ctx: click.Context, module_name: str, stack: str, write: bool) -> None:
     """Generate a test template for a module."""
-    from src.core.services.testing_ops import generate_test_template
     from src.core.services.docker_ops import write_generated_file
+    from src.core.services.testing_ops import generate_test_template
 
     project_root = _resolve_project_root(ctx)
     result = generate_test_template(project_root, module_name, stack)
@@ -52,8 +52,8 @@ def gen_template(ctx: click.Context, module_name: str, stack: str, write: bool) 
 @click.pass_context
 def gen_coverage(ctx: click.Context, stack: str, write: bool) -> None:
     """Generate coverage configuration."""
-    from src.core.services.testing_ops import generate_coverage_config
     from src.core.services.docker_ops import write_generated_file
+    from src.core.services.testing_ops import generate_coverage_config
 
     project_root = _resolve_project_root(ctx)
     result = generate_coverage_config(project_root, stack)

@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from src.core.services.tool_install.data.constants import _PIP
 
-
 _SYSTEM_RECIPES: dict[str, dict] = {
 
     "git": {
@@ -59,7 +58,7 @@ _SYSTEM_RECIPES: dict[str, dict] = {
         "category": "system",
         "cli": "git-filter-repo",
         "install": {
-            "_default": _PIP + ["install", "git-filter-repo"],
+            "_default": [*_PIP, "install", "git-filter-repo"],
         },
         "needs_sudo": {"_default": False},
         "install_via": {"_default": "pip"},
@@ -337,7 +336,7 @@ _SYSTEM_RECIPES: dict[str, dict] = {
         "label": "jc (JSON CLI output converter)",
         "category": "system",
         "install": {
-            "_default": _PIP + ["install", "jc"],
+            "_default": [*_PIP, "install", "jc"],
             "apt": ["apt-get", "install", "-y", "jc"],
             "brew": ["brew", "install", "jc"],
         },
@@ -495,7 +494,7 @@ _SYSTEM_RECIPES: dict[str, dict] = {
         "category": "process",
         "cli": "supervisord",
         "install": {
-            "_default": _PIP + ["install", "supervisor"],
+            "_default": [*_PIP, "install", "supervisor"],
             "apt": ["apt-get", "install", "-y", "supervisor"],
             "dnf": ["dnf", "install", "-y", "supervisor"],
         },

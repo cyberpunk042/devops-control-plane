@@ -12,7 +12,6 @@ their failure modes (memory exhaustion + PHP version mismatch).
 
 from __future__ import annotations
 
-
 _COMPOSER_HANDLERS: list[dict] = [
             # ── PHP version too old for Composer ─────────────────
             # Composer 2.x requires PHP 7.2.5+. The official installer

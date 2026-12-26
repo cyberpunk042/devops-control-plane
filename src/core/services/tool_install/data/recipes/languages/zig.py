@@ -7,7 +7,6 @@ Pure data, no logic.
 
 from __future__ import annotations
 
-
 _ZIG_RECIPES: dict[str, dict] = {
 
     "zig": {

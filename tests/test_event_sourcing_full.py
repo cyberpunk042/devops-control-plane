@@ -23,7 +23,6 @@ from src.core.services.events.models import Event
 from src.core.services.events.store import EventStore
 from tests.timeline_system import build_system, make_project
 
-
 # ══════════════════════════════════════════════════════════════════════
 #  TEST SETUP — real mediator cycle + simulated route operations
 # ══════════════════════════════════════════════════════════════════════
@@ -39,7 +38,7 @@ def _emit_all_route_operations(store: EventStore) -> None:
 
     # All chain definitions: (correlation_id, events)
     # Each event: (type, summary)
-    _CHAINS = {
+    _chains = {
         # Vault session
         "vault-session:test": [
             ("vault.unlocked", "Vault unlocked"),
@@ -243,7 +242,7 @@ def _emit_all_route_operations(store: EventStore) -> None:
         ],
     }
 
-    for corr_id, events in _CHAINS.items():
+    for corr_id, events in _chains.items():
         for i, (event_type, summary) in enumerate(events):
             store.append(Event(
                 id="", ts=t + i * 0.001,

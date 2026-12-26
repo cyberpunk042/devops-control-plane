@@ -21,6 +21,8 @@ scripts_bp = Blueprint("scripts", __name__, url_prefix="/api")
 # ── Import sub-modules to register their routes on scripts_bp ────
 # These imports MUST come after scripts_bp is defined (circular import guard).
 
-from . import registry    # noqa: E402, F401 — registers routes
-from . import execution   # noqa: E402, F401 — registers routes
-from . import history     # noqa: E402, F401 — registers routes
+from . import (  # noqa: E402 — needs the blueprint above
+    execution,  # noqa: F401 — registers routes
+    history,  # noqa: F401 — registers routes
+    registry,  # noqa: F401 — registers routes
+)

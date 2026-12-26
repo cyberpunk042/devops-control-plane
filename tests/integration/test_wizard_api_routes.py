@@ -10,12 +10,7 @@ Tests the thin HTTP wrappers over core wizard services:
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
-from unittest import mock
-
 import pytest
-
 
 pytestmark = pytest.mark.integration
 

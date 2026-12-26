@@ -9,7 +9,6 @@ Covers:
 - Non-mutation of input dict
 """
 
-from pathlib import Path
 
 from src.core.services.scripts.models import ScriptConfig, ScriptMeta
 from src.core.services.scripts.output_router import (

@@ -16,6 +16,7 @@ commands over WebSocket and returns the string responses.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -35,7 +36,7 @@ _bridge_lock = _threading.Lock()
 _bridge_process = None
 _bridge_script_path: str | None = None
 _bridge_ready = False
-_bridge_queue: "_queue.Queue[str | None]" = _queue.Queue()
+_bridge_queue: _queue.Queue[str | None] = _queue.Queue()
 _bridge_reader_thread: _threading.Thread | None = None
 _stale_bridge_cleaned = False
 _bridge_warming = False  # True while a warm-up thread is active
@@ -191,15 +192,11 @@ def _ensure_bridge() -> bool:
         # Clean up previous
         _bridge_ready = False
         if _bridge_process and _bridge_process.poll() is None:
-            try:
+            with contextlib.suppress(Exception):
                 _bridge_process.kill()
-            except Exception:
-                pass
         if _bridge_script_path:
-            try:
+            with contextlib.suppress(OSError):
                 os.unlink(_bridge_script_path)
-            except OSError:
-                pass
 
         # Drain old queue
         _bridge_queue = _queue.Queue()
@@ -259,10 +256,8 @@ def _ensure_bridge() -> bool:
                 )
             else:
                 logger.warning("CDP bridge failed to start (got: %s)", line)
-                try:
+                with contextlib.suppress(Exception):
                     _bridge_process.kill()
-                except Exception:
-                    pass
                 _bridge_process = None
 
         except Exception as exc:
@@ -410,17 +405,13 @@ def bridge_stop() -> None:
                 _bridge_process.stdin.flush()
                 _bridge_process.wait(timeout=3)
             except Exception:
-                try:
+                with contextlib.suppress(Exception):
                     _bridge_process.kill()
-                except Exception:
-                    pass
             _bridge_process = None
 
         if _bridge_script_path:
-            try:
+            with contextlib.suppress(OSError):
                 os.unlink(_bridge_script_path)
-            except OSError:
-                pass
             _bridge_script_path = None
 
 
@@ -527,10 +518,8 @@ try {{
             return None
     finally:
         # Always clean up the temp file
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(tmp_path)
-        except OSError:
-            pass
 
 
 def ps_evaluate(

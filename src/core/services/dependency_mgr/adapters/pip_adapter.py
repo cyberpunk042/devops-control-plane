@@ -211,8 +211,8 @@ class PipAdapter(EcosystemAdapter):
     def fetch_latest_version(self, package: str) -> str | None:
         """Query PyPI JSON API for the latest version."""
         try:
-            import urllib.request
             import json as _json
+            import urllib.request
             url = f"https://pypi.org/pypi/{package}/json"
             req = urllib.request.Request(url, headers={"Accept": "application/json"})
             with urllib.request.urlopen(req, timeout=10) as resp:
@@ -226,8 +226,8 @@ class PipAdapter(EcosystemAdapter):
     ) -> tuple[bool, str]:
         """Check PyPI classifiers for inactive/deprecated status."""
         try:
-            import urllib.request
             import json as _json
+            import urllib.request
             url = f"https://pypi.org/pypi/{package}/json"
             req = urllib.request.Request(url, headers={"Accept": "application/json"})
             with urllib.request.urlopen(req, timeout=10) as resp:

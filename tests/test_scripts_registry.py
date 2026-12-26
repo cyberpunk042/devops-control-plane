@@ -848,8 +848,8 @@ class TestMergeEdgeCases:
 
     def test_override_nonexistent_template(self, tmp_path):
         """Override targeting a non-existent template → warning, still added."""
-        from src.core.services.scripts.registry import _merge_scripts
         from src.core.services.scripts.models import ScriptMeta
+        from src.core.services.scripts.registry import _merge_scripts
 
         root_script = ScriptMeta(
             id="custom_diagrams",

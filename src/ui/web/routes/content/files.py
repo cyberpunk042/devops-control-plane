@@ -23,8 +23,11 @@ from src.core.services.content import file_ops as content_file_ops
 from src.core.services.events.tracked import tracked
 
 from . import content_bp
-from .helpers import project_root as _project_root, resolve_safe_path as _resolve_safe_path, get_enc_key as _get_enc_key
-
+from .helpers import (
+    get_enc_key as _get_enc_key,
+    project_root as _project_root,
+    resolve_safe_path as _resolve_safe_path,
+)
 
 # ── Create a content folder ─────────────────────────────────────────
 

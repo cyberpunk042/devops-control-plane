@@ -92,10 +92,7 @@ def resolve_update_plan(
     # If a preferred method was requested, try to use it directly
     if prefer_method and prefer_method in update_map:
         cmd = update_map[prefer_method]
-        if isinstance(cmd, list):
-            resolved = (cmd, prefer_method)
-        else:
-            resolved = None
+        resolved = (cmd, prefer_method) if isinstance(cmd, list) else None
     else:
         resolved = _pick_method_command(update_map, system_profile)
 

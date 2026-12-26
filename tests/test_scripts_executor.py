@@ -9,8 +9,7 @@ Covers:
 """
 
 import sys
-from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 from src.core.services.scripts.executor import (
     _build_command,
@@ -19,7 +18,6 @@ from src.core.services.scripts.executor import (
     execute_script,
 )
 from src.core.services.scripts.models import ScriptConfig, ScriptMeta, ScriptParameter
-
 
 # ── Command Building ────────────────────────────────────────────────
 
@@ -153,7 +151,7 @@ class TestCheckTools:
     def test_bash_available(self):
         """bash is available on Linux."""
         meta = ScriptMeta(id="test", name="Test", requires_tools=["bash"])
-        ok, missing = _check_tools(meta)
+        ok, _missing = _check_tools(meta)
         # bash should be available on this system
         assert ok is True
 
@@ -191,7 +189,7 @@ class TestValidateParams:
     def test_no_params_required(self):
         """No parameters → all ok."""
         meta = ScriptMeta(id="test", name="Test")
-        ok, missing = _validate_params(meta, {})
+        ok, _missing = _validate_params(meta, {})
         assert ok is True
 
     def test_required_param_provided(self):
@@ -200,7 +198,7 @@ class TestValidateParams:
             id="test", name="Test",
             parameters=[ScriptParameter(name="scope", required=True)],
         )
-        ok, missing = _validate_params(meta, {"scope": "core"})
+        ok, _missing = _validate_params(meta, {"scope": "core"})
         assert ok is True
 
     def test_required_param_missing(self):
@@ -219,7 +217,7 @@ class TestValidateParams:
             id="test", name="Test",
             parameters=[ScriptParameter(name="scope", required=False, default="all")],
         )
-        ok, missing = _validate_params(meta, {})
+        ok, _missing = _validate_params(meta, {})
         assert ok is True
 
     def test_mixed_params(self):

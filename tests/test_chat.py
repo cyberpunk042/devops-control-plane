@@ -7,14 +7,12 @@ the full chat workflow including encryption.
 
 from __future__ import annotations
 
-import json
 import subprocess
 from pathlib import Path
 
 import pytest
 
 from src.core.services.chat.models import ChatMessage, MessageFlags, Thread
-
 
 # ═══════════════════════════════════════════════════════════════════════
 #  Helpers
@@ -377,6 +375,7 @@ class TestChatOps:
     def test_list_messages_newest_first(self, tmp_path: Path):
         """Messages are returned newest-first."""
         import time
+
         from src.core.services.chat.chat_ops import create_thread, list_messages, send_message
         repo = _init_test_repo(tmp_path / "repo")
 
@@ -745,6 +744,7 @@ class TestNewRefTypes:
     def test_resolve_commit_exists(self, tmp_path: Path):
         """Resolve a commit that exists."""
         import subprocess
+
         from src.core.services.chat.chat_refs import resolve_ref
         repo = _init_test_repo(tmp_path / "repo")
 
@@ -772,6 +772,7 @@ class TestNewRefTypes:
     def test_resolve_branch_exists(self, tmp_path: Path):
         """main branch should resolve."""
         import subprocess
+
         from src.core.services.chat.chat_refs import resolve_ref
         repo = _init_test_repo(tmp_path / "repo")
 

@@ -22,19 +22,15 @@ not resolver cost.
 from __future__ import annotations
 
 import json
-import math
 import statistics
-import tempfile
 import time
 from pathlib import Path
-from typing import Any
 
 import pytest
 
-from src.core.services.mediator.core import CacheEntry, QueryMediator
+from src.core.services.mediator.core import QueryMediator
 from src.core.services.mediator.registrations import register_all
-from src.core.services.mediator.tree import DataTree, TreeRegistration
-
+from src.core.services.mediator.tree import DataTree
 
 # ── Helpers ────────────────────────────────────────────────────────
 
@@ -390,7 +386,7 @@ class TestBenchDispatchDelta:
         time.sleep(0.5)
 
         print(f"\n  dispatch({len(all_paths)} paths): {dispatch_time:.3f}ms")
-        print(f"  (background threads finished, 500ms wait)")
+        print("  (background threads finished, 500ms wait)")
 
         # The dispatch itself should return very quickly
         assert dispatch_time < 50, (
@@ -436,8 +432,6 @@ class TestBenchIncrementalSymbols:
         one file, not all files.
         """
         from src.core.services.mediator.registrations.index import (
-            FileEntry,
-            IndexSymbolEntry,
             ScanDelta,
             incremental_symbols,
         )

@@ -465,8 +465,10 @@ def mediator_config_get():  # type: ignore[no-untyped-def]
     except Exception:
         mem_gb = None
     import sys
+
     from src.core.services.mediator.work_queue import (
-        is_free_threaded, YIELD_SLEEP,
+        YIELD_SLEEP,
+        is_free_threaded,
     )
     cfg["system"] = {
         "cpu_count": os.cpu_count() or 4,
@@ -523,8 +525,9 @@ def mediator_config_put():  # type: ignore[no-untyped-def]
     old = load_config(root)
 
     # Deep merge incoming data into current config
-    from src.core.services.mediator.config import _deep_merge
     import copy
+
+    from src.core.services.mediator.config import _deep_merge
     merged = _deep_merge(copy.deepcopy(old), data)
     saved = save_config(root, merged)
 

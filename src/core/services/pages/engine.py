@@ -20,11 +20,16 @@ from pathlib import Path
 
 import yaml
 
-from src.core.services.pages_builders import BuildResult, SegmentConfig, get_builder, list_builders, run_pipeline
+from src.core.services.audit_helpers import make_auditor
+from src.core.services.pages_builders import (
+    BuildResult,
+    SegmentConfig,
+    get_builder,
+    run_pipeline,
+)
 
 logger = logging.getLogger(__name__)
 
-from src.core.services.audit_helpers import make_auditor
 
 _audit = make_auditor("pages")
 
@@ -441,34 +446,29 @@ def ensure_gitignore(project_root: Path) -> None:
 # from pages_engine directly.
 # ═══════════════════════════════════════════════════════════════════
 
-from .preview import (  # noqa: F401, E402
-    start_preview,
-    stop_preview,
-    list_previews,
-)
-
-from .ci import (  # noqa: F401, E402
-    generate_ci_workflow,
-)
-
-from .discovery import (  # noqa: F401, E402
-    list_builders_detail,
-    list_feature_categories,
-    resolve_file_to_segments,
-    detect_best_builder,
-    init_pages_from_project,
-    detect_pages_setup,
-)
-
-from .install import (  # noqa: F401, E402
-    install_builder_stream,
-    install_builder_events,
-)
-
 from .build_stream import (  # noqa: F401, E402
     build_segment_stream,
 )
-
+from .ci import (  # noqa: F401, E402
+    generate_ci_workflow,
+)
+from .discovery import (  # noqa: F401, E402
+    detect_best_builder,
+    detect_pages_setup,
+    init_pages_from_project,
+    list_builders_detail,
+    list_feature_categories,
+    resolve_file_to_segments,
+)
+from .install import (  # noqa: F401, E402
+    install_builder_events,
+    install_builder_stream,
+)
 from .pipeline_scanner import (  # noqa: F401, E402
     scan_project_pipelines,
+)
+from .preview import (  # noqa: F401, E402
+    list_previews,
+    start_preview,
+    stop_preview,
 )

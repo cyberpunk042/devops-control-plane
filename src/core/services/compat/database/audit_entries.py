@@ -12,11 +12,8 @@ Usage:
 
 from __future__ import annotations
 
-import json
-import sys
 from collections import Counter
 from dataclasses import dataclass, field
-from pathlib import Path
 
 # ── Entry quality categories ─────────────────────────────────────
 
@@ -151,25 +148,29 @@ def audit_entry(entry) -> EntryAudit:
         return audit
 
     # ── Check: BinOp BitOr without context ───────────────────
-    if ast_type == "BinOp" and match.get("op_type") == "BitOr":
-        if "left_is_dict" not in match and "right_is_dict" not in match:
-            feature_lower = entry.feature_name.lower()
-            if "dict" in feature_lower:
-                audit.quality = QUALITY_BROAD
-                audit.issues.append(
-                    "BitOr matches ALL | operators — dict merge, "
-                    "bitwise OR, set union are indistinguishable"
-                )
-                audit.suggestions.append(
-                    "Add left_is_dict/right_is_dict for dict merge detection, "
-                    "or use context=runtime to exclude annotations"
-                )
-                audit.estimated_fp_rate = "extreme"
-            elif "union" in feature_lower or "isinstance" in feature_lower:
-                audit.quality = QUALITY_NEEDS_UPGRADE
-                audit.issues.append("BitOr in runtime context — may be type union or bitwise")
-                audit.estimated_fp_rate = "high"
-            return audit
+    if (
+        ast_type == "BinOp"
+        and match.get("op_type") == "BitOr"
+        and "left_is_dict" not in match
+        and "right_is_dict" not in match
+    ):
+        feature_lower = entry.feature_name.lower()
+        if "dict" in feature_lower:
+            audit.quality = QUALITY_BROAD
+            audit.issues.append(
+                "BitOr matches ALL | operators — dict merge, "
+                "bitwise OR, set union are indistinguishable"
+            )
+            audit.suggestions.append(
+                "Add left_is_dict/right_is_dict for dict merge detection, "
+                "or use context=runtime to exclude annotations"
+            )
+            audit.estimated_fp_rate = "extreme"
+        elif "union" in feature_lower or "isinstance" in feature_lower:
+            audit.quality = QUALITY_NEEDS_UPGRADE
+            audit.issues.append("BitOr in runtime context — may be type union or bitwise")
+            audit.estimated_fp_rate = "high"
+        return audit
 
     # ── Check: undetectable features ─────────────────────────
     # Features that are about string CONTENT, behavioral changes, etc.
@@ -181,18 +182,21 @@ def audit_entry(entry) -> EntryAudit:
     desc_lower = (entry.description or "").lower()
 
     for kw in undetectable_keywords:
-        if kw in feature_lower or kw in desc_lower:
-            if ast_type == "Call" and "func_attr" in match:
-                audit.quality = QUALITY_UNDETECTABLE
-                audit.issues.append(
-                    f"Feature '{entry.feature_name}' is a behavioral/content change "
-                    f"that can't be detected via AST node matching"
-                )
-                audit.suggestions.append(
-                    "Remove from AST detection or move to manual audit checklist"
-                )
-                audit.estimated_fp_rate = "extreme"
-                return audit
+        if (
+            (kw in feature_lower or kw in desc_lower)
+            and ast_type == "Call"
+            and "func_attr" in match
+        ):
+            audit.quality = QUALITY_UNDETECTABLE
+            audit.issues.append(
+                f"Feature '{entry.feature_name}' is a behavioral/content change "
+                f"that can't be detected via AST node matching"
+            )
+            audit.suggestions.append(
+                "Remove from AST detection or move to manual audit checklist"
+            )
+            audit.estimated_fp_rate = "extreme"
+            return audit
 
     # ── Default: looks precise enough ────────────────────────
     audit.estimated_fp_rate = "low"
@@ -215,23 +219,23 @@ def audit_all():
     by_fp = Counter(a.estimated_fp_rate for a in audits)
     by_fix = Counter(a.fix_strategy for a in audits)
 
-    print(f"╔══════════════════════════════════════════════════════════════╗")
+    print("╔══════════════════════════════════════════════════════════════╗")
     print(f"║  COMPAT DATABASE AUDIT — {len(audits)} entries above Python 3.8       ║")
-    print(f"╠══════════════════════════════════════════════════════════════╣")
-    print(f"║  Quality:                                                    ║")
+    print("╠══════════════════════════════════════════════════════════════╣")
+    print("║  Quality:                                                    ║")
     print(f"║    Precise:       {by_quality.get(QUALITY_PRECISE, 0):4d}  (good detection rules)            ║")
     print(f"║    Needs upgrade: {by_quality.get(QUALITY_NEEDS_UPGRADE, 0):4d}  (new matchers available)          ║")
     print(f"║    Broad:         {by_quality.get(QUALITY_BROAD, 0):4d}  (high false positive risk)         ║")
     print(f"║    Undetectable:  {by_quality.get(QUALITY_UNDETECTABLE, 0):4d}  (can't detect via AST)            ║")
-    print(f"║                                                              ║")
-    print(f"║  False positive risk:                                        ║")
+    print("║                                                              ║")
+    print("║  False positive risk:                                        ║")
     print(f"║    None:    {by_fp.get('none', 0):4d}    Low:    {by_fp.get('low', 0):4d}                         ║")
     print(f"║    High:    {by_fp.get('high', 0):4d}    Extreme:{by_fp.get('extreme', 0):4d}                         ║")
-    print(f"║                                                              ║")
-    print(f"║  Fix strategies:                                             ║")
+    print("║                                                              ║")
+    print("║  Fix strategies:                                             ║")
     for strat, count in sorted(by_fix.items(), key=lambda x: -x[1]):
         print(f"║    {strat:30s} {count:4d}                         ║")
-    print(f"╚══════════════════════════════════════════════════════════════╝")
+    print("╚══════════════════════════════════════════════════════════════╝")
 
     # ── Detail: entries that need work ────────────────────────
     needs_work = [a for a in audits if a.quality != QUALITY_PRECISE]

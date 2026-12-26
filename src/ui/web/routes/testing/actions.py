@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from flask import jsonify, request
 
-from src.core.services.testing import ops as testing_ops
 from src.core.services.events.tracked import tracked
+from src.core.services.testing import ops as testing_ops
 from src.ui.web.helpers import project_root as _project_root
 
 from . import testing_bp

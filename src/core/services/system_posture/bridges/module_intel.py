@@ -160,7 +160,7 @@ def _scan_module_imports(module_dir: Path) -> set[str]:
     imports: set[str] = set()
 
     # Common stdlib modules to exclude (not exhaustive, but covers the big ones)
-    _STDLIB = {
+    _stdlib = {
         "os", "sys", "re", "json", "pathlib", "typing", "dataclasses",
         "collections", "functools", "itertools", "operator", "abc",
         "datetime", "time", "math", "random", "hashlib", "hmac",
@@ -182,8 +182,7 @@ def _scan_module_imports(module_dir: Path) -> set[str]:
         "statistics", "numbers", "sysconfig", "site",
         "__future__", "builtins", "_thread", "atexit",
         "mimetypes", "shlex", "locale", "gettext", "codecs",
-        "unicodedata", "textwrap", "html", "xml", "http",
-        "urllib", "email", "mailbox", "mmap", "fileinput",
+        "unicodedata", "mailbox", "fileinput",
         "rlcompleter", "readline", "curses", "resource",
         "grp", "pwd", "crypt", "tty", "pty", "pipes",
         "formatter", "chunk", "colorsys", "imghdr", "sndhdr",
@@ -205,7 +204,7 @@ def _scan_module_imports(module_dir: Path) -> set[str]:
             if not name:
                 continue
             # Skip stdlib, relative imports (start with .), and src-internal
-            if name in _STDLIB:
+            if name in _stdlib:
                 continue
             if name.startswith("_"):
                 continue
@@ -446,7 +445,7 @@ def _get_pinned_requires_python(
     If not, checks the registry cache for previously queried data.
     """
     # Check if the pinned version is what's installed
-    for dist_info in site_packages.glob(f"*.dist-info"):
+    for dist_info in site_packages.glob("*.dist-info"):
         pkg_name = _dist_info_to_pkg_name(dist_info.name)
         if pkg_name != package:
             continue
@@ -814,7 +813,7 @@ def _ver_tuple(v: str) -> list[int] | None:
 # ══════════════════════════════════════════════════════════════════
 
 
-def _parse_decision_date(date_str: str) -> "date | None":
+def _parse_decision_date(date_str: str) -> date | None:
     """Parse a decision date string into a date object.
 
     Handles:

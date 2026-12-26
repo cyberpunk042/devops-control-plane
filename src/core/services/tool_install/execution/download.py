@@ -6,12 +6,8 @@ File download support and integrity checking.
 
 from __future__ import annotations
 
-import hashlib
-import json
 import logging
 import platform
-import re
-import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -66,8 +62,8 @@ def _resolve_github_release_url(
         ``{"ok": True, "url": "...", "version": "...", "size_bytes": N}``
         or error dict.
     """
-    import urllib.request
     import json as _json
+    import urllib.request
 
     # Build API URL
     if version == "latest":

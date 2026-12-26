@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -74,11 +74,11 @@ def rank_by_eol(eol_str: str | None) -> RankLevel:
 
     try:
         parts = eol_str.split("-")
-        eol_date = datetime(int(parts[0]), int(parts[1]), 1, tzinfo=timezone.utc)
+        eol_date = datetime(int(parts[0]), int(parts[1]), 1, tzinfo=UTC)
     except (ValueError, IndexError):
         return RankLevel.UNKNOWN
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     delta_months = (eol_date.year - now.year) * 12 + (eol_date.month - now.month)
 
     if delta_months > 24:

@@ -7,7 +7,6 @@ Pure data, no logic.
 
 from __future__ import annotations
 
-
 _DOTNET_RECIPES: dict[str, dict] = {
 
     "dotnet-sdk": {

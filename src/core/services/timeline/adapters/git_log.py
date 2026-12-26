@@ -20,6 +20,7 @@ Path detection (first match wins):
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import re
 import subprocess
@@ -169,14 +170,10 @@ class GitLogAdapter:
                 parts = line.split("\t", 2)
                 if len(parts) == 3:
                     ins_raw, del_raw, path = parts
-                    try:
+                    with contextlib.suppress(ValueError):
                         current["insertions"] += int(ins_raw) if ins_raw != "-" else 0
-                    except ValueError:
-                        pass
-                    try:
+                    with contextlib.suppress(ValueError):
                         current["deletions"] += int(del_raw) if del_raw != "-" else 0
-                    except ValueError:
-                        pass
                     current["files"].append(path.strip())
 
         if current is not None:

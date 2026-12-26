@@ -14,10 +14,10 @@ from pathlib import Path
 
 from src.core.services.audit_helpers import make_auditor
 from src.core.services.secrets.ops import (
+    classify_key,
+    env_path_for,
     fresh_env,
     gh_repo_flag,
-    env_path_for,
-    classify_key,
 )
 
 logger = logging.getLogger(__name__)
@@ -66,7 +66,7 @@ def list_gh_secrets(
 
     # Secrets
     result = subprocess.run(
-        ["gh", "secret", "list"] + env_flag + repo_flag,
+        ["gh", "secret", "list", *env_flag, *repo_flag],
         cwd=str(project_root),
         capture_output=True,
         text=True,
@@ -83,7 +83,7 @@ def list_gh_secrets(
 
     # Variables
     var_result = subprocess.run(
-        ["gh", "variable", "list"] + env_flag + repo_flag,
+        ["gh", "variable", "list", *env_flag, *repo_flag],
         cwd=str(project_root),
         capture_output=True,
         text=True,
@@ -151,7 +151,7 @@ def set_secret(
         env_flag = ["--env", env_name] if env_name else []
         try:
             result = subprocess.run(
-                ["gh", "secret", "set", name] + env_flag + repo_flag,
+                ["gh", "secret", "set", name, *env_flag, *repo_flag],
                 input=value,
                 cwd=str(project_root),
                 capture_output=True,
@@ -213,7 +213,7 @@ def remove_secret(
         env_flag = ["--env", env_name] if env_name else []
         try:
             result = subprocess.run(
-                ["gh", gh_cmd, "delete", name] + env_flag + repo_flag,
+                ["gh", gh_cmd, "delete", name, *env_flag, *repo_flag],
                 cwd=str(project_root),
                 capture_output=True,
                 text=True,
@@ -326,7 +326,7 @@ def push_secrets(
 
         with open(env_file, "w") as f:
             f.write("\n".join(final_lines))
-            if not final_lines[-1] == "" if final_lines else True:
+            if final_lines[-1] != "" if final_lines else True:
                 f.write("\n")
 
     # Push to GitHub
@@ -370,8 +370,7 @@ def push_secrets(
                 continue
             try:
                 result = subprocess.run(
-                    ["gh", "secret", "set", name, "--body", value]
-                    + env_flag + repo_flag,
+                    ["gh", "secret", "set", name, "--body", value, *env_flag, *repo_flag],
                     cwd=str(project_root),
                     capture_output=True,
                     text=True,
@@ -400,8 +399,7 @@ def push_secrets(
                 continue
             try:
                 result = subprocess.run(
-                    ["gh", "variable", "set", name, "--body", value]
-                    + env_flag + repo_flag,
+                    ["gh", "variable", "set", name, "--body", value, *env_flag, *repo_flag],
                     cwd=str(project_root),
                     capture_output=True,
                     text=True,

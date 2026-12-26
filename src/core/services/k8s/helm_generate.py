@@ -21,6 +21,7 @@ This module covers section 0.4.4–0.4.8 of the alpha milestones.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import yaml
@@ -39,8 +40,6 @@ def _extract_app_version(services: list[dict]) -> str:
         return image.rsplit(":", 1)[1]
     return "1.0.0"
 
-
-import re
 
 _CHART_NAME_RE = re.compile(r"[^a-z0-9\-]")
 

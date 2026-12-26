@@ -21,8 +21,6 @@ if TYPE_CHECKING:
 
 from ..database.version import parse_version, version_above
 from .engine import DetectionEngine
-from .finding import AnalysisResult
-from .import_resolver import ImportGraph, ImportResolver
 
 logger = logging.getLogger(__name__)
 

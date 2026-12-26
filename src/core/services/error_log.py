@@ -27,6 +27,7 @@ connected browsers can pulse the error badge in real time.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import time
@@ -65,10 +66,9 @@ def _read_all(project_root: Path) -> list[dict[str, Any]]:
             line = line.strip()
             if not line:
                 continue
-            try:
+            # skip corrupt lines
+            with contextlib.suppress(json.JSONDecodeError):
                 entries.append(json.loads(line))
-            except json.JSONDecodeError:
-                pass  # skip corrupt lines
     except OSError:
         return []
 

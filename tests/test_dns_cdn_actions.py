@@ -10,12 +10,9 @@ or `openssl` is needed.
 from __future__ import annotations
 
 import subprocess
-from unittest.mock import patch, MagicMock
-
-import pytest
+from unittest.mock import patch
 
 from src.core.services.dns_cdn_ops import dns_lookup, ssl_check
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  Helpers

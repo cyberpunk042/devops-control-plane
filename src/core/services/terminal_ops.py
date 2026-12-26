@@ -12,6 +12,7 @@ Channel-independent: no Flask or HTTP dependency.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import shutil
@@ -116,10 +117,8 @@ def _smoke_test_terminal(entry: dict, timeout: float = 2.0) -> bool:
         else:
             # Crashed (negative = signal, positive = error)
             stderr_out = ""
-            try:
+            with contextlib.suppress(Exception):
                 stderr_out = proc.stderr.read().decode(errors="replace")[:200]
-            except Exception:
-                pass
             logger.warning(
                 "Terminal '%s' crashed (rc=%d): %s",
                 entry["name"], rc, stderr_out.strip(),
@@ -171,10 +170,8 @@ def terminal_status() -> dict:
         else:
             # Resolve symlinks to show the real binary
             real_path = ""
-            try:
+            with contextlib.suppress(Exception):
                 real_path = os.path.realpath(shutil.which(entry["name"]) or "")
-            except Exception:
-                pass
             broken.append({
                 "name": entry["name"],
                 "label": entry["label"],
@@ -235,10 +232,7 @@ def spawn_terminal(
         {"ok": False, "fallback": True, "command": "…"}           explicit fallback
     """
     # Optionally append a pause so the terminal doesn't close immediately
-    if wait_after:
-        full_cmd = f'{command}; echo ""; read -p "Press Enter to close…"'
-    else:
-        full_cmd = command
+    full_cmd = f'{command}; echo ""; read -p "Press Enter to close…"' if wait_after else command
 
     work_dir = str(cwd) if cwd else None
 
@@ -267,10 +261,8 @@ def spawn_terminal(
             if rc is not None and rc != 0:
                 # Process already died — this terminal is broken
                 stderr_out = ""
-                try:
+                with contextlib.suppress(Exception):
                     stderr_out = proc.stderr.read().decode(errors="replace")[:300]
-                except Exception:
-                    pass
                 logger.warning(
                     "Terminal '%s' crashed immediately (rc=%d): %s",
                     entry["name"], rc, stderr_out.strip(),

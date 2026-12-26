@@ -34,7 +34,7 @@ _MAX_FILES = 10000
 class ImportNode:
     """A file in the import graph."""
 
-    __slots__ = ("file_path", "module_path", "belongs_to_module", "is_entry_point")
+    __slots__ = ("belongs_to_module", "file_path", "is_entry_point", "module_path")
 
     def __init__(
         self,
@@ -56,8 +56,13 @@ class ImportEdge:
     """A directed edge: source imports target."""
 
     __slots__ = (
-        "source", "target", "import_type", "names_imported",
-        "line", "is_conditional", "is_type_only",
+        "import_type",
+        "is_conditional",
+        "is_type_only",
+        "line",
+        "names_imported",
+        "source",
+        "target",
     )
 
     def __init__(
@@ -191,9 +196,9 @@ class ImportGraph:
 
             for edge in self._forward.get(current, []):
                 if edge.target == to_file:
-                    return path + [to_file]
+                    return [*path, to_file]
                 if edge.target not in visited:
-                    queue.append(path + [edge.target])
+                    queue.append([*path, edge.target])
 
         return None
 
@@ -236,7 +241,7 @@ class ImportGraph:
                 elif target in rec_stack:
                     # Found a cycle — extract it
                     cycle_start = path.index(target)
-                    cycle = path[cycle_start:] + [target]
+                    cycle = [*path[cycle_start:], target]
                     cycles.append(cycle)
 
             path.pop()
@@ -302,9 +307,8 @@ class ImportResolver:
         extensions = set(self._backend.file_extensions)
         entry_files: list[Path] = []
         for f in sorted(module_dir.rglob("*")):
-            if f.is_file() and f.suffix in extensions:
-                if "__pycache__" not in str(f):
-                    entry_files.append(f)
+            if f.is_file() and f.suffix in extensions and "__pycache__" not in str(f):
+                entry_files.append(f)
 
         # BFS to build graph
         queue: deque[tuple[Path, int]] = deque()

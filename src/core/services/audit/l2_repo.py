@@ -13,6 +13,7 @@ from __future__ import annotations
 import logging
 import subprocess
 import time
+from datetime import UTC
 from pathlib import Path
 
 from src.core.services.audit.models import wrap_result
@@ -138,7 +139,7 @@ def _git_history(project_root: Path) -> dict:
     )
     authors = 0
     if r_authors.returncode == 0:
-        authors = len([l for l in r_authors.stdout.strip().splitlines() if l.strip()])
+        authors = len([line for line in r_authors.stdout.strip().splitlines() if line.strip()])
 
     # First commit date
     r_first = _run_git("log", "--reverse", "--format=%aI", "-1", cwd=project_root)
@@ -152,9 +153,9 @@ def _git_history(project_root: Path) -> dict:
     age_days = 0
     if first_date and latest_date:
         try:
-            from datetime import datetime, timezone
+            from datetime import datetime
             first = datetime.fromisoformat(first_date)
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
             age_days = max(0, (now - first).days)
         except (ValueError, TypeError):
             pass
@@ -163,13 +164,13 @@ def _git_history(project_root: Path) -> dict:
     r_branches = _run_git("branch", "--list", cwd=project_root)
     branches = 0
     if r_branches.returncode == 0:
-        branches = len([l for l in r_branches.stdout.strip().splitlines() if l.strip()])
+        branches = len([line for line in r_branches.stdout.strip().splitlines() if line.strip()])
 
     # Tag count
     r_tags = _run_git("tag", "--list", cwd=project_root)
     tags = 0
     if r_tags.returncode == 0:
-        tags = len([l for l in r_tags.stdout.strip().splitlines() if l.strip()])
+        tags = len([line for line in r_tags.stdout.strip().splitlines() if line.strip()])
 
     return {
         "total_commits": total,

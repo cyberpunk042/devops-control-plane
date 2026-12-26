@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import json
 import logging
-import threading
 import time
 from pathlib import Path
 
@@ -101,6 +100,7 @@ def scripts_run_stream():
     output_target = data.get("output")
 
     import uuid as _uuid
+
     from src.core.services.events.emit import emit_event
     _chain_id = f"script:{_uuid.uuid4().hex[:8]}"
 
@@ -127,8 +127,8 @@ def scripts_run_stream():
                     label="Validating parameters")
 
         from src.core.services.scripts.executor import (
-            _validate_params,
             _check_tools,
+            _validate_params,
         )
 
         tools_ok, missing_tools = _check_tools(meta)

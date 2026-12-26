@@ -3,17 +3,16 @@
 
 from __future__ import annotations
 
-import json
 import logging
 import re
 from pathlib import Path
 
-from .common import _run_kubectl, _kubectl_available
+from src.core.services.audit_helpers import make_auditor
 
+from .common import _kubectl_available, _run_kubectl
 
 logger = logging.getLogger(__name__)
 
-from src.core.services.audit_helpers import make_auditor
 
 _audit = make_auditor("k8s")
 

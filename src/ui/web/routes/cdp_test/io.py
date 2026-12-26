@@ -65,7 +65,6 @@ def cdp_test_io_configure():
             }
         }
     """
-    from src.core.services.cdp_test.session import get_active_session
     from src.core.services.event_bus import bus
 
     data = request.get_json(silent=True) or {}

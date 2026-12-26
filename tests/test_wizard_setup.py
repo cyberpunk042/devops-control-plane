@@ -10,13 +10,12 @@ from pathlib import Path
 import pytest
 
 from src.core.services.wizard_setup import (
-    setup_docker,
-    setup_ci,
-    setup_terraform,
-    setup_k8s,
     delete_generated_configs,
+    setup_ci,
+    setup_docker,
+    setup_k8s,
+    setup_terraform,
 )
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  setup_docker

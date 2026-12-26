@@ -108,8 +108,9 @@ def register_posture(mediator: QueryMediator) -> None:
         mediator itself.  This ensures the mediator's cache is the
         single source and cascade works properly.
         """
-        from src.core.services.system_posture.models import SystemPosture
         import time as _time
+
+        from src.core.services.system_posture.models import SystemPosture
 
         t0 = _time.time()
 

@@ -7,7 +7,7 @@ import sys
 
 import click
 
-from . import audit, _resolve_project_root
+from . import audit
 
 
 @audit.command()

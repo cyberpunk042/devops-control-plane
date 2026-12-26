@@ -6,7 +6,6 @@ Pure data, no logic.
 
 from __future__ import annotations
 
-
 _DEFAULT_HANDLERS: list[dict] = [
         {
             "pattern": r"curl:\s*command not found|curl:\s*not found",

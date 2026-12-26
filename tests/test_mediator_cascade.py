@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-
-
 import pytest
 
 from src.core.services.mediator.core import QueryMediator
@@ -13,7 +11,6 @@ from src.core.services.mediator.registrations.detect import register_detect
 from src.core.services.mediator.registrations.devops import register_devops
 from src.core.services.mediator.registrations.posture import register_posture
 from src.core.services.mediator.tree import DataTree
-
 
 # ── Fixtures ───────────────────────────────────────────────────────
 

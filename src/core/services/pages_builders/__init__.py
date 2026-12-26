@@ -59,8 +59,8 @@ def list_builders() -> list[BuilderInfo]:
 
 
 __all__ = [
-    "BuilderInfo",
     "BuildResult",
+    "BuilderInfo",
     "ConfigField",
     "LogStream",
     "PageBuilder",

@@ -12,13 +12,8 @@ Covers:
   - Pod builder (probes, volumes, env vars, mesh annotations)
 """
 
-import json
-import textwrap
 from pathlib import Path
 from unittest.mock import patch
-
-import pytest
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  1. STATE PERSISTENCE — save/load/wipe wizard state
@@ -29,7 +24,7 @@ class TestWizardStatePersistence:
     """Wizard state must survive across sessions via JSON file."""
 
     def test_save_and_load(self, tmp_path: Path):
-        from src.core.services.k8s.wizard import save_wizard_state, load_wizard_state
+        from src.core.services.k8s.wizard import load_wizard_state, save_wizard_state
         state = {
             "namespace": "prod",
             "_services": [
@@ -51,7 +46,11 @@ class TestWizardStatePersistence:
         assert r["reason"] == "not_found"
 
     def test_wipe(self, tmp_path: Path):
-        from src.core.services.k8s.wizard import save_wizard_state, wipe_wizard_state, load_wizard_state
+        from src.core.services.k8s.wizard import (
+            load_wizard_state,
+            save_wizard_state,
+            wipe_wizard_state,
+        )
         save_wizard_state(tmp_path, {"namespace": "test"})
         wipe_wizard_state(tmp_path)
         r = load_wizard_state(tmp_path)
@@ -78,7 +77,7 @@ class TestWizardStateSanitization:
     """_sanitize_state must strip transient/detection fields."""
 
     def test_strips_transient_fields(self, tmp_path: Path):
-        from src.core.services.k8s.wizard import save_wizard_state, load_wizard_state
+        from src.core.services.k8s.wizard import load_wizard_state, save_wizard_state
         state = {
             "namespace": "prod",
             "_services": [{"name": "api"}],
@@ -96,7 +95,7 @@ class TestWizardStateSanitization:
         assert "_classifiedModules" not in loaded
 
     def test_preserves_core_fields(self, tmp_path: Path):
-        from src.core.services.k8s.wizard import save_wizard_state, load_wizard_state
+        from src.core.services.k8s.wizard import load_wizard_state, save_wizard_state
         state = {
             "namespace": "prod",
             "_services": [
@@ -410,6 +409,7 @@ class TestWizardGenerate:
 
     def test_generated_files_are_valid_yaml(self, tmp_path: Path):
         import yaml
+
         from src.core.services.k8s.wizard import wizard_state_to_resources
         from src.core.services.k8s.wizard_generate import generate_k8s_wizard
 
@@ -472,7 +472,7 @@ class TestWizardGenerate:
     def test_skaffold_generation(self, tmp_path: Path):
         """skaffold=True → skaffold.yaml generated."""
         from src.core.services.k8s.wizard import wizard_state_to_resources
-        from src.core.services.k8s.wizard_generate import generate_k8s_wizard, _generate_skaffold
+        from src.core.services.k8s.wizard_generate import _generate_skaffold, generate_k8s_wizard
 
         state = {
             "namespace": "default",
@@ -500,13 +500,14 @@ class TestWizardRoundTrip:
     @patch("src.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_full_round_trip(self, _m, tmp_path: Path):
+        from src.core.services.k8s.detect import k8s_status
+        from src.core.services.k8s.validate import validate_manifests
         from src.core.services.k8s.wizard import (
-            save_wizard_state, load_wizard_state,
+            load_wizard_state,
+            save_wizard_state,
             wizard_state_to_resources,
         )
         from src.core.services.k8s.wizard_generate import generate_k8s_wizard
-        from src.core.services.k8s.detect import k8s_status
-        from src.core.services.k8s.validate import validate_manifests
 
         # 1. Save wizard state
         state = {

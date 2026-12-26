@@ -637,6 +637,7 @@ def _mark_step_done(module_name: str, step_id: str, summary: str | None = None) 
     """
     try:
         import yaml
+
         from src.core.config.loader import find_project_file
 
         config_path = find_project_file()

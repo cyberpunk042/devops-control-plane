@@ -35,7 +35,6 @@ def load_all_entries(
     """
     import yaml
 
-    from .schema import FeatureEntry
 
     base = entries_dir or _ENTRIES_DIR
     if not base.is_dir():
@@ -179,21 +178,16 @@ def _parse_entry(raw: dict, language: str) -> FeatureEntry:
     """Parse a raw dict into a FeatureEntry."""
     from .schema import (
         AdditionalTest,
-        BackportInfo,
         CustomCheck,
         Detection,
-        DetectionRule,
         Direction,
         EdgeCase,
         EdgeCaseTest,
         ErrorType,
         ExclusionRule,
         FeatureEntry,
-        Fix,
-        FixStrategy,
         Severity,
         TestCase,
-        Transform,
         Verification,
     )
 
@@ -339,7 +333,7 @@ def _parse_detection_rule(raw: dict) -> DetectionRule:
 
 def _parse_fix(raw: dict) -> Fix:
     """Parse a raw dict into a Fix."""
-    from .schema import BackportInfo, Fix, FixStrategy, Transform
+    from .schema import BackportInfo, Fix, FixStrategy
 
     strategy_str = raw.get("strategy", "manual")
     try:

@@ -15,7 +15,6 @@ import pytest
 
 from src.core.services.ledger.models import Run, RunEvent, _make_run_id
 
-
 # ═══════════════════════════════════════════════════════════════════════
 #  Helpers
 # ═══════════════════════════════════════════════════════════════════════

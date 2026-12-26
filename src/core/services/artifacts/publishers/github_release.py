@@ -10,10 +10,11 @@ from __future__ import annotations
 
 import json
 import time
+from collections.abc import Generator
 from pathlib import Path
-from typing import TYPE_CHECKING, Generator
+from typing import TYPE_CHECKING
 
-from src.core.services.git.ops import run_gh, run_git
+from src.core.services.git.ops import run_gh
 
 from ..engine import ArtifactTarget
 from .base import (
@@ -272,7 +273,7 @@ class GitHubReleasePublisher(ArtifactPublisher):
 
 def run_git(
     *args: str, cwd: Path, timeout: int = 30
-) -> "subprocess.CompletedProcess[str]":
+) -> subprocess.CompletedProcess[str]:
     """Run a git command. Thin wrapper for subprocess."""
     import subprocess
     try:

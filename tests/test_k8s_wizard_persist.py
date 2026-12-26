@@ -11,11 +11,10 @@ import pytest
 import yaml
 
 from src.core.services.k8s.wizard import (
-    save_wizard_state,
     load_wizard_state,
+    save_wizard_state,
     wipe_wizard_state,
 )
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  save_wizard_state + load_wizard_state

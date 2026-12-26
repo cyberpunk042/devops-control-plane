@@ -7,6 +7,7 @@ infrastructure for both Tab Mesh and the Scripts System execution plans.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import re
@@ -233,7 +234,6 @@ def modify_shortcut_elevated(
     launches an elevated PowerShell process to execute it.
     This avoids all quoting issues with paths containing spaces.
     """
-    import tempfile
 
     icon_line = ""
     if icon_location:
@@ -270,10 +270,8 @@ def modify_shortcut_elevated(
         )
 
         # Clean up temp file
-        try:
+        with contextlib.suppress(OSError):
             os.remove(script_path_wsl)
-        except OSError:
-            pass
 
         if r.returncode == 0:
             logger.info("Elevated update succeeded: %s", win_path)

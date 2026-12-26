@@ -195,8 +195,8 @@ def _resolve_parents(raw: dict[str, Stack]) -> dict[str, Stack]:
 
 
 def _merge_detection(
-    parent: "DetectionRule", child: "DetectionRule"
-) -> "DetectionRule":
+    parent: DetectionRule, child: DetectionRule
+) -> DetectionRule:
     """Merge parent and child detection rules.
 
     files_any_of/files_all_of are concatenated (deduped).
@@ -216,16 +216,16 @@ def _merge_detection(
 
 
 def _merge_capabilities(
-    parent_caps: list["StackCapability"],
-    child_caps: list["StackCapability"],
-) -> list["StackCapability"]:
+    parent_caps: list[StackCapability],
+    child_caps: list[StackCapability],
+) -> list[StackCapability]:
     """Merge capabilities: parent base, child overrides by name.
 
     If a child declares a capability with the same name as the parent's,
     the child's version fully replaces it.  Child extras are appended.
     """
     # Preserve parent order, override by name
-    merged: dict[str, "StackCapability"] = {c.name: c for c in parent_caps}
+    merged: dict[str, StackCapability] = {c.name: c for c in parent_caps}
     for c in child_caps:
         merged[c.name] = c
     return list(merged.values())

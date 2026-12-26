@@ -98,7 +98,7 @@ class BundlerAdapter(EcosystemAdapter):
 
     def update_cmd(self, directory: Path, packages: list[str] | None = None) -> list[str]:
         if packages:
-            return ["bundle", "update"] + packages
+            return ["bundle", "update", *packages]
         return ["bundle", "update"]
 
     def update_single_cmd(self, directory: Path, package: str, version: str | None = None) -> list[str]:

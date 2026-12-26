@@ -32,4 +32,4 @@ def scripts() -> None:
     """Scripts — discover, run, and manage automation scripts."""
 
 
-from . import list, run, info, history  # noqa: E402, F401
+from . import history, info, list, run  # noqa: E402, F401

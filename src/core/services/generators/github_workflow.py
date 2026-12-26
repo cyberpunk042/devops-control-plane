@@ -47,11 +47,9 @@ from src.core.services.generators.wf_k8s_deploy import (  # noqa: F401
     generate_k8s_deploy_ci,
 )
 
-# ── Terraform (wf_terraform.py) ────────────────────────────────
-from src.core.services.generators.wf_terraform import (  # noqa: F401
-    _TERRAFORM_CREDENTIALS,
-    _terraform_ci_job,
-    generate_terraform_ci,
+# ── Lint (wf_lint.py) ──────────────────────────────────────────
+from src.core.services.generators.wf_lint import (  # noqa: F401
+    generate_lint,
 )
 
 # ── Post-deploy (wf_post_deploy.py) ────────────────────────────
@@ -62,11 +60,12 @@ from src.core.services.generators.wf_post_deploy import (  # noqa: F401
     generate_deploy_post_steps,
 )
 
-# ── Lint (wf_lint.py) ──────────────────────────────────────────
-from src.core.services.generators.wf_lint import (  # noqa: F401
-    generate_lint,
+# ── Terraform (wf_terraform.py) ────────────────────────────────
+from src.core.services.generators.wf_terraform import (  # noqa: F401
+    _TERRAFORM_CREDENTIALS,
+    _terraform_ci_job,
+    generate_terraform_ci,
 )
-
 
 # ── Public API: generate_ci ────────────────────────────────────
 

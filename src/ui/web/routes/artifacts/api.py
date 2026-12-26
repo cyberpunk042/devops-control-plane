@@ -17,9 +17,6 @@ from pathlib import Path
 
 from flask import Response, jsonify, request
 
-from src.core.services.events.tracked import tracked
-
-from . import bp
 from src.core.services.artifacts.engine import (
     ArtifactTarget,
     add_target,
@@ -30,6 +27,9 @@ from src.core.services.artifacts.engine import (
     remove_target,
     update_target,
 )
+from src.core.services.events.tracked import tracked
+
+from . import bp
 
 
 def _project_root() -> Path:
@@ -173,10 +173,7 @@ def detect_targets():
     data = request.get_json(force=True) if request.data else {}
     project_path = data.get("project_path", "")
 
-    if project_path:
-        root = Path(project_path).resolve()
-    else:
-        root = _project_root()
+    root = Path(project_path).resolve() if project_path else _project_root()
 
     if not root.exists():
         return jsonify({"ok": False, "error": f"Path not found: {root}"}), 404
@@ -280,7 +277,7 @@ def makefile_patch():
                 insert_at = rem.get("preamble_after_line", 0)
                 lines.insert(insert_at + 1, "")
                 lines.insert(insert_at + 1, rem["preamble"])
-                changes_made.append(f"Added VENV auto-detection variable")
+                changes_made.append("Added VENV auto-detection variable")
 
                 # Adjust line numbers for subsequent changes (we inserted 2 lines)
                 offset = 2
@@ -414,8 +411,8 @@ def release_notes_preview(name: str):
 @bp.route("/workflow/preview", methods=["GET"])
 def workflow_preview():
     """Preview the generated release.yml content (does NOT write)."""
-    from src.core.services.artifacts.workflow_gen import generate_release_workflow
     from src.core.services.artifacts.engine import _detect_project_stacks
+    from src.core.services.artifacts.workflow_gen import generate_release_workflow
 
     root = _project_root()
     stacks = _detect_project_stacks(root)
@@ -432,8 +429,8 @@ def workflow_preview():
 @tracked("artifact.workflow.generated")
 def workflow_generate():
     """Generate and write the release.yml workflow file."""
-    from src.core.services.artifacts.workflow_gen import write_release_workflow
     from src.core.services.artifacts.engine import _detect_project_stacks
+    from src.core.services.artifacts.workflow_gen import write_release_workflow
 
     root = _project_root()
     stacks = _detect_project_stacks(root)

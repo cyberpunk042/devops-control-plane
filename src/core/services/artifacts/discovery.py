@@ -23,7 +23,6 @@ import re
 import shutil
 from pathlib import Path
 
-
 # ── Public API ──────────────────────────────────────────────────────
 
 
@@ -468,10 +467,13 @@ def _analyze_makefile_operability(
                 rf';\s*{re.escape(cmd)}\b',
             ]
             for pat in patterns:
-                if re.search(pat, recipe):
+                if (
+                    re.search(pat, recipe)
                     # Check it's not already venv-qualified
-                    if f"$(VENV){cmd}" not in recipe and f".venv/bin/{cmd}" not in recipe:
-                        bare_commands_found.setdefault(cmd, []).append(i + 1)
+                    and f"$(VENV){cmd}" not in recipe
+                    and f".venv/bin/{cmd}" not in recipe
+                ):
+                    bare_commands_found.setdefault(cmd, []).append(i + 1)
 
     # Check for existing VENV variable
     has_venv_var = bool(re.search(r'^VENV\s*[:?]?=', content, re.MULTILINE))
@@ -879,7 +881,7 @@ def _propose_target_additions(
                 })
 
         if "build" not in existing_targets and has_gemspec:
-            gemspec_name = list(project_root.glob("*.gemspec"))[0].name
+            gemspec_name = next(iter(project_root.glob("*.gemspec"))).name
             proposed.append({
                 "target": "build",
                 "recipe": f"gem build {gemspec_name}",
@@ -1270,15 +1272,14 @@ def _propose_target_additions(
 
     # ── Protobuf (*.proto) ──
     has_proto = bool(list(project_root.glob("**/*.proto")))
-    if has_proto:
-        if "proto" not in existing_targets:
-            proposed.append({
-                "target": "proto",
-                "recipe": "protoc --go_out=. --go-grpc_out=. proto/*.proto",
-                "deps": "",
-                "description": "Compile protobuf definitions",
-                "reason": ".proto files found",
-            })
+    if has_proto and "proto" not in existing_targets:
+        proposed.append({
+            "target": "proto",
+            "recipe": "protoc --go_out=. --go-grpc_out=. proto/*.proto",
+            "deps": "",
+            "description": "Compile protobuf definitions",
+            "reason": ".proto files found",
+        })
 
     return proposed
 
@@ -1430,9 +1431,9 @@ def _detect_release_scripts(scripts_dir: Path) -> list[dict]:
 
             notes = []
             if executable:
-                notes.append(f"✅ Script is executable")
+                notes.append("✅ Script is executable")
             else:
-                notes.append(f"⚠️ Script is not executable — will use bash fallback")
+                notes.append("⚠️ Script is not executable — will use bash fallback")
 
             candidates.append({
                 "name": script.stem,
@@ -1658,9 +1659,7 @@ def _detect_java_package(
             notes.append("gradle not found and no gradlew wrapper")
 
     operability = "full"
-    if builder == "maven" and not has_maven:
-        operability = "blocked"
-    elif builder == "gradle" and not has_gradle and not (project_root / "gradlew").exists():
+    if (builder == "maven" and not has_maven) or (builder == "gradle" and not has_gradle and not (project_root / "gradlew").exists()):
         operability = "blocked"
 
     return {
@@ -1696,7 +1695,7 @@ def _detect_dotnet_package(csproj: Path, project_root: Path) -> dict | None:
         "kind": "package",
         "builder": "dotnet",
         "build_target": "publish",
-        "build_cmd": f"dotnet publish -c Release -o dist/",
+        "build_cmd": "dotnet publish -c Release -o dist/",
         "output_dir": "dist/",
         "description": f".NET package: {name}",
         "detected_from": csproj.name,

@@ -6,11 +6,11 @@ Merges handlers from: rust, go, python, node, php
 
 from __future__ import annotations
 
-from .rust import _CARGO_HANDLERS, _RUSTUP_HANDLERS
 from .go import _GO_HANDLERS
-from .python import _PYTHON_HANDLERS, _POETRY_HANDLERS, _UV_HANDLERS
-from .node import _NODE_HANDLERS, _NVM_HANDLERS, _YARN_HANDLERS, _PNPM_HANDLERS
+from .node import _NODE_HANDLERS, _NVM_HANDLERS, _PNPM_HANDLERS, _YARN_HANDLERS
 from .php import _COMPOSER_HANDLERS
+from .python import _POETRY_HANDLERS, _PYTHON_HANDLERS, _UV_HANDLERS
+from .rust import _CARGO_HANDLERS, _RUSTUP_HANDLERS
 
 LANGUAGE_TOOL_HANDLERS: dict[str, list[dict]] = {
     "cargo": _CARGO_HANDLERS,

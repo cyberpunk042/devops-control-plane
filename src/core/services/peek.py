@@ -24,9 +24,8 @@ from __future__ import annotations
 
 import logging
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 log = logging.getLogger(__name__)
 
@@ -983,10 +982,7 @@ def _index_driven_scan(
         # (the resolver handles proximity-based disambiguation)
         has_local = False
         for dp in dir_paths_list:
-            if doc_dir and dp.startswith(doc_dir + "/"):
-                has_local = True
-                break
-            elif not doc_dir:
+            if (doc_dir and dp.startswith(doc_dir + "/")) or not doc_dir:
                 has_local = True
                 break
 
@@ -1017,10 +1013,7 @@ def _index_driven_scan(
         # Must exist in the same directory subtree
         has_local = False
         for fp in file_paths_list:
-            if doc_dir and fp.startswith(doc_dir):
-                has_local = True
-                break
-            elif not doc_dir:
+            if (doc_dir and fp.startswith(doc_dir)) or not doc_dir:
                 has_local = True
                 break
 

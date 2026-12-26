@@ -20,10 +20,9 @@ Covers:
 
 import textwrap
 from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  1. DETECTION — scan project, report what exists
@@ -1140,16 +1139,16 @@ class TestDockerFileGeneration:
         r = generate_dockerfile(tmp_path, "python")
         lines = r.content.splitlines()
         # requirements/pyproject copied before full COPY .
-        req_idx = next((i for i, l in enumerate(lines) if "requirements" in l or "pyproject" in l), -1)
-        copy_all_idx = next((i for i, l in enumerate(lines) if l.strip() == "COPY . ."), -1)
+        req_idx = next((i for i, line in enumerate(lines) if "requirements" in line or "pyproject" in line), -1)
+        copy_all_idx = next((i for i, line in enumerate(lines) if line.strip() == "COPY . ."), -1)
         assert req_idx < copy_all_idx, "Dependencies should be copied before source code"
 
     # ── Dockerignore per stack ──────────────────────────────────
 
     def test_dockerignore_all_stacks(self, tmp_path: Path):
         """Every stack produces a .dockerignore with relevant patterns."""
-        from src.core.services.generators.dockerignore import generate_dockerignore
         from src.core.services.generators.dockerfile import supported_stacks
+        from src.core.services.generators.dockerignore import generate_dockerignore
         for stack in supported_stacks():
             r = generate_dockerignore(tmp_path, [stack])
             assert ".git" in r.content, f"Missing .git for {stack}"
@@ -1214,8 +1213,8 @@ class TestDockerFileGeneration:
 
     def test_write_generated_file(self, tmp_path: Path):
         """write_generated_file writes content to disk."""
-        from src.core.services.docker.generate import write_generated_file
         from src.core.models.template import GeneratedFile
+        from src.core.services.docker.generate import write_generated_file
 
         gf = GeneratedFile(
             path="Dockerfile",
@@ -1230,8 +1229,8 @@ class TestDockerFileGeneration:
 
     def test_write_generated_file_no_overwrite(self, tmp_path: Path):
         """Existing file + overwrite=False → not overwritten."""
-        from src.core.services.docker.generate import write_generated_file
         from src.core.models.template import GeneratedFile
+        from src.core.services.docker.generate import write_generated_file
 
         (tmp_path / "Dockerfile").write_text("ORIGINAL\n")
         gf = GeneratedFile(path="Dockerfile", content="REPLACED\n", overwrite=False)
@@ -1240,8 +1239,8 @@ class TestDockerFileGeneration:
 
     def test_write_generated_file_overwrite(self, tmp_path: Path):
         """Existing file + overwrite=True → overwritten."""
-        from src.core.services.docker.generate import write_generated_file
         from src.core.models.template import GeneratedFile
+        from src.core.services.docker.generate import write_generated_file
 
         (tmp_path / "Dockerfile").write_text("ORIGINAL\n")
         gf = GeneratedFile(path="Dockerfile", content="REPLACED\n", overwrite=True)
@@ -1311,8 +1310,8 @@ class TestDockerWizardSetup:
 class TestDockerRoundTrip:
     def test_generated_compose_detected(self, tmp_path: Path):
         """Generate compose → write → detect → same services found."""
-        from src.core.services.generators.compose import generate_compose
         from src.core.services.docker.detect import docker_status
+        from src.core.services.generators.compose import generate_compose
 
         compose = generate_compose(tmp_path, [
             {"name": "api", "path": "api", "stack_name": "python"},
@@ -1329,8 +1328,8 @@ class TestDockerRoundTrip:
 
     def test_wizard_setup_then_detect(self, tmp_path: Path):
         """Wizard setup → detect → consistent results."""
-        from src.core.services.wizard_setup import setup_docker
         from src.core.services.docker.detect import docker_status
+        from src.core.services.wizard_setup import setup_docker
 
         setup_docker(
             tmp_path,

@@ -14,19 +14,6 @@ execution → orchestration).
 # ── L0: Data ──
 from src.core.services.tool_install.data.recipes import TOOL_RECIPES  # noqa: F401
 
-# ── L2: Resolver ──
-from src.core.services.tool_install.resolver.choice_resolution import (  # noqa: F401
-    resolve_choices,
-)
-from src.core.services.tool_install.resolver.plan_resolution import (  # noqa: F401
-    resolve_install_plan,
-    resolve_install_plan_with_choices,
-)
-from src.core.services.tool_install.resolver.update_resolution import (  # noqa: F401
-    resolve_batch_update_plan,
-    resolve_update_plan,
-)
-
 # ── L3: Detection ──
 from src.core.services.tool_install.detection.hardware import (  # noqa: F401
     detect_build_toolchain,
@@ -66,4 +53,17 @@ from src.core.services.tool_install.orchestration.orchestrator import (  # noqa:
     execute_plan_dag,
     execute_plan_step,
     install_tool,
+)
+
+# ── L2: Resolver ──
+from src.core.services.tool_install.resolver.choice_resolution import (  # noqa: F401
+    resolve_choices,
+)
+from src.core.services.tool_install.resolver.plan_resolution import (  # noqa: F401
+    resolve_install_plan,
+    resolve_install_plan_with_choices,
+)
+from src.core.services.tool_install.resolver.update_resolution import (  # noqa: F401
+    resolve_batch_update_plan,
+    resolve_update_plan,
 )

@@ -2,7 +2,6 @@
 
 import json
 import re
-import textwrap
 from pathlib import Path
 
 import pytest
@@ -17,7 +16,6 @@ from src.core.data.script_templates.audit.route_quality import (
     _render_markdown,
     _render_smart_markdown,
 )
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  Test fixtures

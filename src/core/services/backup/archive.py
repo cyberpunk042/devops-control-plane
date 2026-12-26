@@ -2,28 +2,32 @@
 
 from __future__ import annotations
 
+import contextlib
 import io
 import json
 import logging
-import os
 import re
-import shutil
 import subprocess
 import tarfile
-import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
+from src.core.services.audit_helpers import make_auditor
+
 from .common import (
-    classify_file, backup_dir_for, safe_backup_name, resolve_folder,
-    read_manifest, get_enc_key, encrypt_archive, decrypt_archive,
-    SKIP_DIRS, MEDIA_EXT, DOC_EXT,
+    SKIP_DIRS,
+    backup_dir_for,
+    classify_file,
+    decrypt_archive,
+    encrypt_archive,
+    get_enc_key,
+    read_manifest,
+    resolve_folder,
+    safe_backup_name,
 )
 
 logger = logging.getLogger(__name__)
 
-
-from src.core.services.audit_helpers import make_auditor
 
 _audit = make_auditor("backup")
 
@@ -130,7 +134,7 @@ def create_backup(
         return {"error": "No files found in selection"}
 
     bak_dir = backup_dir_for(folder)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     timestamp = now.strftime("%Y%m%dT%H%M%S")
 
     if custom_name:
@@ -178,7 +182,7 @@ def create_backup(
                 if decrypt_enc and file_path.suffix.lower() == ".enc" and enc_key:
                     try:
                         from src.core.services.content.crypto import decrypt_file_to_memory
-                        plain_bytes, meta = decrypt_file_to_memory(file_path, enc_key)
+                        plain_bytes, _meta = decrypt_file_to_memory(file_path, enc_key)
                         plain_name = arcname
                         if plain_name.endswith(".enc"):
                             plain_name = plain_name[:-4]
@@ -397,10 +401,8 @@ def preview_backup(project_root: Path, backup_path: str) -> dict:
         return {"error": f"Failed to read archive: {e}"}
     finally:
         if tmp_dec_path and tmp_dec_path.exists():
-            try:
+            with contextlib.suppress(OSError):
                 tmp_dec_path.unlink()
-            except OSError:
-                pass
 
     return {
         "backup_path": backup_path,
@@ -557,7 +559,7 @@ def upload_backup(
     if safe_backup_name(filename):
         dest_name = filename
     else:
-        ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
+        ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
         is_enc = filename.endswith(".enc")
         dest_name = f"backup_{ts}.tar.gz{'.enc' if is_enc else ''}"
 

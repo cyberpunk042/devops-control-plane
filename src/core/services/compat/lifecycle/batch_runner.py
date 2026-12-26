@@ -9,13 +9,13 @@ from __future__ import annotations
 
 import logging
 import time
+from collections.abc import Callable, Generator
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Callable, Generator
 
 from .state_machine import StepState, StepStateMachine
-from .step_executor import StepExecutionResult, StepExecutor
+from .step_executor import StepExecutor
 
 logger = logging.getLogger(__name__)
 
@@ -108,7 +108,7 @@ class BatchRunner:
         )
 
         def emit(event: BatchEvent) -> None:
-            event.timestamp = datetime.now(timezone.utc).isoformat()
+            event.timestamp = datetime.now(UTC).isoformat()
             if on_event:
                 on_event(event)
 
@@ -270,7 +270,7 @@ class BatchRunner:
         # For real SSE streaming, the caller should use run() with
         # on_event that yields. This method collects and yields after.
         # A proper streaming implementation would use async or threading.
-        result = self.run(
+        self.run(
             module_name=module_name,
             step_ids=step_ids,
             state_machine=state_machine,

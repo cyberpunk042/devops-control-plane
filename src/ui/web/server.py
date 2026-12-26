@@ -102,18 +102,22 @@ def create_app(
 
     # Register blueprints
     # ── Grouped sub-packages ─────────────────────────────────
-    from src.ui.web.routes.audit import audit_bp
-    from src.ui.web.routes.backup import backup_bp
-    from src.ui.web.routes.content import content_bp
-    from src.ui.web.routes.devops import devops_bp
-    from src.ui.web.routes.pages import pages_bp, pages_api_bp
-
     # ── Standalone route modules ────────────────────────────
     from src.ui.web.routes.api import api_bp
+    from src.ui.web.routes.api.batch import batch_bp
+    from src.ui.web.routes.artifacts import bp as artifacts_bp
+    from src.ui.web.routes.audit import audit_bp
+    from src.ui.web.routes.backup import backup_bp
+    from src.ui.web.routes.cdp_test import cdp_test_bp
+    from src.ui.web.routes.changelog import changelog_bp
     from src.ui.web.routes.chat import chat_bp
     from src.ui.web.routes.ci import ci_bp
+    from src.ui.web.routes.compat import compat_bp
     from src.ui.web.routes.config import config_bp
+    from src.ui.web.routes.content import content_bp
+    from src.ui.web.routes.dependencies import dep_bp
     from src.ui.web.routes.dev import dev_bp
+    from src.ui.web.routes.devops import devops_bp
     from src.ui.web.routes.dns import dns_bp
     from src.ui.web.routes.docker import docker_bp
     from src.ui.web.routes.docs import docs_bp
@@ -122,31 +126,26 @@ def create_app(
     from src.ui.web.routes.infra import infra_bp
     from src.ui.web.routes.integrations import integrations_bp
     from src.ui.web.routes.k8s import k8s_bp
+    from src.ui.web.routes.mediator import mediator_bp
     from src.ui.web.routes.metrics import metrics_bp
+    from src.ui.web.routes.notifications import notifications_bp
     from src.ui.web.routes.packages import packages_bp
-    from src.ui.web.routes.dependencies import dep_bp
+    from src.ui.web.routes.pages import pages_api_bp, pages_bp
+    from src.ui.web.routes.plans import plans_bp
+    from src.ui.web.routes.posture import posture_bp
     from src.ui.web.routes.project import project_bp
     from src.ui.web.routes.quality import quality_bp
+    from src.ui.web.routes.scripts import scripts_bp
     from src.ui.web.routes.secrets import secrets_bp
     from src.ui.web.routes.security_scan import security_bp2
     from src.ui.web.routes.server import server_bp
+    from src.ui.web.routes.smart_folders import smart_folders_bp
+    from src.ui.web.routes.tab_mesh import tab_mesh_bp
     from src.ui.web.routes.terraform import terraform_bp
     from src.ui.web.routes.testing import testing_bp
+    from src.ui.web.routes.timeline import timeline_bp
     from src.ui.web.routes.trace import trace_bp
     from src.ui.web.routes.vault import vault_bp
-    from src.ui.web.routes.smart_folders import smart_folders_bp
-    from src.ui.web.routes.artifacts import bp as artifacts_bp
-    from src.ui.web.routes.changelog import changelog_bp
-    from src.ui.web.routes.tab_mesh import tab_mesh_bp
-    from src.ui.web.routes.notifications import notifications_bp
-    from src.ui.web.routes.scripts import scripts_bp
-    from src.ui.web.routes.cdp_test import cdp_test_bp
-    from src.ui.web.routes.plans import plans_bp
-    from src.ui.web.routes.api.batch import batch_bp
-    from src.ui.web.routes.posture import posture_bp
-    from src.ui.web.routes.compat import compat_bp
-    from src.ui.web.routes.mediator import mediator_bp
-    from src.ui.web.routes.timeline import timeline_bp
 
     _checkpoint("Blueprint imports")
 
@@ -284,7 +283,7 @@ def create_app(
 
     # ── Map of inject keys → mediator paths ─────────────────────────
     # All 23 inject keys map to mediator paths across 7 domains.
-    _KEY_TO_MEDIATOR: dict[str, str] = {
+    _key_to_mediator: dict[str, str] = {
         # devops domain (13 keys)
         "docker": "devops.docker",
         "k8s": "devops.k8s",
@@ -327,7 +326,7 @@ def create_app(
         try:
             from src.core.services.mediator import get_mediator
             m = get_mediator()
-            for key, mediator_path in _KEY_TO_MEDIATOR.items():
+            for key, mediator_path in _key_to_mediator.items():
                 try:
                     result = m.peek(mediator_path)
                     if result is not None:
@@ -364,8 +363,8 @@ def create_app(
     # operation attempts.  Priority NORMAL (2) — runs during first
     # page load, doesn't block server startup.
     try:
+        from src.core.services.mediator.work_queue import Priority, WorkItem
         from src.ui.web import cdp_client as _cdp_client
-        from src.core.services.mediator.work_queue import WorkItem, Priority
 
         _wq = mediator_inst._work_queue
         if _wq is not None:
@@ -407,6 +406,7 @@ def create_app(
     try:
         import os
         import sys
+
         from src.core.services.mediator.work_queue import is_free_threaded
 
         _py_version = sys.version.split()[0]
@@ -488,7 +488,7 @@ def create_app(
 
     if debug_startup:
         _total = (_time.perf_counter() - _t_start) * 1000
-        print(f"  ⏱  ──────  ───────  ──────────────────────────────────")
+        print("  ⏱  ──────  ───────  ──────────────────────────────────")
         print(f"  ⏱          {_total:7.0f}ms  TOTAL STARTUP")
         print()
 
@@ -512,9 +512,9 @@ def run_server(
     only — no fallback.
     """
     from src.core.services.server_lifecycle import (
+        PortResolutionError,
         install_signal_handlers,
         resolve_port,
-        PortResolutionError,
     )
 
     project_root = app.config["PROJECT_ROOT"]

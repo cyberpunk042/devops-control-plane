@@ -55,12 +55,12 @@ def _prefs_path(project_root: Path) -> Path:
 # ── Audit scan activity log (delegated) ─────────────────────────
 
 from .activity import (  # noqa: F401, E402
-    record_scan_activity as _record_scan_activity,
-    record_event,
-    load_activity,
-    _extract_summary,
-    _card_label,
     _activity_path,
+    _card_label,
+    _extract_summary,
+    load_activity,
+    record_event,
+    record_scan_activity as _record_scan_activity,
 )
 
 
@@ -99,7 +99,7 @@ def load_prefs(project_root: Path) -> dict:
             if v in _VALID_PREFS:
                 merged[k] = v
         return merged
-    except (json.JSONDecodeError, IOError):
+    except (OSError, json.JSONDecodeError):
         return dict(_DEFAULT_PREFS)
 
 

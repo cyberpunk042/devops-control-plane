@@ -78,9 +78,9 @@ def setup_docker(root: Path, data: dict) -> dict:
     overwrite = data.get("overwrite", False)
     compose = data.get("compose", False)
     dockerignore = data.get("dockerignore", False)
-    registry = data.get("registry", None)
-    image_name = data.get("image_name", None)
-    build_args = data.get("build_args", None)
+    registry = data.get("registry")
+    image_name = data.get("image_name")
+    build_args = data.get("build_args")
 
     files_created: list[str] = []
 
@@ -181,9 +181,9 @@ def setup_k8s(root: Path, data: dict) -> dict:
     """Generate Kubernetes manifests from wizard state."""
     from src.core.services.devops import cache as devops_cache
     from src.core.services.k8s import (
-        wizard_state_to_resources,
-        generate_k8s_wizard,
         _generate_skaffold,
+        generate_k8s_wizard,
+        wizard_state_to_resources,
     )
     from src.core.services.k8s.helm_generate import generate_helm_chart
 

@@ -203,8 +203,8 @@ class NpmAdapter(EcosystemAdapter):
     def fetch_latest_version(self, package: str) -> str | None:
         """Query npm registry for the latest version."""
         try:
-            import urllib.request
             import json as _json
+            import urllib.request
             # Scoped packages: @scope/name → URL-encode the /
             url = f"https://registry.npmjs.org/{package.replace('/', '%2F')}"
             req = urllib.request.Request(url, headers={"Accept": "application/json"})
@@ -219,8 +219,8 @@ class NpmAdapter(EcosystemAdapter):
     ) -> tuple[bool, str]:
         """Check npm registry for deprecation message."""
         try:
-            import urllib.request
             import json as _json
+            import urllib.request
             url = f"https://registry.npmjs.org/{package.replace('/', '%2F')}"
             req = urllib.request.Request(url, headers={"Accept": "application/json"})
             with urllib.request.urlopen(req, timeout=10) as resp:

@@ -7,13 +7,13 @@ before execution, replacing the unsafe `curl | bash` pattern.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import logging
 import os
 import re
 import subprocess
 import tempfile
-from pathlib import Path
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -202,14 +202,12 @@ def rewrite_curl_pipe_to_safe(
         shell_args = shell_tokens[1:]
 
     if shell_args:
-        return ["bash", script_path] + shell_args
+        return ["bash", script_path, *shell_args]
     else:
         return ["bash", script_path]
 
 
 def cleanup_script(path: str) -> None:
     """Remove a temporary script file."""
-    try:
+    with contextlib.suppress(OSError):
         os.unlink(path)
-    except OSError:
-        pass

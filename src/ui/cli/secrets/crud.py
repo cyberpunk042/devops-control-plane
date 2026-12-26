@@ -7,7 +7,7 @@ import sys
 
 import click
 
-from . import secrets, _resolve_project_root
+from . import _resolve_project_root, secrets
 
 
 @secrets.command("set")
@@ -49,7 +49,7 @@ def set_secret_cmd(ctx: click.Context, name: str, value: str,
 
     click.secho(f"✓ {name} set", fg="green")
     if result.get("env_saved"):
-        click.echo(f"  → Saved to .env")
+        click.echo("  → Saved to .env")
     if result.get("github_set"):
         click.echo(f"  → Set on GitHub{f' ({env_name})' if env_name else ''}")
 

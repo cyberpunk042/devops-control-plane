@@ -8,15 +8,14 @@ ledger worktree (.ledger/traces/).
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
-import shutil
 import queue
-import time
+import shutil
 from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 
 from src.core.services.ledger.worktree import (
     current_head_sha,
@@ -47,14 +46,22 @@ _NOISE_TYPES = frozenset({
 # ═══════════════════════════════════════════════════════════════════════
 
 # Maps trace_id → recording state
-_active: dict[str, "_Recording"] = {}
+_active: dict[str, _Recording] = {}
 
 
 class _Recording:
     """State for an active recording session."""
 
-    __slots__ = ("trace_id", "name", "classification", "user",
-                 "code_ref", "project_root", "started_at", "q")
+    __slots__ = (
+        "classification",
+        "code_ref",
+        "name",
+        "project_root",
+        "q",
+        "started_at",
+        "trace_id",
+        "user",
+    )
 
     def __init__(
         self,
@@ -88,10 +95,8 @@ def _bus_event_to_trace_event(event: dict) -> TraceEvent | None:
 
     duration_ms = 0
     if "duration_s" in event:
-        try:
+        with contextlib.suppress(ValueError, TypeError):
             duration_ms = int(float(event["duration_s"]) * 1000)
-        except (ValueError, TypeError):
-            pass
 
     result = ""
     data = event.get("data", {})
@@ -172,7 +177,7 @@ def start_recording(
 
     # Publish trace:start
     if _bus is not None:
-        try:
+        with contextlib.suppress(Exception):
             _bus.publish(
                 "trace:start",
                 key=trace.trace_id,
@@ -182,8 +187,6 @@ def start_recording(
                     "user": user,
                 },
             )
-        except Exception:
-            pass
 
     logger.info("Recording started: %s (%s)", trace.trace_id, name or "unnamed")
     return trace.trace_id
@@ -248,7 +251,7 @@ def stop_recording(
 
     # Publish trace:stop
     if _bus is not None:
-        try:
+        with contextlib.suppress(Exception):
             _bus.publish(
                 "trace:stop",
                 key=trace_id,
@@ -259,8 +262,6 @@ def stop_recording(
                     "summary": summary,
                 },
             )
-        except Exception:
-            pass
 
     logger.info(
         "Recording stopped: %s (%d events, %.1fs)",
@@ -512,7 +513,7 @@ def generate_summary(events: list[TraceEvent]) -> str:
         domain_counts[domain] += 1
 
     # Human-readable labels
-    _LABELS: dict[str, tuple[str, str]] = {
+    _labels: dict[str, tuple[str, str]] = {
         "cache": ("cache refresh", "cache refreshes"),
         "vault": ("vault op", "vault ops"),
         "git": ("git op", "git ops"),
@@ -523,7 +524,7 @@ def generate_summary(events: list[TraceEvent]) -> str:
 
     parts: list[str] = []
     for domain, count in domain_counts.most_common():
-        singular, plural = _LABELS.get(domain, (f"{domain} event", f"{domain} events"))
+        singular, plural = _labels.get(domain, (f"{domain} event", f"{domain} events"))
         label = singular if count == 1 else plural
         parts.append(f"{count} {label}")
 

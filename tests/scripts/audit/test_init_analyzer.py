@@ -12,7 +12,6 @@ from src.core.data.script_templates.audit.init_analyzer import (
     PythonInitAnalyzer,
 )
 
-
 # ═══════════════════════════════════════════════════════════════════
 #  Data model tests
 # ═══════════════════════════════════════════════════════════════════

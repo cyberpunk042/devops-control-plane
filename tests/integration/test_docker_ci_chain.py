@@ -9,8 +9,8 @@ contains the expected steps, actions, and configuration.
 
 from __future__ import annotations
 
-import yaml
 import pytest
+import yaml
 
 from src.core.services.generators.github_workflow import generate_docker_ci
 

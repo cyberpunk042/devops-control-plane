@@ -175,7 +175,7 @@ class DocusaurusBuilder(PageBuilder):
         else:
             # Source dir doesn't exist (standalone smart folder) — skip copy
             docs_dir.mkdir(parents=True, exist_ok=True)
-            yield f"Virtual source (standalone smart folder)"
+            yield "Virtual source (standalone smart folder)"
 
         # Ensure a root index page exists — Docusaurus needs it for the landing
         index_candidates = [
@@ -213,12 +213,12 @@ class DocusaurusBuilder(PageBuilder):
         # If any smart folders target this segment's source folder,
         # copy their discovered files into docs/<smart_folder_name>/
         try:
-            from src.core.services.config_ops import read_config
             from src.core.services import smart_folders as sf
+            from src.core.services.config_ops import read_config
 
             # Find the project root (walk up from source path)
             project_root = source
-            for parent in [source] + list(source.parents):
+            for parent in [source, *list(source.parents)]:
                 if (parent / "project.yml").is_file():
                     project_root = parent
                     break
@@ -284,8 +284,7 @@ class DocusaurusBuilder(PageBuilder):
                     modules=modules,
                     smart_folder=smart,
                 )
-                for log_line in enrich_logs:
-                    yield log_line
+                yield from enrich_logs
 
                 # ── Precompute audit data for remark plugin ──────────
                 try:
@@ -382,7 +381,7 @@ class DocusaurusBuilder(PageBuilder):
         repo_url = self._detect_repo_url(segment) if features.get("github") else ""
         footer_copyright = segment.config.get(
             "footer_copyright",
-            f"Built with Docusaurus · Managed by DevOps Control Plane",
+            "Built with Docusaurus · Managed by DevOps Control Plane",
         )
         theme_color = segment.config.get("theme_color", "#6366f1")
 
@@ -597,8 +596,10 @@ class DocusaurusBuilder(PageBuilder):
             peek_index: dict[str, list[dict]] = {}
 
             if docs_dir.is_dir():
-                from src.core.services.peek import scan_and_resolve_all, build_symbol_index
-                from src.core.services.pages_builders.docusaurus_transforms import inject_crossref_links
+                from src.core.services.pages_builders.docusaurus_transforms import (
+                    inject_crossref_links,
+                )
+                from src.core.services.peek import build_symbol_index, scan_and_resolve_all
 
                 # Build symbol index once for all pages (T5 resolution)
                 sym_idx = build_symbol_index(project_root, use_cache=False)
@@ -738,7 +739,7 @@ class DocusaurusBuilder(PageBuilder):
         try:
             import yaml
             source = Path(segment.source).resolve()
-            for parent in [source] + list(source.parents):
+            for parent in [source, *list(source.parents)]:
                 yml = parent / "project.yml"
                 if yml.is_file():
                     data = yaml.safe_load(yml.read_text(encoding="utf-8"))
@@ -811,7 +812,7 @@ class DocusaurusBuilder(PageBuilder):
 
         if proc.returncode != 0:
             # Include the last lines of npm output in the error so users see WHY
-            err_lines = [l for l in output_tail if l.strip()][-10:]
+            err_lines = [line for line in output_tail if line.strip()][-10:]
             detail = "\n".join(err_lines) if err_lines else "(no output captured)"
             raise RuntimeError(
                 f"npm install failed (exit code {proc.returncode})\n\n"
@@ -932,8 +933,7 @@ class DocusaurusBuilder(PageBuilder):
             segment.config.pop("clean", None)
         else:
             # ── Cache management: detect config/CSS/theme changes ──
-            for msg in self._maybe_clear_caches(workspace):
-                yield msg
+            yield from self._maybe_clear_caches(workspace)
 
         # ── Content hash skip ──
         content_hash_file = workspace / ".content_hash"
@@ -968,7 +968,7 @@ class DocusaurusBuilder(PageBuilder):
         cmd = ["npx", "docusaurus", "build", "--out-dir", str(out_dir)]
         if build_mode == "no-minify":
             cmd.append("--no-minify")
-            yield f"Build mode: no-minify (faster, larger output)"
+            yield "Build mode: no-minify (faster, larger output)"
         yield f"▶ {' '.join(cmd)}"
 
         # ── Run build with real-time streaming ──
@@ -1005,7 +1005,7 @@ class DocusaurusBuilder(PageBuilder):
                 lines, returncode = yield from self._stream_subprocess(cmd, workspace, env)
 
         if returncode != 0:
-            err_tail = [l for l in lines if l.strip()][-15:]
+            err_tail = [line for line in lines if line.strip()][-15:]
             detail = "\n".join(err_tail) if err_tail else "(no output captured)"
             raise RuntimeError(
                 f"Docusaurus build failed (exit code {returncode})\n\n"
@@ -1026,7 +1026,7 @@ class DocusaurusBuilder(PageBuilder):
         cmd: list[str],
         workspace: Path,
         env: dict[str, str],
-    ) -> "Generator[str, None, tuple[list[str], int]]":
+    ) -> Generator[str, None, tuple[list[str], int]]:
         """Stream subprocess output line by line (real-time SSE).
 
         Usage: lines, returncode = yield from self._stream_subprocess(...)

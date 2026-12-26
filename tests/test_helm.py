@@ -15,23 +15,22 @@ Source modules:
   - k8s_wizard_detect.k8s_env_namespaces  (values file detection)
 """
 
+import json
 import textwrap
 from pathlib import Path
-from unittest.mock import patch, MagicMock
-import json
+from unittest.mock import MagicMock, patch
 
 import yaml
 
 from src.core.services.k8s.detect import _detect_helm_charts
 from src.core.services.k8s.helm import (
     _helm_available,
-    helm_list,
-    helm_values,
     helm_install,
-    helm_upgrade,
+    helm_list,
     helm_template,
+    helm_upgrade,
+    helm_values,
 )
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  1. DETECTION — _detect_helm_charts
@@ -693,7 +692,7 @@ class TestHelmChartGeneration:
             "kind": "Deployment",
             "replicas": 1,
         })
-        result = generate_helm_chart(data, tmp_path)
+        generate_helm_chart(data, tmp_path)
         # Only one chart directory
         chart_dirs = list((tmp_path / "charts").iterdir())
         assert len(chart_dirs) == 1
@@ -704,7 +703,7 @@ class TestHelmChartGeneration:
         from src.core.services.k8s.helm_generate import generate_helm_chart
 
         data = self._minimal_data(_services=[])
-        result = generate_helm_chart(data, tmp_path)
+        generate_helm_chart(data, tmp_path)
         assert (tmp_path / "charts" / "app" / "Chart.yaml").is_file()
         content = yaml.safe_load(
             (tmp_path / "charts" / "app" / "Chart.yaml").read_text()
@@ -1226,8 +1225,8 @@ class TestHelmWizardIntegration:
 
     def test_detect_roundtrip(self, tmp_path: Path):
         """generate → _detect_helm_charts finds the generated chart."""
-        from src.core.services.k8s.helm_generate import generate_helm_chart
         from src.core.services.k8s.detect import _detect_helm_charts
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._wizard_data(), tmp_path)
         charts = _detect_helm_charts(tmp_path)
@@ -1237,8 +1236,8 @@ class TestHelmWizardIntegration:
 
     def test_detect_version_matches(self, tmp_path: Path):
         """Detected chart version matches generated version."""
-        from src.core.services.k8s.helm_generate import generate_helm_chart
         from src.core.services.k8s.detect import _detect_helm_charts
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._wizard_data(), tmp_path)
         chart = _detect_helm_charts(tmp_path)[0]
@@ -1246,8 +1245,8 @@ class TestHelmWizardIntegration:
 
     def test_detect_has_values(self, tmp_path: Path):
         """has_values=True after generation."""
-        from src.core.services.k8s.helm_generate import generate_helm_chart
         from src.core.services.k8s.detect import _detect_helm_charts
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._wizard_data(), tmp_path)
         chart = _detect_helm_charts(tmp_path)[0]
@@ -1255,8 +1254,8 @@ class TestHelmWizardIntegration:
 
     def test_detect_has_templates(self, tmp_path: Path):
         """has_templates=True after generation."""
-        from src.core.services.k8s.helm_generate import generate_helm_chart
         from src.core.services.k8s.detect import _detect_helm_charts
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._wizard_data(), tmp_path)
         chart = _detect_helm_charts(tmp_path)[0]
@@ -1264,8 +1263,8 @@ class TestHelmWizardIntegration:
 
     def test_detect_env_values_files(self, tmp_path: Path):
         """Env-specific values files detected after generation."""
-        from src.core.services.k8s.helm_generate import generate_helm_chart
         from src.core.services.k8s.detect import _detect_helm_charts
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._wizard_data(), tmp_path)
         chart = _detect_helm_charts(tmp_path)[0]
@@ -1274,8 +1273,8 @@ class TestHelmWizardIntegration:
 
     def test_detect_name_matches_service(self, tmp_path: Path):
         """Detected chart name matches wizard service name."""
-        from src.core.services.k8s.helm_generate import generate_helm_chart
         from src.core.services.k8s.detect import _detect_helm_charts
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._wizard_data(), tmp_path)
         chart = _detect_helm_charts(tmp_path)[0]
@@ -1388,7 +1387,7 @@ class TestHelmEdgeCases:
                 {"name": "sidecar", "port": 9090, "kind": "Deployment"},  # no image
             ],
         }
-        result = generate_helm_chart(data, tmp_path)
+        generate_helm_chart(data, tmp_path)
         # Should still produce a chart (with defaults)
         assert (tmp_path / "charts" / "sidecar" / "Chart.yaml").is_file()
 
@@ -1416,7 +1415,7 @@ class TestHelmEdgeCases:
         """Empty wizard state with helm_chart=True → minimal valid chart."""
         from src.core.services.k8s.helm_generate import generate_helm_chart
 
-        result = generate_helm_chart({"helm_chart": True}, tmp_path)
+        generate_helm_chart({"helm_chart": True}, tmp_path)
         assert (tmp_path / "charts" / "app" / "Chart.yaml").is_file()
         content = yaml.safe_load(
             (tmp_path / "charts" / "app" / "Chart.yaml").read_text()
@@ -1457,7 +1456,7 @@ class TestHelmEdgeCases:
                 {"name": long_name, "image": "x:v1", "port": 80, "kind": "Deployment"},
             ],
         }
-        result = generate_helm_chart(data, tmp_path)
+        generate_helm_chart(data, tmp_path)
         chart_dirs = list((tmp_path / "charts").iterdir())
         assert len(chart_dirs) == 1
         assert len(chart_dirs[0].name) <= 63

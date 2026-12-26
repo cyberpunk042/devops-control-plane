@@ -15,8 +15,8 @@ Layer 2 milestones:
 
 from __future__ import annotations
 
-import yaml
 import pytest
+import yaml
 
 from src.core.services.ci_compose import compose_ci_workflows
 from src.core.services.k8s.wizard_generate import _generate_skaffold
@@ -206,7 +206,7 @@ class TestDockerK8sHelm:
     def test_docker_image_in_helm_values(self):
         """Docker image flows into Helm values.yaml."""
         from src.core.services.k8s.helm_generate import (
-            generate_helm_chart, _build_values_yaml,
+            _build_values_yaml,
         )
         data = {
             "helm_chart": True,
@@ -254,10 +254,7 @@ class TestDockerK8sHelm:
         from src.core.services.k8s.helm_generate import _build_env_overrides
         dev = _build_env_overrides("dev")
         prod = _build_env_overrides("prod")
-        # Dev and prod should have different image tags
-        dev_tag = dev.get("image", {}).get("tag", "")
-        prod_tag = prod.get("image", {}).get("tag", "")
-        # At minimum, both should exist or differ
+        # At minimum, both should exist
         assert "image" in dev or "replicaCount" in dev
         assert "image" in prod or "replicaCount" in prod
 
@@ -282,7 +279,7 @@ class TestDockerK8sTerraform:
         assert result["ok"]
         files = result["files"]
         # main.tf should have cluster + registry
-        main_tf = [f for f in files if f["path"].endswith("main.tf")][0]
+        main_tf = next(f for f in files if f["path"].endswith("main.tf"))
         assert "aws_eks_cluster" in main_tf["content"]
         assert "aws_ecr_repository" in main_tf["content"]
 
@@ -304,7 +301,7 @@ class TestDockerK8sTerraform:
             services=[_k8s_svc()],
         )
         files = result["files"]
-        outputs_tf = [f for f in files if f["path"].endswith("outputs.tf")][0]
+        outputs_tf = next(f for f in files if f["path"].endswith("outputs.tf"))
         assert "cluster_endpoint" in outputs_tf["content"]
         assert "registry_url" in outputs_tf["content"]
 

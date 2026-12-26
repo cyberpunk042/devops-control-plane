@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from src.core.services.tool_install.data.constants import _PIP
 
-
 _NETWORK_RECIPES: dict[str, dict] = {
     "dig": {
         "label": "dig",
@@ -151,7 +150,7 @@ _NETWORK_RECIPES: dict[str, dict] = {
         "category": "network",
         "cli": "http",
         "install": {
-            "_default": _PIP + ["install", "httpie"],
+            "_default": [*_PIP, "install", "httpie"],
             "apt": ["apt-get", "install", "-y", "httpie"],
             "dnf": ["dnf", "install", "-y", "httpie"],
             "brew": ["brew", "install", "httpie"],

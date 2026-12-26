@@ -10,13 +10,14 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from src.core.services.mediator.subscribers.activity import (
+    _path_to_card_key,
+)
+
 logger = logging.getLogger(__name__)
 
 
 # Single source of truth for path→card_key is in activity.py.
-from src.core.services.mediator.subscribers.activity import (
-    _path_to_card_key,
-)
 
 
 def _to_dict(data: Any) -> dict:
@@ -193,50 +194,44 @@ def extract_summary(path: str, data: Any) -> str:
         return "Peek cache rebuilt"
 
     # Catalog
-    if path == "catalog.tools":
-        if isinstance(data, dict):
-            avail = data.get("available", 0)
-            missing = data.get("missing_count", 0)
-            return f"{avail} tools available, {missing} missing"
-    if path == "catalog.builders":
-        if isinstance(data, dict):
-            builders = data.get("builders", [])
-            names = [b.get("name", "?") for b in builders if isinstance(b, dict) and b.get("available")]
-            if names:
-                return f"Builders: {len(names)} available — {', '.join(names[:5])}"
-            return f"Builders: {len(builders)} detected, none available"
-    if path == "catalog.scripts":
-        if isinstance(data, dict):
-            scripts = data.get("scripts", [])
-            names = [s.get("name", s.get("id", "?")) for s in scripts if isinstance(s, dict)]
-            if names:
-                return f"Scripts: {len(names)} found — {', '.join(names[:5])}"
-            total = data.get("total", len(scripts))
-            return f"Scripts: {total} found"
-    if path == "catalog.pages":
-        if isinstance(data, dict):
-            pages = data.get("pages", [])
-            if isinstance(pages, list):
-                return f"Pages: {len(pages)} configured"
-            return "Pages scanned"
+    if path == "catalog.tools" and isinstance(data, dict):
+        avail = data.get("available", 0)
+        missing = data.get("missing_count", 0)
+        return f"{avail} tools available, {missing} missing"
+    if path == "catalog.builders" and isinstance(data, dict):
+        builders = data.get("builders", [])
+        names = [b.get("name", "?") for b in builders if isinstance(b, dict) and b.get("available")]
+        if names:
+            return f"Builders: {len(names)} available — {', '.join(names[:5])}"
+        return f"Builders: {len(builders)} detected, none available"
+    if path == "catalog.scripts" and isinstance(data, dict):
+        scripts = data.get("scripts", [])
+        names = [s.get("name", s.get("id", "?")) for s in scripts if isinstance(s, dict)]
+        if names:
+            return f"Scripts: {len(names)} found — {', '.join(names[:5])}"
+        total = data.get("total", len(scripts))
+        return f"Scripts: {total} found"
+    if path == "catalog.pages" and isinstance(data, dict):
+        pages = data.get("pages", [])
+        if isinstance(pages, list):
+            return f"Pages: {len(pages)} configured"
+        return "Pages scanned"
 
     # Audit system: fix raw dict leaking
-    if path == "audit.system":
-        if isinstance(data, dict):
-            os_info = data.get("os", {})
-            if isinstance(os_info, dict):
-                name = os_info.get("name", os_info.get("system", "?"))
-            else:
-                name = str(os_info)[:30]
-            tools = data.get("tools", [])
-            avail = sum(1 for t in tools if isinstance(t, dict) and t.get("available"))
-            return f"System: {name} · {avail}/{len(tools)} tools"
-    if path == "audit.system_deep":
-        if isinstance(data, dict):
-            tier = data.get("deep_tier", "?")
-            results = data.get("results", {})
-            count = len(results) if isinstance(results, dict) else 0
-            return f"Deep system scan (tier {tier}, {count} checks)"
+    if path == "audit.system" and isinstance(data, dict):
+        os_info = data.get("os", {})
+        if isinstance(os_info, dict):
+            name = os_info.get("name", os_info.get("system", "?"))
+        else:
+            name = str(os_info)[:30]
+        tools = data.get("tools", [])
+        avail = sum(1 for t in tools if isinstance(t, dict) and t.get("available"))
+        return f"System: {name} · {avail}/{len(tools)} tools"
+    if path == "audit.system_deep" and isinstance(data, dict):
+        tier = data.get("deep_tier", "?")
+        results = data.get("results", {})
+        count = len(results) if isinstance(results, dict) else 0
+        return f"Deep system scan (tier {tier}, {count} checks)"
 
     # Fallback: try activity.py's _extract_summary (covers devops cards)
     try:
@@ -543,9 +538,12 @@ def compute_delta(path: str, new_data: Any, old_entry: Any) -> dict | None:
         for key in ("dockerfiles", "compose_services"):
             old_val = old_data.get(key, [])
             new_val = new_data.get(key, [])
-            if isinstance(old_val, list) and isinstance(new_val, list):
-                if len(old_val) != len(new_val):
-                    delta[key] = {"was": len(old_val), "now": len(new_val)}
+            if (
+                isinstance(old_val, list)
+                and isinstance(new_val, list)
+                and len(old_val) != len(new_val)
+            ):
+                delta[key] = {"was": len(old_val), "now": len(new_val)}
         return delta or None
 
     # Catalog tools — compare available/missing
@@ -558,7 +556,6 @@ def compute_delta(path: str, new_data: Any, old_entry: Any) -> dict | None:
 
     # Generic: compare top-level counts
     for key in ("total", "count", "file_count", "dir_count"):
-        if key in old_data and key in new_data:
-            if old_data[key] != new_data[key]:
-                delta[key] = {"was": old_data[key], "now": new_data[key]}
+        if key in old_data and key in new_data and old_data[key] != new_data[key]:
+            delta[key] = {"was": old_data[key], "now": new_data[key]}
     return delta or None

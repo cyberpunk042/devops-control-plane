@@ -57,7 +57,7 @@ def _get_stdlib_modules() -> set[str]:
                 "contextlib", "traceback", "warnings", "tempfile", "glob",
                 "fnmatch", "stat", "struct", "codecs", "pickle", "shelve",
                 "platform", "ctypes", "importlib", "pkgutil", "zipfile",
-                "tarfile", "gzip", "bz2", "lzma", "hashlib", "secrets",
+                "tarfile", "gzip", "bz2", "lzma", "secrets",
                 "uuid", "pdb", "cProfile", "timeit", "doctest", "types",
                 "weakref", "array", "queue", "heapq", "bisect", "operator",
                 "decimal", "fractions", "statistics", "signal", "mmap",
@@ -189,9 +189,9 @@ def _parse_python_file(
         # Still compute basic line metrics
         lines = source.splitlines()
         result.metrics.total_lines = len(lines)
-        result.metrics.blank_lines = sum(1 for l in lines if not l.strip())
+        result.metrics.blank_lines = sum(1 for line in lines if not line.strip())
         result.metrics.comment_lines = sum(
-            1 for l in lines if l.strip().startswith("#")
+            1 for line in lines if line.strip().startswith("#")
         )
         result.metrics.code_lines = (
             result.metrics.total_lines
@@ -281,8 +281,8 @@ def _parse_python_file(
 
     # ── Metrics ─────────────────────────────────────────────
     total = len(lines)
-    blank = sum(1 for l in lines if not l.strip())
-    comment = sum(1 for l in lines if l.strip().startswith("#"))
+    blank = sum(1 for line in lines if not line.strip())
+    comment = sum(1 for line in lines if line.strip().startswith("#"))
 
     # Count docstring lines across all functions/classes + module docstring
     ds_lines = 0
@@ -341,11 +341,15 @@ def _is_main_guard(node: ast.If) -> bool:
         test = node.test
         if isinstance(test, ast.Compare):
             left = test.left
-            if isinstance(left, ast.Name) and left.id == "__name__":
-                if test.ops and isinstance(test.ops[0], ast.Eq):
-                    comp = test.comparators[0]
-                    if isinstance(comp, ast.Constant) and comp.value == "__main__":
-                        return True
+            if (
+                isinstance(left, ast.Name)
+                and left.id == "__name__"
+                and test.ops
+                and isinstance(test.ops[0], ast.Eq)
+            ):
+                comp = test.comparators[0]
+                if isinstance(comp, ast.Constant) and comp.value == "__main__":
+                    return True
     except (AttributeError, IndexError):
         pass
     return False

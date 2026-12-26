@@ -40,15 +40,15 @@ def _register_adapters(registry: EcosystemRegistry) -> None:
 
     Add new adapters here — one line per ecosystem.
     """
-    from .adapters.pip_adapter import PipAdapter
-    from .adapters.npm_adapter import NpmAdapter
-    from .adapters.go_adapter import GoAdapter
-    from .adapters.cargo_adapter import CargoAdapter
     from .adapters.bundler_adapter import BundlerAdapter
-    from .adapters.maven_adapter import MavenAdapter
-    from .adapters.gradle_adapter import GradleAdapter
-    from .adapters.mix_adapter import MixAdapter
+    from .adapters.cargo_adapter import CargoAdapter
     from .adapters.dotnet_adapter import DotnetAdapter
+    from .adapters.go_adapter import GoAdapter
+    from .adapters.gradle_adapter import GradleAdapter
+    from .adapters.maven_adapter import MavenAdapter
+    from .adapters.mix_adapter import MixAdapter
+    from .adapters.npm_adapter import NpmAdapter
+    from .adapters.pip_adapter import PipAdapter
 
     registry.register(PipAdapter())
     registry.register(NpmAdapter())

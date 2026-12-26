@@ -31,4 +31,4 @@ def secrets() -> None:
     """Secrets management — GitHub CLI, environment variables, key generation."""
 
 
-from . import status, crud, envs  # noqa: E402, F401
+from . import crud, envs, status  # noqa: E402, F401

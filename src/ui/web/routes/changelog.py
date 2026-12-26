@@ -29,7 +29,7 @@ def changelog_get():  # type: ignore[no-untyped-def]
         }
     """
     from src.core.services.changelog.engine import load_changelog
-    from src.core.services.changelog.parser import cc_bump_type, cc_section, parse_cc_message
+    from src.core.services.changelog.parser import cc_bump_type, cc_section
 
     root = _project_root()
     path = root / "CHANGELOG.md"
@@ -218,10 +218,10 @@ def changelog_bootstrap():  # type: ignore[no-untyped-def]
         save: whether to save immediately (default false — returns preview)
     """
     from src.core.services.changelog.engine import (
+        _render_changelog,
         bootstrap_changelog,
         save_changelog,
     )
-    from src.core.services.changelog.engine import _render_changelog
 
     data = request.get_json(silent=True) or {}
     since_tag = data.get("since_tag")

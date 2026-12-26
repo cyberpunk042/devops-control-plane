@@ -130,7 +130,7 @@ def apply_fixes(dry_run: bool = False) -> dict:
         if modified:
             if not dry_run:
                 output = yaml.dump(
-                    data if isinstance(data, list) else data,
+                    data,
                     default_flow_style=False,
                     allow_unicode=True,
                     sort_keys=False,

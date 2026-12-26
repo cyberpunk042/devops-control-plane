@@ -20,62 +20,61 @@ from __future__ import annotations
 
 # ── Crypto ──
 from .crypto import (  # noqa: F401
-    encrypt_file,
-    decrypt_file,
-    decrypt_file_to_memory,
-    read_metadata,
-    classify_file,
-    is_covault_file,
-    _guess_mime,
     _EXT_MIME,
     DEFAULT_CONTENT_DIRS,
+    _guess_mime,
+    classify_file,
+    decrypt_content_file,
+    decrypt_file,
+    decrypt_file_to_memory,
     detect_content_folders,
+    encrypt_content_file,
+    encrypt_file,
+    format_size,
+    is_covault_file,
     list_folder_contents,
     list_folder_contents_recursive,
-    format_size,
-    encrypt_content_file,
-    decrypt_content_file,
+    read_metadata,
 )
 
 # ── File Ops ──
 from .file_ops import (  # noqa: F401
-    resolve_safe_path,
+    check_release_sidecar,
     create_content_folder,
     delete_content_file,
-    upload_content_file,
-    setup_enc_key,
-    save_content_file,
-    rename_content_file,
-    move_content_file,
     list_all_project_folders,
-    check_release_sidecar,
+    move_content_file,
+    rename_content_file,
+    resolve_safe_path,
+    save_content_file,
     save_encrypted_content,
+    setup_enc_key,
+    upload_content_file,
 )
 
 # ── Listing ──
 # (already re-exported through crypto.py)
-
 # ── Optimize ──
 from .optimize import (  # noqa: F401
-    optimize_media,
-    optimize_image,
-    optimize_text,
-    classify_storage,
-    should_optimize_image,
-    get_optimization_status,
     cancel_active_optimization,
+    classify_storage,
+    get_optimization_status,
+    optimize_image,
+    optimize_media,
+    optimize_text,
+    should_optimize_image,
 )
 
 # ── Release ──
 from .release import (  # noqa: F401
-    upload_to_release_bg,
-    cleanup_release_sidecar,
-    remove_orphaned_sidecar,
-    get_release_status,
-    get_all_release_statuses,
     cancel_release_upload,
+    cleanup_release_sidecar,
     delete_release_asset,
-    restore_large_files,
+    get_all_release_statuses,
+    get_release_status,
     list_release_assets,
     release_inventory,
+    remove_orphaned_sidecar,
+    restore_large_files,
+    upload_to_release_bg,
 )

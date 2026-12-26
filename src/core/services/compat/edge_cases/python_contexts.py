@@ -16,7 +16,6 @@ exclusion reason in the feature database entries.
 from __future__ import annotations
 
 import ast
-from typing import Any
 
 
 def is_type_checking_block(node: ast.AST, parent_map: dict[int, ast.AST]) -> bool:
@@ -57,9 +56,12 @@ def is_try_except_import(node: ast.AST, parent_map: dict[int, ast.AST]) -> bool:
         parent = parent_map[id(current)]
         if isinstance(parent, ast.Try):
             for handler in parent.handlers:
-                if handler.type and isinstance(handler.type, ast.Name):
-                    if handler.type.id in ("ImportError", "ModuleNotFoundError"):
-                        return True
+                if (
+                    handler.type
+                    and isinstance(handler.type, ast.Name)
+                    and handler.type.id in ("ImportError", "ModuleNotFoundError")
+                ):
+                    return True
                 # Tuple of exceptions: except (ImportError, ModuleNotFoundError):
                 if handler.type and isinstance(handler.type, ast.Tuple):
                     for elt in handler.type.elts:
@@ -84,9 +86,8 @@ def is_version_gate(node: ast.AST, parent_map: dict[int, ast.AST]) -> bool:
     current = node
     while id(current) in parent_map:
         parent = parent_map[id(current)]
-        if isinstance(parent, ast.If):
-            if _is_version_comparison(parent.test):
-                return True
+        if isinstance(parent, ast.If) and _is_version_comparison(parent.test):
+            return True
         current = parent
     return False
 
@@ -95,18 +96,19 @@ def _is_version_comparison(test: ast.AST) -> bool:
     """Check if an expression is a sys.version_info comparison."""
     if isinstance(test, ast.Compare):
         left = test.left
-        if isinstance(left, ast.Attribute):
-            if (isinstance(left.value, ast.Name) and
-                    left.value.id == "sys" and
-                    left.attr == "version_info"):
-                return True
+        if isinstance(left, ast.Attribute) and (isinstance(left.value, ast.Name) and
+                left.value.id == "sys" and
+                left.attr == "version_info"):
+            return True
         # Also handle: (3, 11) <= sys.version_info
         for comparator in test.comparators:
-            if isinstance(comparator, ast.Attribute):
-                if (isinstance(comparator.value, ast.Name) and
-                        comparator.value.id == "sys" and
-                        comparator.attr == "version_info"):
-                    return True
+            if (
+                isinstance(comparator, ast.Attribute)
+                and isinstance(comparator.value, ast.Name)
+                and comparator.value.id == "sys"
+                and comparator.attr == "version_info"
+            ):
+                return True
     return False
 
 
@@ -125,10 +127,13 @@ def is_getattr_with_default(node: ast.AST, parent_map: dict[int, ast.AST]) -> bo
         parent = parent_map[id(current)]
         if isinstance(parent, ast.Call):
             func = getattr(parent, "func", None)
-            if isinstance(func, ast.Name) and func.id == "getattr":
+            if (
+                isinstance(func, ast.Name)
+                and func.id == "getattr"
                 # getattr with 3 args = has default = safe
-                if len(parent.args) >= 3:
-                    return True
+                and len(parent.args) >= 3
+            ):
+                return True
         current = parent
     return False
 
@@ -161,14 +166,15 @@ def is_annotation_only(
             return True
 
         # Function return annotation
-        if isinstance(parent, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            if current is parent.returns:
-                return True
+        if (
+            isinstance(parent, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and current is parent.returns
+        ):
+            return True
 
         # Variable annotation (not the value)
-        if isinstance(parent, ast.AnnAssign):
-            if current is parent.annotation:
-                return True
+        if isinstance(parent, ast.AnnAssign) and current is parent.annotation:
+            return True
 
         current = parent
     return False

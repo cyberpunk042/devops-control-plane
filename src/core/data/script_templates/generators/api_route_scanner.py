@@ -19,10 +19,10 @@ Design principle: static analysis only — no Flask import required.
 from __future__ import annotations
 
 import ast
+import contextlib
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  Data Models
@@ -239,10 +239,8 @@ class ApiRouteScanner:
                 prefix = ""
                 for kw in node.keywords:
                     if kw.arg == "url_prefix":
-                        try:
+                        with contextlib.suppress(ValueError, TypeError):
                             prefix = ast.literal_eval(kw.value)
-                        except (ValueError, TypeError):
-                            pass
 
                 bp_map[var_name] = BlueprintInfo(
                     variable_name=var_name,
@@ -277,18 +275,14 @@ class ApiRouteScanner:
 
                 # Extract blueprint name (first arg)
                 if node.value.args:
-                    try:
+                    with contextlib.suppress(ValueError, TypeError):
                         bp_name = ast.literal_eval(node.value.args[0])
-                    except (ValueError, TypeError):
-                        pass
 
                 # Extract url_prefix keyword
                 for kw in node.value.keywords:
                     if kw.arg == "url_prefix":
-                        try:
+                        with contextlib.suppress(ValueError, TypeError):
                             own_prefix = ast.literal_eval(kw.value)
-                        except (ValueError, TypeError):
-                            pass
 
                 if var_name in bp_map:
                     bp_map[var_name].blueprint_name = bp_name or bp_map[var_name].blueprint_name
@@ -313,18 +307,24 @@ class ApiRouteScanner:
         - from . import docker_bp (and variations)
         """
         for node in ast.iter_child_nodes(tree):
-            if isinstance(node, ast.Assign):
-                if isinstance(node.value, ast.Call):
-                    if isinstance(node.value.func, ast.Name):
-                        if node.value.func.id == "Blueprint":
-                            if node.targets and isinstance(node.targets[0], ast.Name):
-                                return node.targets[0].id
+            if (
+                isinstance(node, ast.Assign)
+                and isinstance(node.value, ast.Call)
+                and isinstance(node.value.func, ast.Name)
+                and node.value.func.id == "Blueprint"
+                and node.targets
+                and isinstance(node.targets[0], ast.Name)
+            ):
+                return node.targets[0].id
         # Fallback: look for any variable ending in _bp used in decorators
         for node in ast.walk(tree):
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
-                if node.func.attr == "route":
-                    if isinstance(node.func.value, ast.Name):
-                        return node.func.value.id
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "route"
+                and isinstance(node.func.value, ast.Name)
+            ):
+                return node.func.value.id
         return None
 
     # ── Route Extraction ──────────────────────────────────────────
@@ -363,10 +363,8 @@ class ApiRouteScanner:
                 methods = ["GET"]
                 for kw in dec.keywords:
                     if kw.arg == "methods":
-                        try:
+                        with contextlib.suppress(ValueError, TypeError):
                             methods = ast.literal_eval(kw.value)
-                        except (ValueError, TypeError):
-                            pass
 
                 # Resolve full path
                 prefix = bp_info.effective_prefix if bp_info else ""
@@ -386,7 +384,7 @@ class ApiRouteScanner:
                     lines = docstring.split("\n")
                     summary = lines[0].strip()
                     if len(lines) > 1:
-                        description = "\n".join(l.strip() for l in lines[1:]).strip()
+                        description = "\n".join(line.strip() for line in lines[1:]).strip()
 
                 # Extract path parameters
                 path_params = _extract_path_params(path)
@@ -453,22 +451,23 @@ class ApiRouteScanner:
         json_vars: set[str] = set()
         for child in ast.walk(func_node):
             if isinstance(child, ast.Assign):
-                if isinstance(child.value, ast.Call):
-                    if isinstance(child.value.func, ast.Attribute):
-                        if child.value.func.attr == "get_json":
-                            for t in child.targets:
-                                if isinstance(t, ast.Name):
-                                    json_vars.add(t.id)
+                if (
+                    isinstance(child.value, ast.Call)
+                    and isinstance(child.value.func, ast.Attribute)
+                    and child.value.func.attr == "get_json"
+                ):
+                    for t in child.targets:
+                        if isinstance(t, ast.Name):
+                            json_vars.add(t.id)
                 # Also: data = request.json
-                if isinstance(child.value, ast.Attribute):
-                    if (
-                        isinstance(child.value.value, ast.Name)
-                        and child.value.value.id == "request"
-                        and child.value.attr == "json"
-                    ):
-                        for t in child.targets:
-                            if isinstance(t, ast.Name):
-                                json_vars.add(t.id)
+                if isinstance(child.value, ast.Attribute) and (
+                    isinstance(child.value.value, ast.Name)
+                    and child.value.value.id == "request"
+                    and child.value.attr == "json"
+                ):
+                    for t in child.targets:
+                        if isinstance(t, ast.Name):
+                            json_vars.add(t.id)
 
         if not json_vars:
             json_vars = {"data", "body", "payload"}  # common conventions
@@ -554,7 +553,7 @@ class ApiRouteScanner:
         is_streaming = (
             "stream_with_context" in func_dump
             or "generate()" in func_dump
-            or "Response(" in func_dump and "mimetype" in func_dump
+            or ("Response(" in func_dump and "mimetype" in func_dump)
         )
 
         if is_streaming:
@@ -609,15 +608,18 @@ class ApiRouteScanner:
             # Try to extract error message from jsonify({"error": "..."})
             msg = ""
             resp_node = node.value.elts[0]
-            if isinstance(resp_node, ast.Call):
-                if resp_node.args and isinstance(resp_node.args[0], ast.Dict):
-                    for key, val in zip(resp_node.args[0].keys, resp_node.args[0].values):
-                        if (
-                            isinstance(key, ast.Constant)
-                            and key.value == "error"
-                            and isinstance(val, ast.Constant)
-                        ):
-                            msg = str(val.value)
+            if (
+                isinstance(resp_node, ast.Call)
+                and resp_node.args
+                and isinstance(resp_node.args[0], ast.Dict)
+            ):
+                for key, val in zip(resp_node.args[0].keys, resp_node.args[0].values, strict=True):
+                    if (
+                        isinstance(key, ast.Constant)
+                        and key.value == "error"
+                        and isinstance(val, ast.Constant)
+                    ):
+                        msg = str(val.value)
 
             errors.append(ErrorResponse(status_code=code, message=msg))
 

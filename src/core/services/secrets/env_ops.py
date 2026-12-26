@@ -13,7 +13,7 @@ import subprocess
 from pathlib import Path
 
 from src.core.services.audit_helpers import make_auditor
-from src.core.services.secrets.ops import gh_repo_flag, env_path_for
+from src.core.services.secrets.ops import gh_repo_flag
 
 logger = logging.getLogger(__name__)
 

@@ -12,12 +12,7 @@ Transforms are opt-in — called by builders that need them.
 
 from __future__ import annotations
 
-import re
-from pathlib import Path
-
-
 # ── Admonition Conversion ───────────────────────────────────────────
-
 # Input format: GitHub/MyST-style admonitions
 #   :::note
 #   Content here
@@ -30,6 +25,8 @@ from pathlib import Path
 # Hugo uses shortcodes:
 #   {{< admonition note >}} Content {{< /admonition >}}
 import logging
+import re
+from pathlib import Path
 
 logger = logging.getLogger(__name__)
 

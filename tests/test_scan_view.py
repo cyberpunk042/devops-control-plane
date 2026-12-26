@@ -14,15 +14,12 @@ Tests cover:
 
 from __future__ import annotations
 
-import os
-
 import pytest
 
 from src.core.services.mediator.registrations.index import (
     FileEntry,
     ScanView,
 )
-
 
 # ── Fixtures ───────────────────────────────────────────────────────
 

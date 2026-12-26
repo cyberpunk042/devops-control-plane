@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import json
-import sys
 
 import click
 
-from . import k8s, _resolve_project_root
+from . import _resolve_project_root, k8s
 
 
 @k8s.command("status")

@@ -32,4 +32,4 @@ def docker() -> None:
     """Docker & Compose — status, containers, images, build, up, down."""
 
 
-from . import detect, observe, actions, generate  # noqa: E402, F401
+from . import actions, detect, generate, observe  # noqa: E402, F401

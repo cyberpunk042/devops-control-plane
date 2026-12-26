@@ -140,7 +140,7 @@ def _cmd_analyze(args: list[str]) -> None:
     print(f"  Transitive: {len(result.transitive_findings)}")
     print()
 
-    for feature_id, findings in result.by_feature().items():
+    for _feature_id, findings in result.by_feature().items():
         direct = [f for f in findings if not f.is_transitive]
         trans = [f for f in findings if f.is_transitive]
         fix = "🔧" if findings[0].fix_available else "⚠️"
@@ -278,7 +278,7 @@ def _cmd_plan(args: list[str]) -> None:
             print(f"  {i}. {state_icon} {step['label']}")
 
         if not no_save:
-            print(f"\nSaved to project.yml")
+            print("\nSaved to project.yml")
 
     elif subcommand == "show":
         module_name = args[1] if len(args) > 1 else ""

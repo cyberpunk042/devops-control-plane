@@ -15,4 +15,4 @@ from flask import Blueprint
 
 quality_bp = Blueprint("quality", __name__)
 
-from . import status, actions  # noqa: E402, F401
+from . import actions, status  # noqa: E402, F401

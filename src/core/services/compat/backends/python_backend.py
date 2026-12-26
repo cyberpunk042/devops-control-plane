@@ -11,10 +11,12 @@ Handles:
 from __future__ import annotations
 
 import ast
+import contextlib
 import logging
 import subprocess
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
 
 from .base import LanguageBackend
 
@@ -63,11 +65,7 @@ class PythonBackend(LanguageBackend):
         if type(node).__name__ != ast_type:
             return False
 
-        for key, expected in match.items():
-            if not self._check_attribute(node, key, expected):
-                return False
-
-        return True
+        return all(self._check_attribute(node, key, expected) for key, expected in match.items())
 
     def _check_attribute(self, node: ast.AST, key: str, expected: object) -> bool:
         """Check a single attribute constraint on a node."""
@@ -142,9 +140,8 @@ class PythonBackend(LanguageBackend):
             if not isinstance(node, ast.JoinedStr):
                 return False
             for val in getattr(node, "values", []):
-                if isinstance(val, ast.FormattedValue):
-                    if isinstance(val.value, ast.JoinedStr):
-                        return True
+                if isinstance(val, ast.FormattedValue) and isinstance(val.value, ast.JoinedStr):
+                    return True
             return not expected  # expected=True but no nested found
 
         if key == "has_parenthesized_items":
@@ -364,9 +361,12 @@ class PythonBackend(LanguageBackend):
                         return "except_block"
                 # Check for ImportError handler specifically
                 for handler in parent.handlers:
-                    if handler.type and isinstance(handler.type, ast.Name):
-                        if handler.type.id in ("ImportError", "ModuleNotFoundError"):
-                            return "try_except_import"
+                    if (
+                        handler.type
+                        and isinstance(handler.type, ast.Name)
+                        and handler.type.id in ("ImportError", "ModuleNotFoundError")
+                    ):
+                        return "try_except_import"
                 return "try_block"
 
             # TryStar (Python 3.11+ except*)
@@ -374,14 +374,13 @@ class PythonBackend(LanguageBackend):
                 return "try_block"
 
             # Version gate: if sys.version_info >= (3, 11): ...
-            if isinstance(parent, ast.If):
-                if self._is_version_gate(parent):
-                    return "version_gate"
+            if isinstance(parent, ast.If) and self._is_version_gate(parent):
+                return "version_gate"
 
             # Annotation context
             if isinstance(parent, ast.AnnAssign) and node is not parent.value:
                 return "annotation"
-            if isinstance(parent, ast.FunctionDef) or isinstance(parent, ast.AsyncFunctionDef):
+            if isinstance(parent, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 if node is parent.returns:
                     return "annotation"
                 for arg in parent.args.args + parent.args.posonlyargs + parent.args.kwonlyargs:
@@ -405,11 +404,10 @@ class PythonBackend(LanguageBackend):
         test = if_node.test
         if isinstance(test, ast.Compare):
             left = test.left
-            if isinstance(left, ast.Attribute):
-                if (isinstance(left.value, ast.Name) and
-                        left.value.id == "sys" and
-                        left.attr == "version_info"):
-                    return True
+            if isinstance(left, ast.Attribute) and (isinstance(left.value, ast.Name) and
+                    left.value.id == "sys" and
+                    left.attr == "version_info"):
+                return True
         return False
 
     def _get_parent_map(self, tree: ast.Module) -> dict:
@@ -424,19 +422,19 @@ class PythonBackend(LanguageBackend):
             for child in ast.iter_child_nodes(parent):
                 parent_map[child] = parent
 
-        try:
+        with contextlib.suppress(AttributeError, TypeError):
             setattr(tree, cache_attr, parent_map)
-        except (AttributeError, TypeError):
-            pass
         return parent_map
 
     def has_future_annotations(self, tree: Any) -> bool:
         """Check if file has 'from __future__ import annotations'."""
         for node in ast.walk(tree):
-            if isinstance(node, ast.ImportFrom):
-                if node.module == "__future__":
-                    if any(alias.name == "annotations" for alias in node.names):
-                        return True
+            if (
+                isinstance(node, ast.ImportFrom)
+                and node.module == "__future__"
+                and any(alias.name == "annotations" for alias in node.names)
+            ):
+                return True
         return False
 
     # ── Import resolution ────────────────────────────────────────

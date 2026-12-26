@@ -6,7 +6,6 @@ Pure data, no logic.
 
 from __future__ import annotations
 
-
 _SOURCE_HANDLERS: list[dict] = [
         {
             "pattern": r"fatal error:\s*.+\.h:\s*No such file",

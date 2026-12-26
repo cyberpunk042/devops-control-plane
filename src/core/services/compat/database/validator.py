@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -142,8 +141,8 @@ def validate_entry(
         ev.skip_reason = f"Language '{entry.language}' backend not yet implemented for validation"
         return ev
 
-    from ..backends.python_backend import PythonBackend
     from ..analysis.engine import DetectionEngine
+    from ..backends.python_backend import PythonBackend
     from .registry import FeatureRegistry
 
     backend = PythonBackend()
@@ -213,17 +212,9 @@ def _validate_test_case(
 
     # Step 2: Run detection on test.before — must find >= 1 match
     try:
-        findings = engine.analyze_file(
-            file_path=Path("/dev/null"),  # Not used — we pass source directly
-            target_version="0",  # Detect everything
-            direction="downgrade",
-            project_root=Path("/"),
-        )
         # We can't use analyze_file with a string — need to use the internal scan
         # Instead, parse and match directly
         tree = backend.parse_source(before)
-        from .schema import Direction
-        all_entries = [entry]
 
         found = False
         for node in backend.walk_ast(tree):

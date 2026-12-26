@@ -324,7 +324,7 @@ def _generate_root_landing(
         if mod_dir.is_dir():
             children = _get_child_sections(mod_dir)
             if children:
-                for child_name, child_desc, child_count in children[:8]:
+                for child_name, child_desc, _child_count in children[:8]:
                     content += f"- [{_name_to_title(child_name)}](./{mod_name}/{child_name}/)"
                     if child_desc:
                         content += f" — {child_desc}"
@@ -332,7 +332,7 @@ def _generate_root_landing(
                 remaining = len(children) - 8
                 if remaining > 0:
                     content += f"\n<details><summary>...and {remaining} more</summary>\n\n"
-                    for child_name, child_desc, child_count in children[8:]:
+                    for child_name, child_desc, _child_count in children[8:]:
                         content += f"- [{_name_to_title(child_name)}](./{mod_name}/{child_name}/)"
                         if child_desc:
                             content += f" — {child_desc}"

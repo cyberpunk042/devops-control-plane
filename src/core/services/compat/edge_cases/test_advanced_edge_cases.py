@@ -13,9 +13,9 @@ from pathlib import Path
 
 def _detect(code: str, target: str = "3.8") -> list:
     """Run detection on a code string, return findings."""
+    from ..analysis.engine import DetectionEngine
     from ..backends.python_backend import PythonBackend
     from ..database.registry import FeatureRegistry
-    from ..analysis.engine import DetectionEngine
 
     registry = FeatureRegistry.load()
     backend = PythonBackend()

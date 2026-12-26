@@ -190,8 +190,9 @@ def env_card_status(project_root: Path) -> dict:
     """
     from src.core.config.loader import find_project_file, load_project
     from src.core.services import secrets_ops, vault_env_ops
-    from .ops import env_status
     from src.core.services.vault_io import list_env_keys
+
+    from .ops import env_status
 
     # ── 1. Project environments ─────────────────────────────────
     config_path = find_project_file(project_root)
@@ -227,10 +228,7 @@ def env_card_status(project_root: Path) -> dict:
         is_active = name == active
 
         # Resolve .env file path for this environment
-        if is_active:
-            env_path = project_root / ".env"
-        else:
-            env_path = project_root / f".env.{name}"
+        env_path = project_root / ".env" if is_active else project_root / f".env.{name}"
 
         vault_path = env_path.with_suffix(env_path.suffix + ".vault")
 

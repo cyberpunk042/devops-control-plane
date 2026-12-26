@@ -66,10 +66,7 @@ def gh_auth_login():  # type: ignore[no-untyped-def]
     # Determine HTTP status:
     #  - 200 for success, terminal spawned, no_terminal (actionable), or fallback
     #  - 400 for actual errors (bad token, gh not installed, etc.)
-    if result.get("ok") or result.get("no_terminal") or result.get("fallback"):
-        status = 200
-    else:
-        status = 400
+    status = 200 if result.get("ok") or result.get("no_terminal") or result.get("fallback") else 400
     return jsonify(result), status
 
 
@@ -137,7 +134,6 @@ def gh_auth_terminal_poll_route():  # type: ignore[no-untyped-def]
     - ``{"status": "failed"}``   — auth failed
     """
     import json as _json
-
     import tempfile
 
     signal_file = Path(tempfile.gettempdir()) / ".gh-auth-result"

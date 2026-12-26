@@ -9,11 +9,9 @@ from __future__ import annotations
 
 import os
 import platform
-import re
 import shutil
 import subprocess
 from pathlib import Path
-
 
 # ── L3: Sandbox / confinement detection ──────────────────────
 

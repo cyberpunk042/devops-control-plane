@@ -15,8 +15,8 @@ import os
 import re
 import subprocess
 import time
+from collections.abc import Generator
 from pathlib import Path
-from typing import Generator
 
 from ..engine import ArtifactBuildResult, ArtifactTarget
 from .base import (

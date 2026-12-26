@@ -6,7 +6,7 @@ from flask import jsonify, request
 
 from src.core.services import git_ops
 from src.core.services.events.tracked import tracked
-from src.ui.web.helpers import requires_git_auth, project_root as _project_root
+from src.ui.web.helpers import project_root as _project_root, requires_git_auth
 
 from . import integrations_bp
 
@@ -67,9 +67,8 @@ def git_commit():  # type: ignore[no-untyped-def]
             changelog_updated = True
 
             # Include CHANGELOG.md in the staged files
-            if files is not None:
-                if "CHANGELOG.md" not in files:
-                    files = list(files) + ["CHANGELOG.md"]
+            if files is not None and "CHANGELOG.md" not in files:
+                files = [*list(files), "CHANGELOG.md"]
             # If files is None (stage all), CHANGELOG.md is picked up by git add -A
 
         except Exception:

@@ -18,4 +18,4 @@ from flask import Blueprint
 
 docker_bp = Blueprint("docker", __name__)
 
-from . import detect, observe, actions, generate, stream  # noqa: E402, F401
+from . import actions, detect, generate, observe, stream  # noqa: E402, F401

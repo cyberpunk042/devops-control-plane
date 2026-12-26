@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from src.core.models.template import GeneratedFile
 
-
 # CDN provider → purge command + required secrets
 _CDN_PURGE_COMMANDS: dict[str, dict] = {
     "cloudflare": {

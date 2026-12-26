@@ -15,18 +15,15 @@ from src.core.models.template import GeneratedFile
 
 # Re-use existing job generators
 from src.core.services.generators.github_workflow import (
-    _resolve_job,
-    _docker_ci_job,
-    _kubectl_deploy_ci_job,
-    _skaffold_deploy_ci_job,
-    _helm_deploy_ci_job,
-    _terraform_ci_job,
-    _dns_verify_ci_step,
     _cdn_purge_ci_step,
-    _kubeconfig_step,
-    _CDN_PURGE_COMMANDS,
+    _dns_verify_ci_step,
+    _docker_ci_job,
+    _helm_deploy_ci_job,
+    _kubectl_deploy_ci_job,
+    _resolve_job,
+    _skaffold_deploy_ci_job,
+    _terraform_ci_job,
 )
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  Helpers
@@ -312,7 +309,7 @@ jobs:
         path=".github/workflows/ci-cd.yml",
         content=content,
         overwrite=False,
-        reason=f"Unified CI/CD pipeline",
+        reason="Unified CI/CD pipeline",
     )]
 
 

@@ -2,18 +2,19 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import threading
 
 from flask import jsonify, request
 
-from src.core.services.events.tracked import tracked
 from src.core.services.chat import (
     create_thread,
     delete_thread,
     list_threads,
     push_chat,
 )
+from src.core.services.events.tracked import tracked
 from src.core.services.git_auth import is_auth_ok
 from src.core.services.ledger.worktree import GitIdentityError
 from src.ui.web.helpers import project_root as _project_root, requires_git_auth
@@ -93,10 +94,8 @@ def chat_thread_create():
         # Auto-push to origin in background so other systems see the thread
         if is_auth_ok():
             def _bg_push(r):
-                try:
+                with contextlib.suppress(Exception):
                     push_chat(r)
-                except Exception:
-                    pass
             threading.Thread(target=_bg_push, args=(root,), daemon=True).start()
 
         return jsonify(thread.model_dump(mode="json"))

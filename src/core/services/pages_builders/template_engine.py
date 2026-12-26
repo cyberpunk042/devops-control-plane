@@ -19,7 +19,6 @@ import re
 from pathlib import Path
 from typing import Any
 
-
 # ── Template directory ──────────────────────────────────────────────
 
 TEMPLATES_DIR = Path(__file__).parent / "templates" / "docusaurus"

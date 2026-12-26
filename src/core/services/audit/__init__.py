@@ -42,8 +42,8 @@ from src.core.services.audit.models import AuditMeta, wrap_result
 from src.core.services.audit.scoring import audit_scores, audit_scores_enriched
 
 __all__ = [
-    "AuditMeta",
     "TOOL_REGISTRY",
+    "AuditMeta",
     "audit_scores",
     "audit_scores_enriched",
     "detect_tools",

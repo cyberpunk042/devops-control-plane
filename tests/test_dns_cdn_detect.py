@@ -9,15 +9,11 @@ All tests use tmp_path with real file I/O. No network or CLI calls.
 from __future__ import annotations
 
 from pathlib import Path
-from unittest.mock import patch
-
-import pytest
 
 from src.core.services.dns_cdn_ops import (
     dns_cdn_status,
     generate_dns_records,
 )
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  Helpers

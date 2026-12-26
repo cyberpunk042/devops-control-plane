@@ -13,7 +13,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-
 # Standard exclusion patterns (shared across all scripts)
 DEFAULT_EXCLUDES: tuple[str, ...] = (
     "__pycache__",
@@ -136,10 +135,7 @@ def group_by_package(
 
         # Package = parent directory as dotted path
         parent_parts = rel.parent.parts
-        if parent_parts:
-            package = ".".join(parent_parts)
-        else:
-            package = "(root)"
+        package = ".".join(parent_parts) if parent_parts else "(root)"
 
         groups.setdefault(package, []).append(resolved)
 
@@ -194,7 +190,4 @@ def _path_contains_excluded(
     except ValueError:
         return False
 
-    for part in rel.parts[:-1]:  # Check directories, not the file itself
-        if part in exclude_set:
-            return True
-    return False
+    return any(part in exclude_set for part in rel.parts[:-1])

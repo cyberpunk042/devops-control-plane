@@ -6,7 +6,6 @@ Pure data, no logic.
 
 from __future__ import annotations
 
-
 _PIP_HANDLERS: list[dict] = [
         {
             "pattern": r"externally.managed.environment",

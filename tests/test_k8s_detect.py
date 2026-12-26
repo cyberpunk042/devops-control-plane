@@ -7,15 +7,17 @@ No kubectl / cluster required.
 
 import subprocess
 from pathlib import Path
+from typing import ClassVar
 from unittest.mock import patch
+
 import pytest
 
 from src.core.services.k8s.detect import (
-    k8s_status,
     _collect_yaml_files,
     _detect_helm_charts,
-    _detect_kustomize,
     _detect_infra_services,
+    _detect_kustomize,
+    k8s_status,
 )
 
 # All 6 conventional manifest dirs the product supports
@@ -132,7 +134,7 @@ class TestCollectYamlFiles:
         k8s = tmp_path / "k8s"
         k8s.mkdir()
         for i in range(60):
-            (k8s / f"file-{i:03d}.yaml").write_text(f"apiVersion: v1\nkind: ConfigMap")
+            (k8s / f"file-{i:03d}.yaml").write_text("apiVersion: v1\nkind: ConfigMap")
 
         result = _collect_yaml_files(tmp_path, ["k8s"])
 
@@ -178,7 +180,7 @@ class TestCollectYamlFiles:
 
 class TestDetectHelmCharts:
     # Keys the function returns for a valid (parseable) chart
-    _CURRENT_KEYS = {
+    _CURRENT_KEYS: ClassVar = {
         "name", "version", "description", "path",
         "app_version", "type",
         "has_values", "has_templates", "has_subcharts", "has_lockfile",
@@ -426,9 +428,9 @@ class TestDetectHelmCharts:
 
 class TestDetectKustomize:
     # Keys returned when kustomize IS found
-    _FOUND_KEYS = {"exists", "path"}
+    _FOUND_KEYS: ClassVar = {"exists", "path"}
     # Keys returned when kustomize is NOT found
-    _NOT_FOUND_KEYS = {"exists"}
+    _NOT_FOUND_KEYS: ClassVar = {"exists"}
 
     def test_root_kustomization_yaml(self, tmp_path: Path):
         """kustomization.yaml at root → detected.
@@ -534,7 +536,7 @@ class TestDetectKustomize:
             overlay = base / "overlays" / env
             overlay.mkdir(parents=True)
             (overlay / "kustomization.yaml").write_text(
-                f"bases:\n- ../../\npatchesStrategicMerge:\n- patch.yaml\n"
+                "bases:\n- ../../\npatchesStrategicMerge:\n- patch.yaml\n"
             )
 
         result = _detect_kustomize(tmp_path)
@@ -787,7 +789,7 @@ class TestK8sStatus:
     0.2.2d-0: Plumbing (existing sub-detector integration).
     """
     # Required top-level keys in every k8s_status result
-    _REQUIRED_KEYS = {
+    _REQUIRED_KEYS: ClassVar = {
         "has_k8s", "kubectl", "manifest_dirs", "manifests",
         "resource_summary", "total_resources", "helm_charts", "kustomize",
     }

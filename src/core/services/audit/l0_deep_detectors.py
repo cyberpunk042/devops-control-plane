@@ -217,8 +217,8 @@ def _probe_endpoint(endpoint: str) -> dict:
             result["error"] = str(exc)[:50]
     else:
         # Fallback: try urllib (no curl on some minimal installs)
-        import urllib.request
         import urllib.error
+        import urllib.request
         try:
             t0 = _time.time()
             req = urllib.request.Request(
@@ -373,7 +373,6 @@ from src.core.services.audit.l0_hw_detectors import (  # noqa: E402
     _detect_kernel_profile,
     _detect_wsl_interop,
 )
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  Phase 8 — Filesystem, Security, Services

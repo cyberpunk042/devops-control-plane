@@ -15,8 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .graph_builder import ClassGraph, GraphEdge, GraphNode, RelationType
-
+from .graph_builder import ClassGraph, GraphNode, RelationType
 
 # ═══════════════════════════════════════════════════════════════════
 #  Configuration
@@ -88,11 +87,13 @@ def render_class_diagram(
         if cfg.include_orphans or nid not in orphans
     }
 
-    if not nodes_to_render:
+    if (
+        not nodes_to_render
         # Render all nodes if everything is orphan and include_orphans is off
         # but we have nodes — just show them
-        if graph.nodes:
-            nodes_to_render = dict(graph.nodes)
+        and graph.nodes
+    ):
+        nodes_to_render = dict(graph.nodes)
 
     # Build short-ID map: node.id → short Mermaid identifier
     # Use node.label when unique; fall back to full sanitized id on collision

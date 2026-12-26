@@ -9,8 +9,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from .common import _SKIP_DIRS, _MANIFEST_DIRS, _parse_k8s_yaml, _kubectl_available
-
+from .common import _MANIFEST_DIRS, _SKIP_DIRS, _kubectl_available, _parse_k8s_yaml
 
 logger = logging.getLogger(__name__)
 
@@ -308,7 +307,6 @@ def _detect_helm_charts(project_root: Path) -> list[dict]:
         has_values, has_templates, has_subcharts, has_lockfile,
         env_values_files
     """
-    import os
 
     charts: list[dict] = []
 
@@ -661,11 +659,10 @@ def _detect_infra_services(
     # From Helm charts with known infra names
     for chart in helm_charts:
         chart_name = chart.get("name", "")
-        if chart_name in _INFRA_CHART_NAMES:
-            if chart_name not in infra:
-                infra[chart_name] = {
-                    "name": chart_name,
-                    "detected_via": "helm_chart",
-                }
+        if chart_name in _INFRA_CHART_NAMES and chart_name not in infra:
+            infra[chart_name] = {
+                "name": chart_name,
+                "detected_via": "helm_chart",
+            }
 
     return sorted(infra.values(), key=lambda x: x["name"])

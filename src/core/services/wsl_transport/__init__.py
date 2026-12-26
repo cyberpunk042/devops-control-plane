@@ -27,6 +27,6 @@ Usage (once fully wired)::
 """
 
 # Public API
-from src.core.services.wsl_transport.router import get_router  # noqa: F401
+from src.core.services.wsl_transport.router import get_router
 
 __all__ = ["get_router"]

@@ -78,9 +78,12 @@ def _extract_summary(card_key: str, data: dict) -> str:
         modules = data.get("modules", [])
         entry_count = len(data.get("entrypoints", []))
         infra_parts = []
-        if data.get("has_docker"): infra_parts.append("Docker")
-        if data.get("has_ci"): infra_parts.append("CI")
-        if data.get("has_iac"): infra_parts.append("IaC")
+        if data.get("has_docker"):
+            infra_parts.append("Docker")
+        if data.get("has_ci"):
+            infra_parts.append("CI")
+        if data.get("has_iac"):
+            infra_parts.append("IaC")
         infra = ", ".join(infra_parts) if infra_parts else "none"
         return f"{len(modules)} module(s) · {entry_count} entrypoint(s) · infra: {infra}"
 
@@ -731,7 +734,7 @@ def record_scan_activity(
     if path.exists():
         try:
             entries = json.loads(path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, IOError):
+        except (OSError, json.JSONDecodeError):
             entries = []
 
     entries.append(entry)
@@ -742,7 +745,7 @@ def record_scan_activity(
 
     try:
         path.write_text(json.dumps(entries, default=str), encoding="utf-8")
-    except IOError as e:
+    except OSError as e:
         logger.warning("Failed to write audit activity: %s", e)
 
 
@@ -800,7 +803,7 @@ def record_event(
     if path.exists():
         try:
             entries = json.loads(path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, IOError):
+        except (OSError, json.JSONDecodeError):
             entries = []
 
     entries.append(entry)
@@ -809,7 +812,7 @@ def record_event(
 
     try:
         path.write_text(json.dumps(entries, default=str), encoding="utf-8")
-    except IOError as e:
+    except OSError as e:
         logger.warning("Failed to write audit event: %s", e)
 
 
@@ -823,7 +826,6 @@ def load_activity(project_root: Path, n: int = 50) -> list[dict]:
     the activity log from existing cache metadata so the user
     sees historical scan info rather than an empty log.
     """
-    import datetime
 
     path = _activity_path(project_root)
     entries: list[dict] = []
@@ -831,7 +833,7 @@ def load_activity(project_root: Path, n: int = 50) -> list[dict]:
     if path.exists():
         try:
             entries = json.loads(path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, IOError):
+        except (OSError, json.JSONDecodeError):
             entries = []
 
 

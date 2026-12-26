@@ -10,24 +10,20 @@ No subprocess, no network.
 
 import json
 from pathlib import Path
-from unittest.mock import patch, call
-
-import pytest
+from unittest.mock import patch
 
 from src.core.services.k8s.cluster import (
-    cluster_status,
+    _summarize_conditions,
     get_resources,
-    k8s_pod_logs,
     k8s_apply,
     k8s_delete_resource,
-    k8s_scale,
-    k8s_events,
     k8s_describe,
+    k8s_events,
     k8s_namespaces,
+    k8s_pod_logs,
+    k8s_scale,
     k8s_storage_classes,
-    _summarize_conditions,
 )
-
 
 # ── Helpers ──────────────────────────────────────────────────────
 

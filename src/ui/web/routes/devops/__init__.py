@@ -22,9 +22,9 @@ Endpoints (this file):
 
 from __future__ import annotations
 
-from pathlib import Path
+import contextlib
 
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, jsonify, request
 
 from src.core.services.devops import cache as devops_cache
 from src.ui.web.helpers import project_root as _project_root
@@ -108,7 +108,7 @@ def _mediator_bust_scope(scope: str) -> list[str]:
         # Bust ALL detect + audit + catalog nodes
         for path in list(m.tree.all_paths()):
             if path.startswith(("detect.", "audit.", "catalog.")):
-                result = m.put(path, cascade=True)
+                m.put(path, cascade=True)
                 busted.append(path)
     elif scope == "devops":
         for path in _DEVOPS_SCOPE_DETECT:
@@ -150,10 +150,8 @@ def devops_cache_bust():
     data = request.get_json(silent=True) or {}
     card = data.get("card", "all")
 
-    try:
-        busted = _mediator_bust_scope(card)
-    except Exception:
-        busted = []  # mediator not ready — non-fatal
+    with contextlib.suppress(Exception):  # mediator not ready — non-fatal
+        _mediator_bust_scope(card)
 
     return jsonify({"ok": True, "busted": card})
 
@@ -161,6 +159,8 @@ def devops_cache_bust():
 
 # ── Sub-module imports (register routes on devops_bp) ───────────
 
-from . import detect   # noqa: E402, F401
-from . import apply    # noqa: E402, F401
-from . import audit    # noqa: E402, F401
+from . import (  # noqa: E402 — needs the blueprint above
+    apply,  # noqa: F401
+    audit,  # noqa: F401
+    detect,  # noqa: F401
+)

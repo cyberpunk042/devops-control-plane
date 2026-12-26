@@ -8,6 +8,7 @@ Two separate blueprints:
 
 from __future__ import annotations
 
+from .api import pages_api_bp  # noqa: F401
+
 # Import and re-export both blueprints
-from .serving import pages_bp        # noqa: F401
-from .api import pages_api_bp        # noqa: F401
+from .serving import pages_bp  # noqa: F401

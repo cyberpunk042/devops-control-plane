@@ -20,7 +20,6 @@ from src.core.services.mediator.subscribers.activity import (
 )
 from src.core.services.mediator.tree import DataTree, TreeRegistration
 
-
 # ── Path mapping tests ─────────────────────────────────────────────
 
 

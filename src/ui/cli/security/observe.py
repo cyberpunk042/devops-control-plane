@@ -6,7 +6,7 @@ import json
 
 import click
 
-from . import security, _resolve_project_root, _detect_stack_names
+from . import _detect_stack_names, _resolve_project_root, security
 
 
 @security.command("gitignore")

@@ -16,18 +16,18 @@ See .agent/plans/tool_install/remediation-model.md for full design.
 
 from __future__ import annotations
 
-from .constants import VALID_STRATEGIES, VALID_AVAILABILITY, VALID_CATEGORIES
-from .method_families import METHOD_FAMILY_HANDLERS
-from .infra import INFRA_HANDLERS
 from .bootstrap import BOOTSTRAP_HANDLERS
+from .constants import VALID_AVAILABILITY, VALID_CATEGORIES, VALID_STRATEGIES
+from .infra import INFRA_HANDLERS
 from .lib_package_map import LIB_TO_PACKAGE_MAP
+from .method_families import METHOD_FAMILY_HANDLERS
 
 __all__ = [
-    "VALID_STRATEGIES",
+    "BOOTSTRAP_HANDLERS",
+    "INFRA_HANDLERS",
+    "LIB_TO_PACKAGE_MAP",
+    "METHOD_FAMILY_HANDLERS",
     "VALID_AVAILABILITY",
     "VALID_CATEGORIES",
-    "METHOD_FAMILY_HANDLERS",
-    "INFRA_HANDLERS",
-    "BOOTSTRAP_HANDLERS",
-    "LIB_TO_PACKAGE_MAP",
+    "VALID_STRATEGIES",
 ]

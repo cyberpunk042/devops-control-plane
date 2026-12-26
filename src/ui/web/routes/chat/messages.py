@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import threading
 
 from flask import jsonify, request
 
-from src.core.services.events.tracked import tracked
 from src.core.services.chat import (
     delete_message,
     list_messages,
@@ -16,6 +16,7 @@ from src.core.services.chat import (
     send_message,
     update_message_flags,
 )
+from src.core.services.events.tracked import tracked
 from src.core.services.git_auth import is_auth_ok
 from src.core.services.ledger.worktree import GitIdentityError
 from src.ui.web.helpers import project_root as _project_root, requires_git_auth
@@ -46,10 +47,8 @@ def chat_messages():
         # Only attempt if auth is verified — avoids hanging on SSH passphrase.
         if is_auth_ok():
             def _bg_pull(r):
-                try:
+                with contextlib.suppress(Exception):
                     pull_chat(r)
-                except Exception:
-                    pass
             threading.Thread(target=_bg_pull, args=(root,), daemon=True).start()
 
         messages = list_messages(
@@ -119,10 +118,8 @@ def chat_send():
         # Only attempt if auth is verified.
         if is_auth_ok():
             def _bg_push(r):
-                try:
+                with contextlib.suppress(Exception):
                     push_chat(r)
-                except Exception:
-                    pass
             threading.Thread(target=_bg_push, args=(root,), daemon=True).start()
 
         # Invalidate chat timeline source so the new message appears immediately

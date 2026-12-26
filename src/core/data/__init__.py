@@ -274,7 +274,7 @@ def get_registry() -> DataRegistry:
     same object.  Thread-safe enough for CPython (GIL protects the
     simple attribute check).
     """
-    global _registry  # noqa: PLW0603
+    global _registry
     if _registry is None:
         _registry = DataRegistry()
     return _registry

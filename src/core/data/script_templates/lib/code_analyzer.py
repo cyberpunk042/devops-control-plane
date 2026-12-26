@@ -18,7 +18,6 @@ from pathlib import Path
 
 from .file_discovery import discover_python_files, file_relative_module
 
-
 # ═══════════════════════════════════════════════════════════════════
 #  Data models
 # ═══════════════════════════════════════════════════════════════════

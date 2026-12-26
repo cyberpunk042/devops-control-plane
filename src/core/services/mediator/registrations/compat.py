@@ -22,6 +22,7 @@ Dependency graph::
 
 from __future__ import annotations
 
+import contextlib
 import logging
 
 from src.core.services.mediator.core import QueryMediator
@@ -156,10 +157,9 @@ def register_compat(mediator: QueryMediator) -> None:
         # loads dead last when nothing else needs capacity.
         # The orchestrator and analysis nodes depend on it, so they'll resolve
         # on first access after the registry is loaded.
-        try:
+        # WorkQueue may not be configured (tests)
+        with contextlib.suppress(Exception):
             mediator.dispatch("compat.registry")
-        except Exception:
-            pass  # WorkQueue may not be configured (tests)
 
     except Exception as exc:
         logger.warning("Failed to register compat.analysis nodes: %s", exc)

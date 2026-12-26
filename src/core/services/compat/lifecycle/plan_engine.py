@@ -18,7 +18,7 @@ import hashlib
 import logging
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -26,7 +26,6 @@ if TYPE_CHECKING:
     from ..analysis.finding import AnalysisResult
     from ..analysis.version_resolver import TargetAssessment
 
-from .state_machine import StepState, StepStateMachine
 
 logger = logging.getLogger(__name__)
 
@@ -109,7 +108,7 @@ class PlanEngine:
             module_name=module_name,
             target_version=target_version,
             direction=direction,
-            created_at=datetime.now(timezone.utc).isoformat(),
+            created_at=datetime.now(UTC).isoformat(),
             assessment=assessment,
         )
 
@@ -204,7 +203,7 @@ class PlanEngine:
                 plan.steps.append(PlanStep(
                     id=_make_id("fix_auto"),
                     label=f"Fix {feature_name} ({len(files)} file(s))",
-                    description=f"Rewrite expression to compatible form",
+                    description="Rewrite expression to compatible form",
                     automation_id="fix_auto",
                     step_type="transform",
                     category="fix",
@@ -372,6 +371,7 @@ class PlanEngine:
         """Save a plan to project.yml."""
         try:
             import yaml
+
             from src.core.config.loader import find_project_file
 
             config_path = find_project_file()
@@ -412,6 +412,7 @@ class PlanEngine:
         """Load a plan from project.yml."""
         try:
             import yaml
+
             from src.core.config.loader import find_project_file
 
             config_path = find_project_file()

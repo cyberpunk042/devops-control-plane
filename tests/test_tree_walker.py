@@ -24,9 +24,7 @@ from src.core.services.mediator.tree_walker import (
     ConsolidatedWalker,
     FileListCollector,
     FileNameCollector,
-    SKIP_DIRS,
 )
-
 
 # ── Fixtures ───────────────────────────────────────────────────────
 
@@ -264,7 +262,7 @@ class TestConsolidatedWalker:
         )
 
         walker = ConsolidatedWalker(project)
-        stats = walker.walk([c1, c2])
+        walker.walk([c1, c2])
 
         # Only tests/ and deploy/ dirs should be walked
         # (not src/, the root, etc.)

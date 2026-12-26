@@ -6,7 +6,6 @@ port alignment, ConfigMap/Secret/PVC references, namespace consistency.
 
 from __future__ import annotations
 
-
 # Workload kinds that have pod templates with labels
 _WORKLOAD_KINDS = {"Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Job"}
 
@@ -338,15 +337,17 @@ def _validate_cross_resource(
             })
 
     # 8. Namespace consistency
-    if len(resource_namespaces) > 1:
+    if (
+        len(resource_namespaces) > 1
         # Multiple namespaces — is this intentional?
-        if not namespace_resources:
-            # No explicit Namespace resources defined → probably unintentional
-            issues.append({
-                "file": "(cross-resource)",
-                "severity": "warning",
-                "message": f"mixed namespaces {sorted(resource_namespaces)} without explicit Namespace resources",
-            })
+        and not namespace_resources
+    ):
+        # No explicit Namespace resources defined → probably unintentional
+        issues.append({
+            "file": "(cross-resource)",
+            "severity": "warning",
+            "message": f"mixed namespaces {sorted(resource_namespaces)} without explicit Namespace resources",
+        })
 
     # 9. Label orphans — Deployment/StatefulSet labels not selected by any Service
     # Collect all Service selectors

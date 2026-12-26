@@ -6,11 +6,11 @@ Pure data. No logic. No imports beyond stdlib.
 
 from __future__ import annotations
 
-import sys
-
 # Resolve pip via the current interpreter.
 # In free-threaded Python (.venv-ft), pip isn't installed — use uv instead.
 import shutil as _shutil
+import sys
+
 
 def _resolve_pip() -> list[str]:
     """Return the command to run pip in the current environment."""

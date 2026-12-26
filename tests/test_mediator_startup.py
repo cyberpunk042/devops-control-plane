@@ -17,7 +17,6 @@ from src.core.services.mediator.core import QueryMediator
 from src.core.services.mediator.registrations import register_all
 from src.core.services.mediator.tree import DataTree
 
-
 # ── Fixtures ───────────────────────────────────────────────────────
 
 

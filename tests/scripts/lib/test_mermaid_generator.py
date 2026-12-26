@@ -1,6 +1,5 @@
 """Tests for mermaid_generator shared library module."""
 
-import pytest
 
 from src.core.data.script_templates.lib.graph_builder import (
     ClassGraph,
@@ -10,9 +9,6 @@ from src.core.data.script_templates.lib.graph_builder import (
 )
 from src.core.data.script_templates.lib.mermaid_generator import (
     MermaidConfig,
-    render_class_diagram,
-    render_component_diagram,
-    render_flowchart,
     _escape_mermaid,
     _flowchart_arrow,
     _relation_arrow,
@@ -20,8 +16,10 @@ from src.core.data.script_templates.lib.mermaid_generator import (
     _strip_visibility_prefix,
     _truncate_members,
     _visibility_marker,
+    render_class_diagram,
+    render_component_diagram,
+    render_flowchart,
 )
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  Helpers

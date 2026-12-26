@@ -78,7 +78,7 @@ from __future__ import annotations
 import logging
 import os
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -171,7 +171,7 @@ class ScanView:
         ``FileEntry(mtime, size, ext)``.
     """
 
-    __slots__ = ("_scan", "_by_ext", "_by_name", "_by_dir", "_dir_set")
+    __slots__ = ("_by_dir", "_by_ext", "_by_name", "_dir_set", "_scan")
 
     def __init__(self, scan: dict[str, FileEntry]) -> None:
         self._scan = scan
@@ -199,10 +199,7 @@ class ScanView:
             by_name.setdefault(fname, []).append(rel_path)
 
             # Parent directory index
-            if sep_idx >= 0:
-                parent = rel_path[:sep_idx]
-            else:
-                parent = "."
+            parent = rel_path[:sep_idx] if sep_idx >= 0 else "."
             by_dir.setdefault(parent, []).append(rel_path)
 
             # Directory set — all ancestor dirs
@@ -628,7 +625,8 @@ def incremental_symbols(
         if idx % 10 == 0 and idx > 0:
             try:
                 from src.core.services.mediator.work_queue import (
-                    current_yield_check, YIELD_SLEEP,
+                    YIELD_SLEEP,
+                    current_yield_check,
                 )
                 if current_yield_check():
                     time.sleep(YIELD_SLEEP)

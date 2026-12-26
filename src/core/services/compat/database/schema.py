@@ -10,7 +10,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum
 
-
 # ── Enums ────────────────────────────────────────────────────────
 
 
@@ -256,9 +255,11 @@ class FeatureEntry:
             errors.append("introduced is required")
         if not self.detection.primary.ast_type:
             errors.append("detection.primary.ast_type is required")
-        if self.fix.strategy not in (FixStrategy.MANUAL, FixStrategy.NO_FIX_NEEDED):
-            if not self.fix.transforms:
-                errors.append("fix.transforms required for non-manual strategies")
+        if (
+            self.fix.strategy not in (FixStrategy.MANUAL, FixStrategy.NO_FIX_NEEDED)
+            and not self.fix.transforms
+        ):
+            errors.append("fix.transforms required for non-manual strategies")
         if not self.test.before:
             errors.append("test.before is required")
         if self.fix.strategy != FixStrategy.MANUAL and not self.test.after:

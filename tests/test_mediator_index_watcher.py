@@ -10,7 +10,6 @@ from __future__ import annotations
 import os
 import time
 from pathlib import Path
-from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -21,7 +20,6 @@ from src.core.services.mediator.index_watcher import (
 )
 from src.core.services.mediator.registrations.index import register_index
 from src.core.services.mediator.tree import DataTree
-
 
 # ── Fixtures ────────────────────────────────────────────────────
 

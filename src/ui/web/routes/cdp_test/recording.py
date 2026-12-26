@@ -58,10 +58,10 @@ def cdp_test_record_start():
     Finds a matching Chrome tab, injects the recorder script,
     and starts capturing events.
     """
-    from src.ui.web import cdp_client
-    from src.core.services.cdp_test.session import create_session
     from src.core.services.cdp_test.recorder import inject_recorder, start_watcher
+    from src.core.services.cdp_test.session import create_session
     from src.core.services.event_bus import bus
+    from src.ui.web import cdp_client
 
     data = request.get_json(silent=True) or {}
     target_url = data.get("target_url", "")
@@ -153,8 +153,8 @@ def cdp_test_record_stop():
     Removes the recorder from the tab, stops the watcher,
     and returns the recorded steps as a suite draft.
     """
-    from src.core.services.cdp_test.session import get_active_session, end_session
     from src.core.services.cdp_test.recorder import remove_recorder, stop_watcher
+    from src.core.services.cdp_test.session import end_session, get_active_session
     from src.core.services.event_bus import bus
 
     session = get_active_session()
@@ -204,8 +204,8 @@ def cdp_test_record_stop():
 @cdp_test_bp.route("/cdp-test/record/pause", methods=["POST"])
 def cdp_test_record_pause():
     """Pause the active recording (events still flow but are ignored)."""
-    from src.core.services.cdp_test.session import get_active_session
     from src.core.services.cdp_test.recorder import pause_recorder
+    from src.core.services.cdp_test.session import get_active_session
     from src.core.services.event_bus import bus
 
     session = get_active_session()
@@ -229,8 +229,8 @@ def cdp_test_record_pause():
 @cdp_test_bp.route("/cdp-test/record/resume", methods=["POST"])
 def cdp_test_record_resume():
     """Resume a paused recording."""
-    from src.core.services.cdp_test.session import get_active_session
     from src.core.services.cdp_test.recorder import resume_recorder
+    from src.core.services.cdp_test.session import get_active_session
     from src.core.services.event_bus import bus
 
     session = get_active_session()
@@ -254,10 +254,11 @@ def cdp_test_record_resume():
 @cdp_test_bp.route("/cdp-test/record/restart", methods=["POST"])
 def cdp_test_record_restart():
     """Clear recorded steps and restart (re-inject recorder)."""
-    from src.core.services.cdp_test.session import get_active_session
     from src.core.services.cdp_test.recorder import (
-        remove_recorder, inject_recorder,
+        inject_recorder,
+        remove_recorder,
     )
+    from src.core.services.cdp_test.session import get_active_session
 
     session = get_active_session()
     if session is None:
@@ -475,6 +476,7 @@ def cdp_test_record_event():
     recorded page.
     """
     from flask import make_response
+
     from src.core.services.cdp_test.session import get_active_session
     from src.core.services.event_bus import bus
 
@@ -520,7 +522,6 @@ def cdp_test_record_event():
         target_selector = data.get("selector", "")
         io_type = data.get("io_type", "")
         io_name = data.get("name", "").strip()
-        default_value = data.get("default_value", "")
         capture_type = data.get("capture_type", "")
         attribute_name = data.get("attribute_name", "")
         css_property = data.get("css_property", "")
@@ -734,8 +735,9 @@ def cdp_test_record_event():
                     _recipe_label = dep.get("description", dep["name"])
                     break
             if _recipe_id:
-                from src.core.services.notifications import create_notification
                 from flask import current_app
+
+                from src.core.services.notifications import create_notification
                 create_notification(
                     current_app.config["PROJECT_ROOT"],
                     notif_type=f"missing_dep:{_recipe_id}",
@@ -991,8 +993,8 @@ def cdp_test_record_eval():
     Returns:
         { "ok": true, "value": "the result" }
     """
-    from src.ui.web import cdp_client
     from src.core.services.cdp_test.session import get_active_session
+    from src.ui.web import cdp_client
 
     session = get_active_session()
     if session is None:

@@ -44,7 +44,7 @@ import json
 import logging
 import threading
 import time
-from dataclasses import asdict, dataclass, fields
+from dataclasses import dataclass, fields
 from pathlib import Path
 from typing import Any
 
@@ -316,7 +316,7 @@ def load_all_nodes(project_root: Path) -> tuple[dict[str, Any], bool]:
         mediator_path = LEGACY_SHARD_NAMES.get(stem, stem)
 
         try:
-            with open(json_file, "r", encoding="utf-8") as f:
+            with open(json_file, encoding="utf-8") as f:
                 data = json.load(f)
             loaded[mediator_path] = data
         except Exception as exc:
@@ -449,8 +449,8 @@ def hydrate_cache(
     if scan_data and isinstance(scan_data, dict):
         try:
             from src.core.services.mediator.registrations.index import (
-                derive_file_map,
                 derive_dir_map,
+                derive_file_map,
             )
 
             file_map = derive_file_map(scan_data)

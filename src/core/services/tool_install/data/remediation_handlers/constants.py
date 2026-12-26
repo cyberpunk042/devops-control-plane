@@ -7,7 +7,6 @@ Pure data, no logic.
 
 from __future__ import annotations
 
-
 VALID_STRATEGIES = {
     "install_dep",
     "install_dep_then_switch",

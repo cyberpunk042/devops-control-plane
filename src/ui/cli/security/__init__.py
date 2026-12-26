@@ -11,7 +11,6 @@ Sub-modules:
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 import click
@@ -43,4 +42,4 @@ def security() -> None:
     """Security — secret scanning, .gitignore management, posture analysis."""
 
 
-from . import detect, observe, generate  # noqa: E402, F401
+from . import detect, generate, observe  # noqa: E402, F401

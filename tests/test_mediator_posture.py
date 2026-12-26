@@ -11,7 +11,6 @@ from src.core.services.mediator.core import QueryMediator
 from src.core.services.mediator.registrations.posture import register_posture
 from src.core.services.mediator.tree import DataTree
 
-
 # ── Fixtures ───────────────────────────────────────────────────────
 
 

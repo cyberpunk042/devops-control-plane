@@ -4,7 +4,7 @@ Shared utilities for timeline adapters.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 def iso_to_ts(iso: str) -> float:
@@ -20,7 +20,7 @@ def iso_to_ts(iso: str) -> float:
         iso_clean = iso.replace("Z", "+00:00")
         dt = datetime.fromisoformat(iso_clean)
         if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
+            dt = dt.replace(tzinfo=UTC)
         return dt.timestamp()
     except (ValueError, OverflowError):
         return 0.0

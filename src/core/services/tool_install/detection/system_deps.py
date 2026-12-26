@@ -8,7 +8,6 @@ Uses subprocess for package manager queries.
 from __future__ import annotations
 
 import logging
-import shutil
 import subprocess
 
 logger = logging.getLogger(__name__)
@@ -130,7 +129,7 @@ def _check_brew_batch(packages: list[str]) -> dict[str, list[str]]:
     missing: list[str] = list(packages)
 
     try:
-        cmd = ["brew", "ls", "--versions"] + list(packages)
+        cmd = ["brew", "ls", "--versions", *list(packages)]
         r = subprocess.run(
             cmd,
             capture_output=True, text=True, timeout=30,

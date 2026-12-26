@@ -7,7 +7,6 @@ No I/O, no subprocess, no imports beyond stdlib.
 
 from __future__ import annotations
 
-
 _HIGH_RISK_LABELS = frozenset({
     "kernel", "driver", "grub", "bootloader", "dkms", "vfio",
     "modprobe", "nvidia",

@@ -20,12 +20,11 @@ that produces the same RouteInfo objects.
 from __future__ import annotations
 
 import ast
+import contextlib
 import re
-from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol, runtime_checkable
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  Universal Data Models
@@ -317,10 +316,8 @@ class FlaskRouteAnalyzer:
             routes = self._analyze_file(pyfile, bp_name, project_root)
 
             if is_init:
-                try:
+                with contextlib.suppress(OSError):
                     bp_info.init_lines = len(pyfile.read_text().splitlines())
-                except OSError:
-                    pass
                 if routes:
                     bp_info.init_has_route_handlers = True
 
@@ -374,7 +371,7 @@ class FlaskRouteAnalyzer:
         has_tracking = False
 
         for deco in node.decorator_list:
-            deco_name, deco_detail = self._parse_decorator(deco)
+            deco_name, _deco_detail = self._parse_decorator(deco)
             if not deco_name:
                 continue
 
@@ -536,12 +533,11 @@ class FlaskRouteAnalyzer:
                 if func_name == "Response":
                     # Check for streaming
                     for kw in val.keywords:
-                        if kw.arg == "content_type":
-                            if (
-                                isinstance(kw.value, ast.Constant)
-                                and "event-stream" in str(kw.value.value)
-                            ):
-                                return "stream"
+                        if kw.arg == "content_type" and (
+                            isinstance(kw.value, ast.Constant)
+                            and "event-stream" in str(kw.value.value)
+                        ):
+                            return "stream"
                     return "raw"
 
         return "unknown"

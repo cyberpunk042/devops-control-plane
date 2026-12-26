@@ -10,10 +10,10 @@ Uses ``chat_crypto.py`` for encryption/decryption.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 from pathlib import Path
-from typing import Any
 
 from src.core.services.chat.chat_crypto import decrypt_text, encrypt_text, is_encrypted
 from src.core.services.chat.chat_refs import parse_refs
@@ -243,7 +243,8 @@ def send_message(
 
     # Publish to event bus
     if _bus is not None:
-        try:
+        # bus failure must never break chat
+        with contextlib.suppress(Exception):
             _bus.publish(
                 "chat:message",
                 key=msg.id,
@@ -256,8 +257,6 @@ def send_message(
                     "preview": text[:80] if not encrypt else "[encrypted]",
                 },
             )
-        except Exception:
-            pass  # bus failure must never break chat
 
     logger.info("Message sent: %s (run=%s, thread=%s)", msg.id, run_id, effective_thread_id)
     return msg

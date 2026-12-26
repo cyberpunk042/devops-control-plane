@@ -7,7 +7,6 @@ Pure data, no logic.
 
 from __future__ import annotations
 
-
 _GH_INSTALL_HANDLERS: list[dict] = [
             # ── GPG key / repo setup failure ─────────────────────
             # The apt/dnf/zypper install requires adding GitHub's
@@ -122,7 +121,8 @@ _GH_INSTALL_HANDLERS: list[dict] = [
             },
 ]
 
-_GH_HANDLERS: list[dict] = _GH_INSTALL_HANDLERS + [
+_GH_HANDLERS: list[dict] = [
+            *_GH_INSTALL_HANDLERS,
             # ── gh config migration failure (v2.40+ multi-account) ──
             # gh CLI v2.40+ introduced multi-account support and tries
             # to migrate old config format to new format. During

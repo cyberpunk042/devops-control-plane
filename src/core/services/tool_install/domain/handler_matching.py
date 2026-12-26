@@ -11,7 +11,6 @@ No I/O, no subprocess, no imports of L2+ modules.
 from __future__ import annotations
 
 import re
-from typing import Any
 
 from src.core.services.tool_install.data.remediation_handlers import (
     BOOTSTRAP_HANDLERS,
@@ -21,7 +20,6 @@ from src.core.services.tool_install.data.remediation_handlers import (
 from src.core.services.tool_install.data.tool_failure_handlers import (
     TOOL_FAILURE_HANDLERS,
 )
-
 
 # ── Single handler match ────────────────────────────────────────
 

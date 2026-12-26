@@ -6,7 +6,7 @@ import sys
 
 import click
 
-from . import security, _resolve_project_root, _detect_stack_names
+from . import _detect_stack_names, _resolve_project_root, security
 
 
 @security.group("generate")
@@ -19,8 +19,8 @@ def generate() -> None:
 @click.pass_context
 def gen_gitignore(ctx: click.Context, write: bool) -> None:
     """Generate .gitignore from detected stacks."""
-    from src.core.services.security_ops import generate_gitignore
     from src.core.services.docker_ops import write_generated_file
+    from src.core.services.security_ops import generate_gitignore
 
     project_root = _resolve_project_root(ctx)
     stack_names = _detect_stack_names(project_root)

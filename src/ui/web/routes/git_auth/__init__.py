@@ -15,4 +15,4 @@ from flask import Blueprint
 
 git_auth_bp = Blueprint("git_auth", __name__)
 
-from . import helpers, credentials  # noqa: E402, F401
+from . import credentials, helpers  # noqa: E402, F401

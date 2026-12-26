@@ -31,4 +31,4 @@ def testing() -> None:
     """Testing — frameworks, coverage, inventory, and test generation."""
 
 
-from . import detect, observe, generate  # noqa: E402, F401
+from . import detect, generate, observe  # noqa: E402, F401

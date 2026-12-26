@@ -11,7 +11,6 @@ import logging
 import shutil
 import subprocess
 import time
-from pathlib import Path
 
 from src.adapters.base import Adapter, ExecutionContext
 from src.core.models.action import Receipt

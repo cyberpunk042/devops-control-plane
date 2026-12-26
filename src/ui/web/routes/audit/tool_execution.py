@@ -18,7 +18,7 @@ Endpoints:
 
 from __future__ import annotations
 
-from pathlib import Path
+import contextlib
 
 from flask import current_app, jsonify, request
 
@@ -424,7 +424,7 @@ def audit_execute_plan():
                     )
                 except Exception as exc:
                     # Save interrupted state
-                    try:
+                    with contextlib.suppress(Exception):
                         save_plan_state({
                             "plan_id": plan_id,
                             "tool": tool,
@@ -433,8 +433,6 @@ def audit_execute_plan():
                             "completed_steps": completed_steps,
                             "steps": [dict(s) for s in steps],
                         })
-                    except Exception:
-                        pass
                     yield _sse({
                         "type": "step_failed",
                         "step": i,
@@ -477,7 +475,7 @@ def audit_execute_plan():
             if result.get("ok"):
                 completed_steps.append(i)
                 # Persist progress after each successful step
-                try:
+                with contextlib.suppress(Exception):
                     save_plan_state({
                         "plan_id": plan_id,
                         "tool": tool,
@@ -486,8 +484,6 @@ def audit_execute_plan():
                         "completed_steps": completed_steps,
                         "steps": [dict(s) for s in steps],
                     })
-                except Exception:
-                    pass
                 yield _sse({
                     "type": "step_done",
                     "step": i,
@@ -495,7 +491,7 @@ def audit_execute_plan():
                 })
             else:
                 # Save failed state
-                try:
+                with contextlib.suppress(Exception):
                     save_plan_state({
                         "plan_id": plan_id,
                         "tool": tool,
@@ -504,8 +500,6 @@ def audit_execute_plan():
                         "completed_steps": completed_steps,
                         "steps": [dict(s) for s in steps],
                     })
-                except Exception:
-                    pass
 
                 # Check for sudo needed
                 if result.get("needs_sudo"):
@@ -560,7 +554,7 @@ def audit_execute_plan():
                                 "action": "retry",
                             },
                             {
-                                "label": f"Refresh server PATH and re-check",
+                                "label": "Refresh server PATH and re-check",
                                 "command": ["which", cli],
                                 "action": "remediate",
                             },
@@ -587,7 +581,7 @@ def audit_execute_plan():
                 return
 
         # All steps done — mark plan complete and bust caches
-        try:
+        with contextlib.suppress(Exception):
             save_plan_state({
                 "plan_id": plan_id,
                 "tool": tool,
@@ -595,8 +589,6 @@ def audit_execute_plan():
                 "completed_steps": completed_steps,
                 "steps": [dict(s) for s in steps],
             })
-        except Exception:
-            pass
 
         _refresh_server_path()
         bust_tool_caches()
@@ -725,7 +717,6 @@ def audit_resume_plan():
     SSE events: same as /audit/install-plan/execute.
     """
     import json as _json
-    import os as _os
 
     from flask import Response, stream_with_context
 
@@ -750,7 +741,6 @@ def audit_resume_plan():
     tool = plan.get("tool", "")
     steps = plan.get("steps", [])
     completed_count = plan.get("completed_count", 0)
-    original_total = plan.get("original_total", len(steps))
 
     def _sse(data: dict) -> str:
         return f"data: {_json.dumps(data)}\n\n"
@@ -776,7 +766,7 @@ def audit_resume_plan():
                     sudo_password=sudo_password,
                 )
             except Exception as exc:
-                try:
+                with contextlib.suppress(Exception):
                     save_plan_state({
                         "plan_id": plan_id,
                         "tool": tool,
@@ -785,8 +775,6 @@ def audit_resume_plan():
                         "completed_steps": completed_steps,
                         "steps": [dict(s) for s in steps],
                     })
-                except Exception:
-                    pass
                 yield _sse({
                     "type": "step_failed",
                     "step": i,
@@ -827,7 +815,7 @@ def audit_resume_plan():
 
             if result.get("ok"):
                 completed_steps.append(step_index)
-                try:
+                with contextlib.suppress(Exception):
                     save_plan_state({
                         "plan_id": plan_id,
                         "tool": tool,
@@ -836,15 +824,13 @@ def audit_resume_plan():
                         "completed_steps": completed_steps,
                         "steps": [dict(s) for s in steps],
                     })
-                except Exception:
-                    pass
                 yield _sse({
                     "type": "step_done",
                     "step": i,
                     "elapsed_ms": result.get("elapsed_ms"),
                 })
             else:
-                try:
+                with contextlib.suppress(Exception):
                     save_plan_state({
                         "plan_id": plan_id,
                         "tool": tool,
@@ -853,8 +839,6 @@ def audit_resume_plan():
                         "completed_steps": completed_steps,
                         "steps": [dict(s) for s in steps],
                     })
-                except Exception:
-                    pass
 
                 if result.get("needs_sudo"):
                     _emit_completion_event(
@@ -895,7 +879,7 @@ def audit_resume_plan():
                 return
 
         # All steps done
-        try:
+        with contextlib.suppress(Exception):
             save_plan_state({
                 "plan_id": plan_id,
                 "tool": tool,
@@ -903,8 +887,6 @@ def audit_resume_plan():
                 "completed_steps": completed_steps,
                 "steps": [dict(s) for s in steps],
             })
-        except Exception:
-            pass
 
         bust_tool_caches()
 

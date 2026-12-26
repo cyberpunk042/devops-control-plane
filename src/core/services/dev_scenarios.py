@@ -14,7 +14,6 @@ different OS profiles (Debian, Fedora, Alpine, macOS, Arch).
 from __future__ import annotations
 
 import copy
-import re
 from typing import Any
 
 from src.core.services.tool_install.data.remediation_handlers import (
@@ -25,7 +24,6 @@ from src.core.services.tool_install.data.remediation_handlers import (
 from src.core.services.tool_install.domain.remediation_planning import (
     build_remediation_response,
 )
-
 
 # ═════════════════════════════════════════════════════════════════
 # System presets — fake _detect_os() shapes for each target
@@ -412,7 +410,6 @@ def _build_synthetic_recipe(system_preset_id: str) -> dict:
     """
     preset = SYSTEM_PRESETS.get(system_preset_id, {})
     pkg_mgr = preset.get("package_manager", {}).get("primary", "apt")
-    family = preset.get("distro", {}).get("family", "debian")
 
     # Common install methods every recipe could have
     install = {

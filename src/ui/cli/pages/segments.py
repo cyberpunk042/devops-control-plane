@@ -7,7 +7,7 @@ import sys
 
 import click
 
-from . import pages, _resolve_project_root
+from . import _resolve_project_root, pages
 
 
 @pages.command("list")
@@ -80,7 +80,7 @@ def remove(ctx: click.Context, name: str) -> None:
     project_root = _resolve_project_root(ctx)
 
     try:
-        result = remove_segment(project_root, name)
+        remove_segment(project_root, name)
         click.secho(f"✅ Removed segment: {name}", fg="green")
     except Exception as e:
         click.secho(f"❌ {e}", fg="red")

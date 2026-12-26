@@ -14,15 +14,12 @@ Both follow the Detect → Observe → Facilitate → Act pattern.
 from __future__ import annotations
 
 import logging
-import re
-import shutil
-import subprocess
 from pathlib import Path
-from typing import Any
+
+from src.core.services.audit_helpers import make_auditor
 
 logger = logging.getLogger(__name__)
 
-from src.core.services.audit_helpers import make_auditor
 
 _audit = make_auditor("env")
 
@@ -150,10 +147,7 @@ def env_vars(project_root: Path, *, file: str = ".env", redact: bool = True) -> 
 
     parsed = _parse_env_file(path)
 
-    if redact:
-        variables = {k: _redact_value(v) for k, v in parsed.items()}
-    else:
-        variables = parsed
+    variables = {k: _redact_value(v) for k, v in parsed.items()} if redact else parsed
 
     return {
         "ok": True,
@@ -384,9 +378,9 @@ def generate_env_from_example(project_root: Path) -> dict:
 # ═══════════════════════════════════════════════════════════════════
 
 from .infra_ops import (  # noqa: F401, E402
-    iac_status,
-    iac_resources,
-    infra_status,
     env_card_status,
+    iac_resources,
+    iac_status,
+    infra_status,
 )
 

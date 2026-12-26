@@ -258,7 +258,7 @@ class CFamilyParser(BaseParser):
         blocks = _RE_BLOCK_COMMENT.findall(source)
         comment = sum(c.count("\n") + 1 for c in blocks)
         comment += len(_RE_LINE_COMMENT.findall(source))
-        blank = sum(1 for l in lines if not l.strip())
+        blank = sum(1 for line in lines if not line.strip())
         code = max(0, total - blank - comment)
 
         funcs = [s for s in symbols if s.kind == "function"]

@@ -9,10 +9,7 @@ from __future__ import annotations
 
 import os
 import platform
-import re
 from pathlib import Path
-
-from src.core.services.tool_install.data.profile_maps import _PROFILE_MAP
 
 logger = __import__('logging').getLogger(__name__)
 
@@ -41,11 +38,11 @@ def _render_template(template: str, inputs: dict) -> str:
     """
     # Built-in variables (environment-sourced)
     machine = platform.machine().lower()
-    _ARCH_MAP = {"x86_64": "amd64", "aarch64": "arm64", "armv7l": "armhf"}
+    _arch_map = {"x86_64": "amd64", "aarch64": "arm64", "armv7l": "armhf"}
     builtins = {
         "user": os.getenv("USER", os.getenv("LOGNAME", "unknown")),
         "home": str(Path.home()),
-        "arch": _ARCH_MAP.get(machine, machine),
+        "arch": _arch_map.get(machine, machine),
         "nproc": str(os.cpu_count() or 1),
     }
     # Distro detection (lightweight)

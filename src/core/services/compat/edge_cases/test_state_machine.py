@@ -8,7 +8,7 @@ from __future__ import annotations
 import pytest
 
 from ..lifecycle.state_machine import (
-    InvalidTransition,
+    InvalidTransitionError,
     StepState,
     StepStateMachine,
     determine_state,
@@ -65,7 +65,7 @@ class TestInvalidTransitions:
         sm.load_from_plan([{"id": "s1", "label": "Step 1"}])
         sm.transition("s1", StepState.RUNNING)
         sm.transition("s1", StepState.PASSED)
-        with pytest.raises(InvalidTransition):
+        with pytest.raises(InvalidTransitionError):
             sm.transition("s1", StepState.RUNNING)
 
     def test_failed_to_passed_rejected(self):
@@ -73,21 +73,21 @@ class TestInvalidTransitions:
         sm.load_from_plan([{"id": "s1", "label": "Step 1"}])
         sm.transition("s1", StepState.RUNNING)
         sm.transition("s1", StepState.FAILED)
-        with pytest.raises(InvalidTransition):
+        with pytest.raises(InvalidTransitionError):
             sm.transition("s1", StepState.PASSED)
 
     def test_skipped_is_terminal(self):
         sm = StepStateMachine("test")
         sm.load_from_plan([{"id": "s1", "label": "Step 1"}])
         sm.transition("s1", StepState.SKIPPED)
-        with pytest.raises(InvalidTransition):
+        with pytest.raises(InvalidTransitionError):
             sm.transition("s1", StepState.RUNNING)
 
     def test_blocked_to_passed_rejected(self):
         sm = StepStateMachine("test")
         sm.load_from_plan([{"id": "s1", "label": "Step 1"}])
         sm.transition("s1", StepState.BLOCKED)
-        with pytest.raises(InvalidTransition):
+        with pytest.raises(InvalidTransitionError):
             sm.transition("s1", StepState.PASSED)
 
 
@@ -125,7 +125,7 @@ class TestDetermineState:
     """Test the determine_state function."""
 
     def test_ok_no_findings_passes(self):
-        state, meta = determine_state({"ok": True, "summary": "Done"})
+        state, _meta = determine_state({"ok": True, "summary": "Done"})
         assert state == StepState.PASSED
 
     def test_not_ok_fails(self):
@@ -147,7 +147,7 @@ class TestDetermineState:
             fix_available = True
             is_transitive = True
             source_module = "core"
-        state, meta = determine_state(
+        state, _meta = determine_state(
             {"ok": True},
             findings=[F()],
             blocking_modules=["core"],
@@ -155,7 +155,7 @@ class TestDetermineState:
         assert state == StepState.BLOCKED
 
     def test_verification_failed(self):
-        state, meta = determine_state({"ok": True}, verification_passed=False)
+        state, _meta = determine_state({"ok": True}, verification_passed=False)
         assert state == StepState.FAILED
 
 

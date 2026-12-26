@@ -6,7 +6,6 @@ Pure data, no logic.
 
 from __future__ import annotations
 
-
 _BREW_HANDLERS: list[dict] = [
         {
             "pattern": r"No formulae found|No available formula",

@@ -1,27 +1,22 @@
 """Tests for code_analyzer shared library module."""
 
+import ast
 import textwrap
 from pathlib import Path
 
-import pytest
-
 from src.core.data.script_templates.lib.code_analyzer import (
-    ClassInfo,
-    FieldInfo,
     MethodInfo,
     ProjectAnalysis,
-    analyze_file,
-    analyze_python_project,
     _extract_bases,
     _extract_class,
     _extract_fields,
     _extract_methods,
-    _visibility_from_name,
     _is_abstract,
     _node_to_str,
+    _visibility_from_name,
+    analyze_file,
+    analyze_python_project,
 )
-import ast
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  Helpers
@@ -515,7 +510,7 @@ def test_analyze_file_inheritance(tmp_path):
         class Child(Parent): pass
     """)
     classes = analyze_file(p, tmp_path)
-    child = [c for c in classes if c.name == "Child"][0]
+    child = next(c for c in classes if c.name == "Child")
     assert child.bases == ["Parent"]
 
 

@@ -6,7 +6,6 @@ Pure data, no logic.
 
 from __future__ import annotations
 
-
 _ZYPPER_HANDLERS: list[dict] = [
         {
             "pattern": (

@@ -16,14 +16,16 @@ Fail-safe: tracking failures never break the wrapped action.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import time
-from contextlib import contextmanager
+from collections.abc import Callable
+from contextlib import contextmanager, suppress
 from datetime import UTC, datetime
 from functools import wraps
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -106,10 +108,8 @@ def load_runs(project_root: Path, n: int = 50) -> list[dict]:
             line = line.strip()
             if not line:
                 continue
-            try:
+            with suppress(json.JSONDecodeError):
                 entries.append(json.loads(line))
-            except json.JSONDecodeError:
-                pass
     except OSError:
         return []
 
@@ -354,16 +354,14 @@ def run_tracked(
                 # Flask handlers return either:
                 #   jsonify(dict)           → Response object
                 #   jsonify(dict), 400      → (Response, int) tuple
-                try:
+                # metadata extraction failure is non-fatal
+                with contextlib.suppress(Exception):
                     _extract_run_metadata(response, run, summary_key, ok_key)
-                except Exception:
-                    pass  # metadata extraction failure is non-fatal
 
                 # Inject run_id into the response JSON
-                try:
+                # injection failure is non-fatal
+                with contextlib.suppress(Exception):
                     response = _inject_run_id(response, run["run_id"])
-                except Exception:
-                    pass  # injection failure is non-fatal
 
                 return response
 
@@ -423,7 +421,7 @@ def _safe_metadata_value(value: Any) -> Any:
         return value
     if isinstance(value, list):
         if len(value) > 20:
-            return value[:20] + [f"… +{len(value) - 20} more"]
+            return [*value[:20], f"… +{len(value) - 20} more"]
         return value
     return value
 
@@ -460,15 +458,13 @@ def _extract_run_metadata(
         data = {}
 
     # ── Step 1: Status ────────────────────────────────────────────
-    if status_code >= 400:
-        run["status"] = "failed"
-    elif ok_key in data and not data[ok_key]:
+    if status_code >= 400 or (ok_key in data and not data[ok_key]):
         run["status"] = "failed"
     else:
         run["status"] = "ok"
 
     # ── Step 2: Summary ───────────────────────────────────────────
-    if summary_key in data and data[summary_key]:
+    if data.get(summary_key):
         run["summary"] = str(data[summary_key])
     elif summary_key != "message" and "message" in data and data["message"]:
         run["summary"] = str(data["message"])

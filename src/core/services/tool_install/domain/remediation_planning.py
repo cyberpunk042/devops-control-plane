@@ -21,18 +21,13 @@ import shutil
 from typing import Any
 
 from src.core.services.tool_install.data.recipes import TOOL_RECIPES
-from src.core.services.tool_install.data.remediation_handlers import (
-    LIB_TO_PACKAGE_MAP,
-    VALID_STRATEGIES,
-)
-from src.core.services.tool_install.resolver.dynamic_dep_resolver import (
-    resolve_package_group,
-)
 from src.core.services.tool_install.domain.handler_matching import (
     _collect_all_options,
     _sort_options,
 )
-
+from src.core.services.tool_install.resolver.dynamic_dep_resolver import (
+    resolve_package_group,
+)
 
 # ── Always-available fallback actions ───────────────────────────
 
@@ -128,7 +123,7 @@ def _compute_availability(
         container = system_profile.get("container", {})
         system_type = system_profile.get("system", "")
 
-        _REQUIRES_CHECKS = {
+        _requires_checks = {
             "has_systemd": lambda: caps.get("has_systemd", False),
             "has_openrc": lambda: (
                 system_profile.get("init_system", {}).get("type") == "openrc"
@@ -143,7 +138,7 @@ def _compute_availability(
         }
 
         for cond, expected in requires.items():
-            checker = _REQUIRES_CHECKS.get(cond)
+            checker = _requires_checks.get(cond)
             if checker is None:
                 continue  # Unknown condition — skip (schema validates)
             actual = checker()
@@ -201,12 +196,15 @@ def _compute_availability(
                     return "locked", "brew not installed", ["brew"], None
 
             # Native PMs: tied to the distro — impossible if missing
-            elif target_method in _NATIVE_PMS:
-                if available_pms and target_method not in available_pms:
-                    return "impossible", None, None, (
-                        f"Package manager '{target_method}' is not "
-                        f"available on this system"
-                    )
+            elif (
+                target_method in _NATIVE_PMS
+                and available_pms
+                and target_method not in available_pms
+            ):
+                return "impossible", None, None, (
+                    f"Package manager '{target_method}' is not "
+                    f"available on this system"
+                )
 
         # ── Language ecosystem PM gate ─────────────────────────
         if target_method in _LANG_PMS:

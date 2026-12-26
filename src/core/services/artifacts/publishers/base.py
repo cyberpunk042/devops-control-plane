@@ -8,11 +8,10 @@ so the frontend build modal can display publish progress identically.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import Generator
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Generator
 
-from ..engine import ArtifactTarget
 from ..builders.base import (  # noqa: F401 — re-export for publishers
     ArtifactStageInfo,
     evt_log,
@@ -22,6 +21,7 @@ from ..builders.base import (  # noqa: F401 — re-export for publishers
     evt_stage_error,
     evt_stage_start,
 )
+from ..engine import ArtifactTarget
 
 
 @dataclass

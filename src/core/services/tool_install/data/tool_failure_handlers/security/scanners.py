@@ -7,7 +7,6 @@ Pure data, no logic.
 
 from __future__ import annotations
 
-
 _TRIVY_HANDLERS: list[dict] = [
             # ── Aqua Security GPG key / repo setup failure ───────
             # The apt/dnf install requires adding Aqua Security's

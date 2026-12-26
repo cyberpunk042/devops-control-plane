@@ -31,7 +31,7 @@ import json
 import logging
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -55,7 +55,7 @@ def _make_snapshot_id(card_key: str) -> str:
     safe for filenames and git tag names.
     """
     safe_key = card_key.replace(":", "_").replace("/", "_")
-    ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    ts = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
     return f"{safe_key}_{ts}"
 
 
@@ -78,7 +78,7 @@ def _load_pending(project_root: Path) -> dict[str, dict[str, Any]]:
         return {}
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, IOError):
+    except (OSError, json.JSONDecodeError):
         return {}
 
     # Current format: dict keyed by card_key
@@ -141,7 +141,7 @@ def stage_audit(
 
     now = time.time()
     snapshot_id = _make_snapshot_id(card_key)
-    iso = datetime.fromtimestamp(now, tz=timezone.utc).isoformat()
+    iso = datetime.fromtimestamp(now, tz=UTC).isoformat()
 
     snapshot: dict[str, Any] = {
         "snapshot_id": snapshot_id,

@@ -12,14 +12,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
 
 def _fix(code: str, feature_id: str) -> str:
     """Apply fix to code and return the result."""
+    from ..analysis.engine import DetectionEngine
     from ..backends.python_backend import PythonBackend
     from ..database.registry import FeatureRegistry
-    from ..analysis.engine import DetectionEngine
     from ..fix.engine import FixEngine
 
     registry = FeatureRegistry.load()
@@ -70,7 +68,7 @@ class TestDatetimeUTCFix:
         )
         # All UTC usages should be replaced
         lines = result.split("\n")
-        utc_only = [l for l in lines if "UTC" in l and "timezone.utc" not in l and "import" not in l]
+        utc_only = [line for line in lines if "UTC" in line and "timezone.utc" not in line and "import" not in line]
         assert len(utc_only) == 0, f"Found unreplaced UTC: {utc_only}"
 
 

@@ -16,12 +16,21 @@ return ``None`` or empty results without raising.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import re
-import urllib.request
-import urllib.error
+import threading as _threading
+import time as _time
 from pathlib import Path
+
+from src.core.services.wsl_transport.ps_bridge import (
+    bridge_connect as _bridge_connect,
+    bridge_disconnect as _bridge_disconnect,
+    bridge_send as _bridge_send,
+    bridge_status,
+    warm_bridge,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -215,6 +224,7 @@ def create_tab(url: str, *, port: int | None = None) -> dict | None:
         The target dict for the new tab, or None on failure.
     """
     from urllib.parse import quote
+
     from src.core.services.wsl_transport.router import get_router
 
     target_port = port if port is not None else _DEFAULT_PORT
@@ -230,16 +240,12 @@ def create_tab(url: str, *, port: int | None = None) -> dict | None:
 # ── Session Pool ──────────────────────────────────────────────
 
 
-import threading as _threading
-import time as _time
-
-
 class _PoolEntry:
     """Wrapper tracking last-used time for a pooled CdpSession."""
 
-    __slots__ = ("session", "last_used")
+    __slots__ = ("last_used", "session")
 
-    def __init__(self, session: "CdpSession") -> None:
+    def __init__(self, session: CdpSession) -> None:
         self.session = session
         self.last_used = _time.monotonic()
 
@@ -264,7 +270,7 @@ class _SessionPool:
         self._pool: dict[tuple[str, int], _PoolEntry] = {}
         self._lock = _threading.Lock()
 
-    def get(self, ws_url: str) -> "CdpSession | None":
+    def get(self, ws_url: str) -> CdpSession | None:
         """Return a pooled session for this URL + current thread.
 
         Returns None if no pooled session exists or if it's no longer
@@ -283,17 +289,15 @@ class _SessionPool:
             entry.touch()
             return entry.session
 
-    def put(self, ws_url: str, session: "CdpSession") -> None:
+    def put(self, ws_url: str, session: CdpSession) -> None:
         """Pool a connected session for reuse."""
         key = (ws_url, _threading.get_ident())
         with self._lock:
             # Close any existing session for this slot
             old = self._pool.get(key)
             if old is not None and old.session is not session:
-                try:
+                with contextlib.suppress(Exception):
                     old.session.close()
-                except Exception:
-                    pass
             self._pool[key] = _PoolEntry(session)
 
     def evict_port(self, port: int) -> None:
@@ -310,10 +314,8 @@ class _SessionPool:
             ]
             for key in to_remove:
                 entry = self._pool.pop(key)
-                try:
+                with contextlib.suppress(Exception):
                     entry.session.close()
-                except Exception:
-                    pass
 
     def _reap_stale_locked(self) -> None:
         """Remove sessions idle > MAX_IDLE (caller holds lock)."""
@@ -324,10 +326,8 @@ class _SessionPool:
         ]
         for key in stale:
             entry = self._pool.pop(key)
-            try:
+            with contextlib.suppress(Exception):
                 entry.session.close()
-            except Exception:
-                pass
 
 
 # Module-level singleton
@@ -368,7 +368,7 @@ def warm(port: int = _DEFAULT_PORT, *, silent: bool = False) -> dict:
     router = get_router()
 
     # Probe channels for this port
-    probe_results = router.probe(port)
+    router.probe(port)
 
     # ── Channel lifecycle: auto-restart proxy / detect IP change ──
     try:
@@ -387,6 +387,7 @@ def warm(port: int = _DEFAULT_PORT, *, silent: bool = False) -> dict:
         )
         try:
             from flask import current_app
+
             from src.core.services.notifications import create_notification
             project_root = Path(current_app.config["PROJECT_ROOT"])
             create_notification(
@@ -440,6 +441,7 @@ def _warm_channel_lifecycle(
        auto-restart the proxy silently for resilience.
     """
     import json as _json
+
     from src.core.services.wsl_transport.network import resolve_host_ip
 
     state_file = project_root / ".state" / "wsl_channel.json"
@@ -496,11 +498,12 @@ def _warm_channel_lifecycle(
     # ── Same IP, auto-restart ephemeral tunnel if needed ──
     # All of python_proxy, socat, ssh are ephemeral (die with app).
     # netsh creates persistent OS-level rules and needs no restart.
-    _EPHEMERAL_METHODS = {"python_proxy", "socat", "ssh"}
+    _ephemeral_methods = {"python_proxy", "socat", "ssh"}
 
-    if stored_method in _EPHEMERAL_METHODS:
+    if stored_method in _ephemeral_methods:
         from src.core.services.wsl_transport.tunnel_backends import (
-            get_active_tunnel, start_tunnel,
+            get_active_tunnel,
+            start_tunnel,
         )
         tunnel = get_active_tunnel()
         if tunnel and tunnel.is_running:
@@ -591,23 +594,9 @@ def evaluate_js(
 
 # _PyWebSocket has moved to wsl_transport.websocket.PyWebSocket.
 # This alias keeps all in-file callers working without change.
-from src.core.services.wsl_transport.websocket import PyWebSocket as _PyWebSocket
-
-
 # ── Pre-warmed PowerShell bridge (delegates to wsl_transport.ps_bridge) ──
-
 # Bridge management has moved to wsl_transport.ps_bridge.
 # These thin wrappers preserve the internal call sites.
-
-from src.core.services.wsl_transport.ps_bridge import (
-    warm_bridge,
-    bridge_status,
-    bridge_connect as _bridge_connect,
-    bridge_disconnect as _bridge_disconnect,
-    bridge_send as _bridge_send,
-    cleanup_stale_bridge,
-)
-
 
 
 # ── CdpSession ─────────────────────────────────────────────────
@@ -636,8 +625,13 @@ class CdpSession:
     """
 
     __slots__ = (
-        "_ws", "_fresh_process", "_connected", "_cmd_id",
-        "_ws_url", "_mode", "_script_path",
+        "_cmd_id",
+        "_connected",
+        "_fresh_process",
+        "_mode",
+        "_script_path",
+        "_ws",
+        "_ws_url",
     )
 
     def __init__(self, ws_url: str, connect_timeout: float = 10.0):
@@ -707,9 +701,9 @@ class CdpSession:
         self, ws_url: str, connect_timeout: float,
     ) -> None:
         """Last resort: start a fresh PowerShell process (~3s)."""
+        import os
         import subprocess
         import tempfile
-        import os
 
         ws_url_safe = ws_url.replace("'", "''")
         ps_script = (
@@ -909,10 +903,8 @@ class CdpSession:
             self._connected = False
             return None
         finally:
-            try:
+            with contextlib.suppress(Exception):
                 self._ws._sock.settimeout(old_timeout)
-            except Exception:
-                pass
 
     def _evaluate_fresh_ps(
         self, cmd: str, timeout: float,
@@ -952,10 +944,8 @@ class CdpSession:
         import os
 
         if self._mode == "python" and self._ws:
-            try:
+            with contextlib.suppress(Exception):
                 self._ws.close()
-            except Exception:
-                pass
             self._ws = None
 
         if self._mode == "bridge":
@@ -968,19 +958,15 @@ class CdpSession:
                     self._fresh_process.stdin.flush()
                     self._fresh_process.wait(timeout=3.0)
                 except Exception:
-                    try:
+                    with contextlib.suppress(Exception):
                         self._fresh_process.kill()
-                    except Exception:
-                        pass
             self._fresh_process = None
 
         self._connected = False
 
         if self._script_path:
-            try:
+            with contextlib.suppress(OSError):
                 os.unlink(self._script_path)
-            except OSError:
-                pass
             self._script_path = None
 
     def __enter__(self):
@@ -990,7 +976,8 @@ class CdpSession:
         self.close()
 
     def __del__(self):
-        try:
+        # Not contextlib.suppress: module globals may already be gone here
+        try:  # noqa: SIM105
             self.close()
         except (ImportError, TypeError):
             pass  # Python interpreter shutting down

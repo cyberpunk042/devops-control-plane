@@ -107,9 +107,15 @@ class _PlanRun:
     """Tracks a single active plan execution."""
 
     __slots__ = (
-        "run_id", "plan_id", "thread", "stop_event",
-        "resume_event", "paused", "current_step_sequence",
-        "skip_requested", "pending_var_updates",
+        "current_step_sequence",
+        "paused",
+        "pending_var_updates",
+        "plan_id",
+        "resume_event",
+        "run_id",
+        "skip_requested",
+        "stop_event",
+        "thread",
     )
 
     def __init__(self, run_id: str, plan_id: str):

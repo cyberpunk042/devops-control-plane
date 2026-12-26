@@ -403,7 +403,7 @@ def _edit_xml_version(path, project_root, new_value, mode, patterns, desc):
             nc = re.sub(p, rf"\g<1>{new_value}\g<3>", nc)
     if not olds:
         return {"ok": True, "can_apply": False, "preview_type": "info",
-                "summary": f"No {desc} found", "detail": f"Add the version property manually."}
+                "summary": f"No {desc} found", "detail": "Add the version property manually."}
     if mode == "preview":
         return {"ok": True, "can_apply": True, "preview_type": "diff",
                 "summary": f"Update {rel}", "file": rel, "old_value": olds[0], "new_value": new_value}

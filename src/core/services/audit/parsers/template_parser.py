@@ -658,10 +658,7 @@ class TemplateParser(BaseParser):
         analyzer = _ANALYZERS.get(engine)
         if analyzer is not None:
             # Pug needs lines for indentation analysis
-            if engine == "pug":
-                tmpl_metrics = _analyze_pug(source, lines)
-            else:
-                tmpl_metrics = analyzer(source)
+            tmpl_metrics = _analyze_pug(source, lines) if engine == "pug" else analyzer(source)
         else:
             tmpl_metrics = _analyze_generic(source, engine)
 

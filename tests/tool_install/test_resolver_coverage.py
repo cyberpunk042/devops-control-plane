@@ -21,14 +21,13 @@ from unittest.mock import patch
 
 import pytest
 
-from src.core.services.tool_install.data.recipes import TOOL_RECIPES
 from src.core.services.tool_install.data.recipe_schema import (
     validate_all_recipes,
     validate_recipe,
 )
+from src.core.services.tool_install.data.recipes import TOOL_RECIPES
 from src.core.services.tool_install.resolver.plan_resolution import resolve_install_plan
 from tests.tool_install.simulated_profiles import PROFILES
-
 
 logger = logging.getLogger(__name__)
 
@@ -55,7 +54,7 @@ class TestRecipeSchema:
             for tid, errs in sorted(errors.items()):
                 for e in errs:
                     lines.append(f"  {tid}: {e}")
-            pytest.fail(f"Schema errors found:\n" + "\n".join(lines))
+            pytest.fail("Schema errors found:\n" + "\n".join(lines))
 
     @pytest.mark.parametrize("default,expected", [
         ({"linux": ["a"], "darwin": ["b"]}, None),
@@ -319,7 +318,6 @@ class TestResolverCoverage:
             "zypper": "zypper",
             "brew": "brew",
         }
-        wrong_pms = {k: v for k, v in pm_commands.items() if k != pm}
 
         for step in result.get("steps", []):
             if step["type"] != "packages":

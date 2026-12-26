@@ -88,7 +88,7 @@ def create(
     stats = manifest.get("stats", {})
     click.echo(f"   Files: {stats.get('total_files', '?')}")
     if result.get("encrypted"):
-        click.echo(f"   🔒 Encrypted")
+        click.echo("   🔒 Encrypted")
 
 
 @backup.command("list")

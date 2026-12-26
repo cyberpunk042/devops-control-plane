@@ -9,13 +9,12 @@ import textwrap
 from pathlib import Path
 
 from src.core.services.ci.ops import (
+    _check_stack_coverage,
+    _gather_ci_content,
+    _parse_gitlab_ci,
     ci_status,
     ci_workflows,
-    _parse_gitlab_ci,
-    _gather_ci_content,
-    _check_stack_coverage,
 )
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  ci_status — provider detection

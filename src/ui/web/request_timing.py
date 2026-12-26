@@ -28,7 +28,7 @@ import atexit
 import sys
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from flask import Flask, g, request
 
@@ -163,7 +163,7 @@ def print_summary() -> None:
     out.write(f"  SSE streams:    {len(sse_records)}\n")
     out.write(f"  API calls:      {len(api_records)}\n")
     out.write(f"  Peak concurrent: {_BOLD}{_peak_concurrent}{_RESET} threads\n")
-    out.write(f"\n")
+    out.write("\n")
 
     # ── 1. Page Load Timelines ───────────────────────────────────
     # Group by GET / (page loads)
@@ -212,7 +212,7 @@ def print_summary() -> None:
                 out.write(f"    {_YELLOW}Blocking (>500ms): {len(over_500)}{_RESET}\n")
                 for r in sorted(over_500, key=lambda r: -r.duration_ms):
                     out.write(f"      {_RED}▸ {r.duration_ms:7.0f}ms{_RESET}  {r.method} {r.path}\n")
-            out.write(f"\n")
+            out.write("\n")
 
     # ── 2. Full Request Timeline ─────────────────────────────────
     out.write(f"{_BOLD}  ── Request Timeline ──{_RESET}\n\n")
@@ -261,7 +261,7 @@ def print_summary() -> None:
 
         prev_end = r.end
 
-    out.write(f"\n")
+    out.write("\n")
 
     # ── 3. Slowest Endpoints ─────────────────────────────────────
     out.write(f"{_BOLD}  ── Top 15 Slowest Requests ──{_RESET}\n\n")
@@ -277,7 +277,7 @@ def print_summary() -> None:
             f"  {color}{r.duration_ms:7.0f}ms{_RESET}  "
             f"{r.method:4}  {r.path}\n"
         )
-    out.write(f"\n")
+    out.write("\n")
 
     # ── 4. Per-Endpoint Aggregate ────────────────────────────────
     endpoint_stats: dict[str, dict] = {}
@@ -308,7 +308,7 @@ def print_summary() -> None:
                 f"{s['max_ms']:6.0f}ms  "
                 f"{key}\n"
             )
-        out.write(f"\n")
+        out.write("\n")
 
     # ── 5. Gap Analysis ──────────────────────────────────────────
     non_sse = [r for r in records if r.path != '/api/events']
@@ -322,14 +322,14 @@ def print_summary() -> None:
 
     if gaps:
         out.write(f"{_BOLD}  ── Gaps (>200ms with no request served) ──{_RESET}\n\n")
-        for gap_s, at, before, after in sorted(gaps, key=lambda g: -g[0]):
+        for gap_s, _at, before, after in sorted(gaps, key=lambda g: -g[0]):
             gap_ms = gap_s * 1000
             color = _RED if gap_ms > 2000 else (_YELLOW if gap_ms > 500 else _RESET)
             out.write(
                 f"  {color}{gap_ms:7.0f}ms{_RESET}  "
                 f"after {before.path} → before {after.path}\n"
             )
-        out.write(f"\n")
+        out.write("\n")
 
     # ── 6. Thread concurrency over time ──────────────────────────
     unique_threads = {r.thread_id for r in records}

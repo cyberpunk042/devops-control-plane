@@ -7,12 +7,10 @@ Uses the docker CLI — never the Docker API directly.
 
 from __future__ import annotations
 
-import json
 import logging
 import shutil
 import subprocess
 import time
-from pathlib import Path
 
 from src.adapters.base import Adapter, ExecutionContext
 from src.core.models.action import Receipt

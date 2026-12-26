@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import shutil
-import subprocess
 from pathlib import Path
 from typing import Any
 
-from .common import run_docker, run_compose
-
-import re
+from .common import run_docker
 
 logger = logging.getLogger(__name__)
 
@@ -157,8 +155,8 @@ def docker_status(project_root: Path) -> dict:
         }
 
     # Version, daemon check, compose — all independent, run in parallel
-    from concurrent.futures import ThreadPoolExecutor
     import subprocess as _sp
+    from concurrent.futures import ThreadPoolExecutor
 
     def _get_version():
         try:
@@ -257,10 +255,9 @@ def _parse_dockerfile(path: Path, rel_path: str) -> dict:
             for token in tokens:
                 # Remove protocol suffix (e.g. 8080/tcp)
                 port_str = token.split("/")[0]
-                try:
+                # skip non-numeric (e.g. $PORT)
+                with contextlib.suppress(ValueError):
                     result["ports"].append(int(port_str))
-                except ValueError:
-                    pass  # skip non-numeric (e.g. $PORT)
 
     # Validation warnings
     if not has_content:

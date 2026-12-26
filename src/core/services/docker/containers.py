@@ -8,18 +8,18 @@ import time
 from collections.abc import Generator
 from pathlib import Path
 
+from src.core.services.audit_helpers import make_auditor
+
 from .common import (
-    run_docker,
     run_compose,
-    run_docker_stream,
     run_compose_stream,
+    run_docker,
+    run_docker_stream,
 )
 from .detect import find_compose_file
 
 logger = logging.getLogger(__name__)
 
-
-from src.core.services.audit_helpers import make_auditor
 
 _audit = make_auditor("docker")
 
@@ -296,10 +296,7 @@ def docker_compose_status(project_root: Path) -> dict:
     try:
         # Try JSON array first
         parsed = json.loads(output)
-        if isinstance(parsed, list):
-            raw_list = parsed
-        else:
-            raw_list = [parsed]
+        raw_list = parsed if isinstance(parsed, list) else [parsed]
     except json.JSONDecodeError:
         # Fallback: line-delimited JSON
         raw_list = []
@@ -417,7 +414,7 @@ def docker_build(project_root: Path, *, service: str | None = None, no_cache: bo
 
     _audit(
         "📦 Docker Build",
-        f"Image built" + (f" for {service}" if service else "") + (" (no-cache)" if no_cache else ""),
+        "Image built" + (f" for {service}" if service else "") + (" (no-cache)" if no_cache else ""),
         action="built",
         target=service or "all",
     )
@@ -450,7 +447,7 @@ def docker_up(project_root: Path, *, service: str | None = None, detach: bool = 
 
     _audit(
         "▶️ Docker Up",
-        f"Compose services started" + (f" ({service})" if service else ""),
+        "Compose services started" + (f" ({service})" if service else ""),
         action="started",
         target=service or "all",
     )
@@ -480,7 +477,7 @@ def docker_down(project_root: Path, *, volumes: bool = False) -> dict:
 
     _audit(
         "⏹️ Docker Down",
-        f"Compose services stopped" + (" (+volumes)" if volumes else ""),
+        "Compose services stopped" + (" (+volumes)" if volumes else ""),
         action="stopped",
         target="all",
         before_state={"remove_volumes": volumes},
@@ -511,7 +508,7 @@ def docker_restart(project_root: Path, *, service: str | None = None) -> dict:
 
     _audit(
         "🔄 Docker Restart",
-        f"Compose services restarted" + (f" ({service})" if service else ""),
+        "Compose services restarted" + (f" ({service})" if service else ""),
         action="restarted",
         target=service or "all",
     )

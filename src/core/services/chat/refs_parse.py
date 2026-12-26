@@ -17,8 +17,7 @@ Autocomplete lives in ``refs_autocomplete.py``.
 from __future__ import annotations
 
 import re
-from datetime import datetime, timezone
-
+from datetime import UTC, datetime
 
 # ── Reference pattern ───────────────────────────────────────────
 #
@@ -45,8 +44,8 @@ def _relative_time(iso_str: str) -> str:
     try:
         dt = datetime.fromisoformat(iso_str.replace("Z", "+00:00"))
         if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
-        diff = datetime.now(timezone.utc) - dt
+            dt = dt.replace(tzinfo=UTC)
+        diff = datetime.now(UTC) - dt
         secs = int(diff.total_seconds())
         if secs < 60:
             return "just now"

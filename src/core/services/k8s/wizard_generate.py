@@ -6,8 +6,8 @@ import logging
 from pathlib import Path
 
 from .generate import (
-    _build_pod_template,
     _api_version_for_kind,
+    _build_pod_template,
 )
 
 logger = logging.getLogger(__name__)
@@ -497,8 +497,9 @@ def _build_kustomization_files(
     from .env file. When secret_vars is non-empty, adds secretGenerator
     pulling from .env.secret file.
     """
-    import yaml
     import posixpath
+
+    import yaml
 
     # Collect YAML filenames relative to their directory
     resource_names: list[str] = []
@@ -714,6 +715,7 @@ def generate_k8s_wizard(
         {"ok": True, "files": [{path, content, reason}, ...]}
     """
     import yaml
+
     from src.core.models.template import GeneratedFile
 
     if not resources:

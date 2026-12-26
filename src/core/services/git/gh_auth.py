@@ -8,6 +8,7 @@ browser-based device flow auth.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import shutil
 from pathlib import Path
@@ -27,9 +28,7 @@ def gh_auth_logout(project_root: Path) -> dict:
     if not shutil.which("gh"):
         return {"error": "gh CLI not installed"}
 
-    # Determine current hostname
-    r_host = run_gh("auth", "status", cwd=project_root)
-    # Default to github.com
+    # Only github.com is supported here
     hostname = "github.com"
 
     r = run_gh(
@@ -103,7 +102,7 @@ def gh_auth_login(
         }
 
     # ── Interactive / Auto-drive mode: spawn terminal ──
-    from src.core.services.terminal_ops import spawn_terminal, spawn_terminal_script
+    from src.core.services.terminal_ops import spawn_terminal_script
 
     if auto_drive:
         # Generate a driven script following the sentinel pattern:
@@ -389,10 +388,8 @@ def gh_auth_device_start(project_root: Path) -> dict:
 
         # Answer terminal size query (\x1b[6n) if present
         if "\x1b[6n" in output:
-            try:
+            with contextlib.suppress(OSError):
                 os.write(master_fd, b"\x1b[24;80R")  # Report 24 rows, 80 cols
-            except OSError:
-                pass
             output = output.replace("\x1b[6n", "")
 
         # Look for the one-time code (format: XXXX-XXXX)
@@ -409,10 +406,8 @@ def gh_auth_device_start(project_root: Path) -> dict:
         if exit_code is None:
             proc.terminate()
             exit_code = "timeout"
-        try:
+        with contextlib.suppress(OSError):
             os.close(master_fd)
-        except OSError:
-            pass
         clean = re.sub(r"\x1b\[[0-9;]*[a-zA-Z]", "", output)
         logger.warning("Could not extract device code from gh output "
                        "(exit=%s): %s", exit_code, clean[:500])
@@ -433,10 +428,8 @@ def gh_auth_device_start(project_root: Path) -> dict:
     )
 
     # Send Enter to proceed past the "Press Enter" prompt
-    try:
+    with contextlib.suppress(OSError):
         os.write(master_fd, b"\n")
-    except OSError:
-        pass
 
     # Store session for polling
     session_id = str(uuid.uuid4())[:8]
@@ -498,10 +491,8 @@ def gh_auth_device_poll(session_id: str, project_root: Path) -> dict:
 
             # Respond to terminal size queries so gh doesn't hang
             if "\x1b[6n" in chunk:
-                try:
+                with contextlib.suppress(OSError):
                     os.write(master_fd, b"\x1b[24;80R")
-                except OSError:
-                    pass
     except OSError:
         pass  # FD closed or process died — that's fine
 
@@ -509,10 +500,8 @@ def gh_auth_device_poll(session_id: str, project_root: Path) -> dict:
 
     if rc is not None:
         # Process finished — clean up
-        try:
+        with contextlib.suppress(OSError):
             os.close(master_fd)
-        except OSError:
-            pass
         accumulated = session.get("output", "")
         del _device_sessions[session_id]
 
@@ -543,10 +532,8 @@ def gh_auth_device_poll(session_id: str, project_root: Path) -> dict:
     # Still running — check timeout (5 minutes)
     if time.time() - session["started"] > 300:
         proc.terminate()
-        try:
+        with contextlib.suppress(OSError):
             os.close(master_fd)
-        except OSError:
-            pass
         del _device_sessions[session_id]
         return {
             "ok": False,
@@ -632,28 +619,24 @@ def detect_platform_capabilities() -> dict:
     # Check /proc/version for android kernel
     if not is_android:
         try:
-            with open("/proc/version", "r") as f:
+            with open("/proc/version") as f:
                 if "android" in f.read().lower():
                     is_android = True
         except Exception:
             pass
 
     # Check for /system/build.prop (Android-specific)
-    if not is_android:
-        from pathlib import Path as _P
-        if _P("/system/build.prop").exists():
-            is_android = True
+    if not is_android and Path("/system/build.prop").exists():
+        is_android = True
 
     # Check for UserLAnd host mount
-    if not is_android:
-        from pathlib import Path as _P
-        if _P("/host-rootfs").exists():
-            is_android = True
+    if not is_android and Path("/host-rootfs").exists():
+        is_android = True
 
     # Check /proc/1/cgroup for android indicators
     if not is_android:
         try:
-            with open("/proc/1/cgroup", "r") as f:
+            with open("/proc/1/cgroup") as f:
                 cgroup = f.read().lower()
                 if "android" in cgroup or "/lxc/" in cgroup:
                     is_android = True

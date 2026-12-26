@@ -405,7 +405,7 @@ def _get_references(
     Falls back to empty list on any error.
     """
     try:
-        from src.core.services.peek import scan_and_resolve_all, build_symbol_index
+        from src.core.services.peek import build_symbol_index, scan_and_resolve_all
         sym_idx = build_symbol_index(project_root, block=False) or None
         refs, _unresolved, _pending = scan_and_resolve_all(
             content, doc_path, project_root, sym_idx,

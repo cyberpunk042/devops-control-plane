@@ -7,7 +7,7 @@ import sys
 
 import click
 
-from . import content, _resolve_project_root
+from . import _resolve_project_root, content
 
 
 @content.group()

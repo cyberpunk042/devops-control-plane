@@ -19,7 +19,6 @@ from enum import Enum
 
 from .code_analyzer import ClassInfo, ProjectAnalysis
 
-
 # ═══════════════════════════════════════════════════════════════════
 #  Data models
 # ═══════════════════════════════════════════════════════════════════
@@ -105,7 +104,7 @@ class ClassGraph:
         # Normalize: strip leading "src." so both "core.x" and "src.core.x" match
         norm_pkg = package.removeprefix("src.")
 
-        for node_id, node in self.nodes.items():
+        for _node_id, node in self.nodes.items():
             norm_node = node.package.removeprefix("src.")
             if norm_node == norm_pkg or norm_node.startswith(norm_pkg + "."):
                 filtered.add_node(node)
@@ -618,13 +617,16 @@ def _detect_dependencies(
                 target = _resolve_class_name(
                     param, classes_by_name, classes_by_qname,
                 )
-                if target and target != cls.qualified_name:
-                    if target not in existing_targets.get(cls.qualified_name, set()):
-                        graph.add_edge(GraphEdge(
-                            source=cls.qualified_name,
-                            target=target,
-                            relation=RelationType.DEPENDS,
-                        ))
+                if (
+                    target
+                    and target != cls.qualified_name
+                    and target not in existing_targets.get(cls.qualified_name, set())
+                ):
+                    graph.add_edge(GraphEdge(
+                        source=cls.qualified_name,
+                        target=target,
+                        relation=RelationType.DEPENDS,
+                    ))
 
             # Check return type
             if method.return_type:
@@ -632,13 +634,16 @@ def _detect_dependencies(
                 target = _resolve_class_name(
                     clean_ret, classes_by_name, classes_by_qname,
                 )
-                if target and target != cls.qualified_name:
-                    if target not in existing_targets.get(cls.qualified_name, set()):
-                        graph.add_edge(GraphEdge(
-                            source=cls.qualified_name,
-                            target=target,
-                            relation=RelationType.DEPENDS,
-                        ))
+                if (
+                    target
+                    and target != cls.qualified_name
+                    and target not in existing_targets.get(cls.qualified_name, set())
+                ):
+                    graph.add_edge(GraphEdge(
+                        source=cls.qualified_name,
+                        target=target,
+                        relation=RelationType.DEPENDS,
+                    ))
 
 
 # ═══════════════════════════════════════════════════════════════════

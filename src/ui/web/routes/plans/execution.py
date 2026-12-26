@@ -42,13 +42,13 @@ def plans_execute(plan_id: str):
 
     Returns ``run_id`` if started, or error if another plan is running.
     """
+    from src.core.services.event_bus import bus
+    from src.core.services.scripts.plan_executor import start_plan
+    from src.core.services.scripts.plan_storage import get_plan
     from src.core.services.scripts.plans import (
         BrowserConfig,
         PlanRunResult,
     )
-    from src.core.services.scripts.plan_executor import start_plan
-    from src.core.services.scripts.plan_storage import get_plan
-    from src.core.services.event_bus import bus
 
     root = _project_root()
     plan = get_plan(root, plan_id)

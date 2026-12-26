@@ -18,7 +18,6 @@ from unittest.mock import patch
 
 from src.core.services.k8s.validate import validate_manifests
 
-
 # ═══════════════════════════════════════════════════════════════════
 #  Helpers
 # ═══════════════════════════════════════════════════════════════════
@@ -2123,7 +2122,7 @@ spec:
 
         result = validate_manifests(tmp_path)
         msgs = _issue_messages(result, "error")
-        assert any("missing" in m.lower() and "base" in m.lower() or "not found" in m.lower() for m in msgs), \
+        assert any(("missing" in m.lower() and "base" in m.lower()) or "not found" in m.lower() for m in msgs), \
             f"Expected overlay missing base error, got: {msgs}"
 
 
@@ -2179,7 +2178,7 @@ spec:
 
         result = validate_manifests(tmp_path)
         msgs = _issue_messages(result, "error")
-        assert any("patch" in m.lower() and "nonexistent" in m.lower() or "not found" in m.lower() for m in msgs), \
+        assert any(("patch" in m.lower() and "nonexistent" in m.lower()) or "not found" in m.lower() for m in msgs), \
             f"Expected patch target not found error, got: {msgs}"
 
 
@@ -6134,8 +6133,8 @@ spec:
 
         ns_issues = [
             i for i in result["issues"]
-            if "namespace" in i["message"].lower() and "production" in i["message"].lower()
-            and "not defined" in i["message"].lower() or "no namespace" in i["message"].lower()
+            if ("namespace" in i["message"].lower() and "production" in i["message"].lower()
+            and "not defined" in i["message"].lower()) or "no namespace" in i["message"].lower()
         ]
         assert len(ns_issues) == 0, \
             f"Expected zero namespace warnings, got: {ns_issues}"
@@ -8007,7 +8006,7 @@ spec:
         Pessimistic: exact 1 warning with "Mixed:" prefix,
         mentions the orphaned filename.
         """
-        kust_dir = _make_kustomize(tmp_path, """\
+        _make_kustomize(tmp_path, """\
 resources:
 - deployment.yaml
 """, resource_files={

@@ -20,5 +20,5 @@ from flask import Blueprint
 
 integrations_bp = Blueprint("integrations", __name__)
 
-from . import git, github, gh_auth, gh_repo, remotes, history, terminal  # noqa: E402, F401
+from . import gh_auth, gh_repo, git, github, history, remotes, terminal  # noqa: E402, F401
 

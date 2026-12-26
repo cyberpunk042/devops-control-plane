@@ -26,10 +26,12 @@ audit_bp = Blueprint("audit", __name__, url_prefix="/api")
 # ── Import sub-modules to register their routes on audit_bp ──────
 # These imports MUST come after audit_bp is defined (circular import guard).
 
-from . import analysis          # noqa: E402, F401 — registers routes
-from . import staging           # noqa: E402, F401 — registers routes
-from . import tool_install      # noqa: E402, F401 — registers routes
-from . import tool_execution    # noqa: E402, F401 — registers routes
-from . import deep_detection    # noqa: E402, F401 — registers routes
-from . import offline_cache     # noqa: E402, F401 — registers routes
-from . import async_scan        # noqa: E402, F401 — registers routes
+from . import (  # noqa: E402 — needs the blueprint above
+    analysis,  # noqa: F401 — registers routes
+    async_scan,  # noqa: F401 — registers routes
+    deep_detection,  # noqa: F401 — registers routes
+    offline_cache,  # noqa: F401 — registers routes
+    staging,  # noqa: F401 — registers routes
+    tool_execution,  # noqa: F401 — registers routes
+    tool_install,  # noqa: F401 — registers routes
+)

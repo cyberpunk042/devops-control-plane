@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from typing import Any
 
 from ..models import PillarResult, PostureItem, RankLevel
 from ..ranking import load_tool_lifecycle, rank_tool_version, worst_rank

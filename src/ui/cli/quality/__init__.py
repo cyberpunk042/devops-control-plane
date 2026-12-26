@@ -139,7 +139,7 @@ def check(ctx: click.Context, tool: str | None, category: str | None, fix: bool,
                     click.echo(f"   ... ({len(lines) - 15} more lines)")
 
             if r.get("fixable"):
-                click.secho(f"   💡 Auto-fixable: run with --fix", fg="yellow")
+                click.secho("   💡 Auto-fixable: run with --fix", fg="yellow")
 
     click.echo()
     passed = result.get("passed", 0)
@@ -192,8 +192,8 @@ def generate() -> None:
 @click.pass_context
 def gen_config(ctx: click.Context, stack_name: str, write: bool) -> None:
     """Generate quality configs for a stack (e.g. python, node)."""
-    from src.core.services.quality.ops import generate_quality_config
     from src.core.services.docker_ops import write_generated_file
+    from src.core.services.quality.ops import generate_quality_config
 
     project_root = _resolve_project_root(ctx)
     result = generate_quality_config(project_root, stack_name)

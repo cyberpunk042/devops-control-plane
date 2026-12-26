@@ -31,8 +31,9 @@ import json
 import logging
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -117,7 +118,7 @@ def _load_from_disk() -> None:
 
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, IOError) as exc:
+    except (OSError, json.JSONDecodeError) as exc:
         logger.warning("posture cache: failed to load %s: %s", path, exc)
         return
 
@@ -179,10 +180,7 @@ def _save_to_disk() -> None:
 
             data = entry["data"]
             model_type = _MODEL_KEYS.get(key)
-            if model_type and hasattr(data, "to_dict"):
-                serialized = data.to_dict()
-            else:
-                serialized = data
+            serialized = data.to_dict() if model_type and hasattr(data, "to_dict") else data
 
             snapshot[key] = {
                 "data": serialized,
@@ -198,7 +196,7 @@ def _save_to_disk() -> None:
                 json.dumps(snapshot, default=str),
                 encoding="utf-8",
             )
-        except IOError as exc:
+        except OSError as exc:
             logger.warning("posture cache: failed to save: %s", exc)
 
 

@@ -154,7 +154,6 @@ def handle_check_dep_compat_pypi(ctx: UpgradeContext, mode: str) -> dict:
             pass
 
     findings = []
-    errors = []
 
     for pkg_name in sorted(packages):
         pkg_normalized = pkg_name.lower().replace("_", "-")
@@ -331,9 +330,9 @@ def handle_update_deps_interactive(ctx: UpgradeContext, mode: str) -> dict:
         "preview_type": "findings",
         "summary": f"Found alternatives for {len(alternatives)} incompatible package(s)",
         "detail": (
-            "These packages don't support Python {target} in their latest version. "
+            f"These packages don't support Python {ctx.target_floor} in their latest version. "
             "Below are older versions that do. Update your requirements accordingly."
-        ).format(target=ctx.target_floor),
+        ),
         "findings": [
             {
                 "package": a["package"],
@@ -582,7 +581,7 @@ def handle_discover_missing_deps(ctx: UpgradeContext, mode: str) -> dict:
                     is_local = True
                     break
                 # Check nested: src/core/data/script_templates/generators/api_route_scanner.py
-                for candidate in local_dir.rglob(f"{imp}.py"):
+                for _candidate in local_dir.rglob(f"{imp}.py"):
                     is_local = True
                     break
                 if is_local:
@@ -592,8 +591,8 @@ def handle_discover_missing_deps(ctx: UpgradeContext, mode: str) -> dict:
 
             # Skip stdlib modules that aren't in the _STDLIB set of _scan_module_imports
             # (tomllib is stdlib in 3.11+, not a pip package)
-            _EXTRA_STDLIB = {"tomllib", "graphlib", "zoneinfo", "importlib_metadata"}
-            if imp in _EXTRA_STDLIB:
+            _extra_stdlib = {"tomllib", "graphlib", "zoneinfo", "importlib_metadata"}
+            if imp in _extra_stdlib:
                 continue
 
             # Only include if it's a known pip package (in host mapping)
@@ -658,7 +657,7 @@ def handle_discover_missing_deps(ctx: UpgradeContext, mode: str) -> dict:
         for m in missing:
             findings.append({
                 "feature": f"{m['import_name']} → {m['package']}",
-                "file": f"requirements.txt",
+                "file": "requirements.txt",
                 "version": m["version"] or "latest",
             })
 

@@ -1,6 +1,10 @@
 """Environments — status, diff, infrastructure layer."""
 from __future__ import annotations
-from .ops import env_status, env_diff  # noqa: F401
+
 from .infra_ops import (  # noqa: F401
-    iac_status, iac_resources, infra_status, env_card_status,
+    env_card_status,
+    iac_resources,
+    iac_status,
+    infra_status,
 )
+from .ops import env_diff, env_status  # noqa: F401

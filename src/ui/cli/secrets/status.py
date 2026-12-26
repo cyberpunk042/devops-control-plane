@@ -7,7 +7,7 @@ import sys
 
 import click
 
-from . import secrets, _resolve_project_root
+from . import _resolve_project_root, secrets
 
 
 @secrets.command()

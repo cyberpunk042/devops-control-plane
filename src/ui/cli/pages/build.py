@@ -7,7 +7,7 @@ import sys
 
 import click
 
-from . import pages, _resolve_project_root
+from . import _resolve_project_root, pages
 
 
 @pages.command()
@@ -86,7 +86,7 @@ def deploy(ctx: click.Context, as_json: bool) -> None:
                 if result.get("url"):
                     click.echo(f"   URL: {result['url']}")
             else:
-                click.secho(f"❌ Deployment failed", fg="red", bold=True)
+                click.secho("❌ Deployment failed", fg="red", bold=True)
                 if result.get("error"):
                     click.echo(f"   Error: {result['error']}")
                 sys.exit(1)

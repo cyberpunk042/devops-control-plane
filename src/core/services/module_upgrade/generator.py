@@ -123,9 +123,11 @@ def generate_checklist(
         # Skip generate_module_toml when pyproject.toml already exists
         # (discover_missing_deps handles updating both requirements.txt and pyproject.toml)
         aid = template.get("automation_id", "")
-        if aid == "generate_module_toml":
-            if (ctx.project_root / ctx.module_path / "pyproject.toml").is_file():
-                continue
+        if (
+            aid == "generate_module_toml"
+            and (ctx.project_root / ctx.module_path / "pyproject.toml").is_file()
+        ):
+            continue
 
         step = _materialize_step(template, ctx)
         steps.append(step)
@@ -280,7 +282,6 @@ def _enrich_with_compat_analysis(
 
         for step in infra_steps:
             aid = step.get("_automation_id", "")
-            cat = step.get("category", "")
 
             if aid.startswith("check_dep_compat") or aid.startswith("update_deps"):
                 deps_steps.append(step)
@@ -541,7 +542,6 @@ def _fallback_checklist(module_name: str, target: str) -> list[dict]:
     This ensures plan creation never fails — the user always gets
     some checklist to work with, even if the recipe is missing.
     """
-    suffix = uuid.uuid4().hex[:8]
     return [
         {
             "id": f"manual:{uuid.uuid4().hex[:8]}",

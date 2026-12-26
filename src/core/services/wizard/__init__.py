@@ -16,9 +16,11 @@ from src.core.services.wizard.detect import wizard_detect  # noqa: F401
 
 # ── Dispatch + deletion ────────────────────────────────────────────
 from src.core.services.wizard.dispatch import (  # noqa: F401
-    wizard_setup,
     delete_generated_configs,
+    wizard_setup,
 )
+from src.core.services.wizard.setup_ci import setup_ci  # noqa: F401
+from src.core.services.wizard.setup_dns import setup_dns  # noqa: F401
 
 # ── Setup actions ──────────────────────────────────────────────────
 from src.core.services.wizard.setup_git import (  # noqa: F401
@@ -28,14 +30,12 @@ from src.core.services.wizard.setup_git import (  # noqa: F401
 from src.core.services.wizard.setup_infra import (  # noqa: F401
     setup_docker,
     setup_k8s,
-    setup_terraform,
     setup_pages,
+    setup_terraform,
 )
-from src.core.services.wizard.setup_ci import setup_ci  # noqa: F401
-from src.core.services.wizard.setup_dns import setup_dns  # noqa: F401
 
 # ── Validation ─────────────────────────────────────────────────────
 from src.core.services.wizard.validate import (  # noqa: F401
-    validate_wizard_state,
     check_required_tools,
+    validate_wizard_state,
 )

@@ -12,10 +12,8 @@ Complements existing:
 
 from __future__ import annotations
 
-import json
 import logging
 import re
-import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -44,7 +42,7 @@ _SKIP_DIRS = frozenset({
     ".git", ".venv", "venv", "node_modules", "__pycache__",
     ".mypy_cache", ".ruff_cache", ".pytest_cache", ".tox",
     "dist", "build", ".eggs", ".terraform", ".pages",
-    "htmlcov", ".backup", "state", ".pages",
+    "htmlcov", ".backup", "state",
 })
 
 
@@ -80,6 +78,7 @@ def docs_status(project_root: Path) -> dict:
 
     # Doc directories
     import os
+
     from src.core.services.mediator.registrations.index import get_scan_view
     view = get_scan_view()
 
@@ -262,7 +261,7 @@ def docs_coverage(project_root: Path) -> dict:
                 )
             elif mod_path.is_dir():
                 import os
-                for dirpath, dirnames, filenames in os.walk(mod_path):
+                for _dirpath, dirnames, filenames in os.walk(mod_path):
                     dirnames[:] = [
                         d for d in dirnames
                         if d not in _SKIP_DIRS and not d.startswith(".")
@@ -379,7 +378,7 @@ def check_links(project_root: Path, *, file_path: str | None = None) -> dict:
                             "line": line_num,
                             "link": link_target,
                             "text": link_text,
-                            "reason": f"Anchor not found in file",
+                            "reason": "Anchor not found in file",
                         })
                     continue
 

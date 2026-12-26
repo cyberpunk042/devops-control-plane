@@ -6,7 +6,6 @@ Pure data, no logic.
 
 from __future__ import annotations
 
-
 _GEM_HANDLERS: list[dict] = [
         # ── Gem::FilePermissionError ────────────────────────────
         # Common when `gem install` tries to write to the system

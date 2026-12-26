@@ -16,7 +16,6 @@ import platform
 import re
 import shutil
 import subprocess
-from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
@@ -199,7 +198,7 @@ def _detect_capabilities() -> dict:
 
 def _detect_package_managers(has_systemd: bool) -> dict:
     """Detect available package managers and pick the primary one."""
-    _PM_BINARIES = [
+    _pm_binaries = [
         ("apt", "apt-get"),
         ("dnf", "dnf"),
         ("yum", "yum"),
@@ -211,7 +210,7 @@ def _detect_package_managers(has_systemd: bool) -> dict:
 
     available: list[str] = []
     primary: str | None = None
-    for pm_id, binary in _PM_BINARIES:
+    for pm_id, binary in _pm_binaries:
         if shutil.which(binary):
             available.append(pm_id)
             if primary is None:

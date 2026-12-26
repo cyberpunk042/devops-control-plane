@@ -8,7 +8,6 @@ Shared across k8s_generate (simple manifests) and k8s_wizard_generate
 from __future__ import annotations
 
 import logging
-from typing import Any
 
 logger = logging.getLogger(__name__)
 

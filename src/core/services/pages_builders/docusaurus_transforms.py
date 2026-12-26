@@ -342,7 +342,7 @@ def _relative_link(from_dir: str, to_path: str) -> str:
 
     # Find common prefix length
     common = 0
-    for a, b in zip(from_parts, to_parts):
+    for a, b in zip(from_parts, to_parts, strict=False):
         if a == b:
             common += 1
         else:

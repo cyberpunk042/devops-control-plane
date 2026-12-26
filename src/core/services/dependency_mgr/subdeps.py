@@ -51,10 +51,7 @@ def get_package_deps(
     """
     # Detect ecosystem from package name heuristics if not specified
     if not ecosystem:
-        if package.startswith("@") or module_path:
-            ecosystem = "npm"
-        else:
-            ecosystem = "pip"
+        ecosystem = "npm" if package.startswith("@") or module_path else "pip"
 
     if ecosystem == "npm":
         return _npm_deps(project_root, package, module_path)
@@ -165,7 +162,7 @@ def _npm_deps(project_root: Path, package: str, module_path: str | None) -> dict
         if r.returncode in (0, 1) and r.stdout.strip():
             ls_data = json.loads(r.stdout)
             # Check which top-level packages have this as a dependency
-            for top_name, top_info in ls_data.get("dependencies", {}).items():
+            for top_name, _top_info in ls_data.get("dependencies", {}).items():
                 if top_name == package:
                     continue
                 # Read the top-level package's package.json to check its deps
@@ -327,7 +324,7 @@ def _pip_show_batch(
     # Try pip show with all packages at once
     try:
         r = subprocess.run(
-            [python_bin, "-m", "pip", "show"] + list(packages),
+            [python_bin, "-m", "pip", "show", *list(packages)],
             capture_output=True, text=True, timeout=30,
             cwd=str(project_root),
         )
@@ -351,7 +348,7 @@ def _pip_show_batch(
                 env["VIRTUAL_ENV"] = str(prefix)
 
         r = subprocess.run(
-            ["uv", "pip", "show"] + list(packages),
+            ["uv", "pip", "show", *list(packages)],
             capture_output=True, text=True, timeout=30,
             cwd=str(project_root), env=env,
         )
