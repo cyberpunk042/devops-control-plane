@@ -259,6 +259,7 @@ def setup_terraform(root: Path, data: dict) -> dict:
     provider = data.get("provider", "aws")
     backend = data.get("backend", "local")
     project_name = data.get("project_name", root.name)
+    region = data.get("region") or ""
     overwrite = data.get("overwrite", False)
 
     tf_dir = root / "terraform"
@@ -276,6 +277,7 @@ def setup_terraform(root: Path, data: dict) -> dict:
         provider,
         backend=backend,
         project_name=project_name,
+        region=region,
     )
     if "error" in gen_result:
         return {"ok": False, "error": gen_result["error"]}

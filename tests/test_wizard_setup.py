@@ -7,6 +7,8 @@ No subprocess, no Docker/kubectl/terraform required.
 
 from pathlib import Path
 
+import pytest
+
 from src.core.services.wizard_setup import (
     setup_docker,
     setup_ci,
@@ -244,27 +246,19 @@ class TestSetupDocker:
         content = (tmp_path / "Dockerfile").read_text()
         assert "ARG " not in content
 
-    def test_read_only_path_returns_error(self, tmp_path: Path):
-        """setup_docker() on read-only directory → error surfaced cleanly.
+    def test_unwritable_path_surfaces_error(self, tmp_path: Path, monkeypatch):
+        """setup_docker() on an unwritable directory → PermissionError surfaces.
 
-        Verifies: either returns ok=False with error, or raises handled exception.
+        The error is injected rather than provoked with chmod, which root
+        (e.g. a CI container) bypasses.
         """
-        import os
-        import stat
+        def _denied(self, *args, **kwargs):
+            raise PermissionError(13, "Permission denied", str(self))
 
-        read_only_dir = tmp_path / "locked"
-        read_only_dir.mkdir()
-        read_only_dir.chmod(stat.S_IRUSR | stat.S_IXUSR)  # r-x
-
-        try:
-            result = setup_docker(read_only_dir, {})
-            # If it doesn't raise, it should indicate failure
-            assert result.get("ok") is False or "error" in result
-        except (OSError, PermissionError):
-            pass  # Acceptable — error surfaced as exception
-        finally:
-            # Restore permissions for cleanup
-            read_only_dir.chmod(stat.S_IRWXU)
+        monkeypatch.setattr(Path, "write_text", _denied)
+        with pytest.raises(PermissionError):
+            setup_docker(tmp_path, {})
+        assert not (tmp_path / "Dockerfile").exists()
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -341,9 +335,22 @@ class TestSetupTerraform:
         assert "terraform/main.tf" in result["files_created"]
         content = (tmp_path / "terraform" / "main.tf").read_text()
         assert 'provider "aws"' in content
-        assert "us-west-2" in content
         assert 'backend "s3"' in content
-        assert "myapp-tfstate" in content
+        assert "myapp-terraform-state" in content
+        # The chosen region drives both the state backend and var.region
+        assert "us-west-2" in content
+        assert "us-east-1" not in content
+        variables = (tmp_path / "terraform" / "variables.tf").read_text()
+        assert 'default     = "us-west-2"' in variables
+
+    def test_region_defaults_to_provider(self, tmp_path: Path):
+        """No region (blank wizard field) → the provider's own default."""
+        result = setup_terraform(tmp_path, {
+            "provider": "google", "backend": "local", "region": "",
+        })
+        assert result["ok"] is True
+        variables = (tmp_path / "terraform" / "variables.tf").read_text()
+        assert 'default     = "us-central1"' in variables
 
     def test_google_provider_gcs_backend(self, tmp_path: Path):
         """Google provider + GCS backend → correct HCL blocks."""
@@ -356,8 +363,10 @@ class TestSetupTerraform:
         assert result["ok"] is True
         content = (tmp_path / "terraform" / "main.tf").read_text()
         assert 'provider "google"' in content
-        assert "gcp-app" in content
         assert 'backend "gcs"' in content
+        assert "gcpapp-terraform-state" in content
+        variables = (tmp_path / "terraform" / "variables.tf").read_text()
+        assert 'default     = "gcp-app"' in variables
 
     def test_azurerm_provider(self, tmp_path: Path):
         """Azure provider → features block."""
@@ -372,14 +381,16 @@ class TestSetupTerraform:
         assert "features {}" in content
 
     def test_local_backend(self, tmp_path: Path):
-        """Local backend → no backend block."""
+        """Local backend → explicit local backend, no remote state."""
         result = setup_terraform(tmp_path, {
             "provider": "aws",
             "backend": "local",
         })
         assert result["ok"] is True
         content = (tmp_path / "terraform" / "main.tf").read_text()
-        assert "backend" not in content
+        assert 'backend "local"' in content
+        for remote in ("s3", "gcs", "azurerm"):
+            assert f'backend "{remote}"' not in content
 
     def test_no_overwrite_existing(self, tmp_path: Path):
         """Existing terraform config + overwrite=False → error."""
@@ -395,7 +406,7 @@ class TestSetupTerraform:
         result = setup_terraform(tmp_path, {"provider": "aws"})
         assert result["ok"] is True
         content = (tmp_path / "terraform" / "main.tf").read_text()
-        assert '>= 1.0' in content
+        assert 'required_version = ">= 1.5.0"' in content
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -643,33 +654,27 @@ class TestDeleteGeneratedConfigs:
         # Same files created
         assert files1 == files2
 
-    def test_delete_filesystem_error_captured(self, tmp_path: Path):
+    def test_delete_filesystem_error_captured(self, tmp_path: Path, monkeypatch):
         """Filesystem error during delete → captured in errors, not raised.
 
         Verifies: exceptions from rmtree are caught and reported in errors
         list rather than propagating to the caller.
         """
-        import os
-        import stat
-
-        # Create k8s dir, then make parent read-only to prevent deletion
         k8s_dir = tmp_path / "k8s"
         k8s_dir.mkdir()
         (k8s_dir / "deploy.yaml").write_text("kind: Deployment\n")
 
-        # Make k8s dir read-only (so rmtree fails inside it)
-        (k8s_dir / "deploy.yaml").chmod(0)
-        k8s_dir.chmod(stat.S_IRUSR | stat.S_IXUSR)
+        def _denied(path, *args, **kwargs):
+            raise PermissionError(13, "Permission denied", str(path))
 
-        try:
-            result = delete_generated_configs(tmp_path, "k8s")
-            # Should NOT raise — error captured in errors list
-            assert len(result["errors"]) >= 1
-            assert result["ok"] is False
-        finally:
-            # Restore permissions for cleanup
-            k8s_dir.chmod(stat.S_IRWXU)
-            (k8s_dir / "deploy.yaml").chmod(stat.S_IRWXU)
+        monkeypatch.setattr("shutil.rmtree", _denied)
+        result = delete_generated_configs(tmp_path, "k8s")
+
+        assert result["ok"] is False
+        assert len(result["errors"]) == 1
+        assert "Permission denied" in result["errors"][0]
+        assert result["deleted"] == []
+        assert (k8s_dir / "deploy.yaml").is_file()
 
     def test_setup_k8s_records_activity_event(self, tmp_path: Path):
         """setup_k8s → activity event recorded in .state/audit_activity.json.

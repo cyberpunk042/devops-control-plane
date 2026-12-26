@@ -1350,7 +1350,7 @@ const _wizSubForms = {
                     Use <strong>🚀 Full Terraform Setup</strong> below for comprehensive resource and environment configuration.
                 </div>` : ''}
                 ${_wizField('wiz-tf-provider', 'Provider', providers.length > 0 ? providers[0].split('/').pop() : 'aws', { type: 'select', options: ['aws', 'google', 'azurerm', 'digitalocean', 'other'] })}
-                ${_wizField('wiz-tf-region', 'Region', 'us-east-1')}
+                ${_wizField('wiz-tf-region', 'Region', '', { help: 'Leave blank for the provider default' })}
                 ${_wizField('wiz-tf-project', 'Project Name', safeName)}
                 ${_wizField('wiz-tf-backend', 'State Backend', backend ? backend.type : 'local', { type: 'select', options: ['local', 's3', 'gcs', 'azurerm'] })}
                 ${detected ? _wizField('wiz-tf-overwrite', 'Overwrite existing config', false, { type: 'checkbox' }) : ''}
