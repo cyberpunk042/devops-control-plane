@@ -8,6 +8,8 @@ Uses Click's CliRunner so everything runs in-process.
 from __future__ import annotations
 
 import json
+import shutil
+import sys
 import textwrap
 from pathlib import Path
 
@@ -239,7 +241,24 @@ class TestErrorHandling:
 
 
 class TestManageScript:
-    """Test the manage.sh wrapper script structure."""
+    """Test the manage.sh wrapper script."""
+
+    @pytest.fixture
+    def script(self, tmp_path: Path) -> Path:
+        """manage.sh in a project whose .venv is the interpreter running the tests.
+
+        The script needs a ``.venv`` next to it, which this checkout may not have.
+        """
+        repo = Path(__file__).parent.parent
+        script = tmp_path / "manage.sh"
+        shutil.copy2(repo / "manage.sh", script)
+        shutil.copy2(repo / "project.yml", tmp_path)
+        (tmp_path / "src").symlink_to(repo / "src")
+        python = tmp_path / ".venv" / "bin" / "python"
+        python.parent.mkdir(parents=True)
+        python.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
+        python.chmod(0o755)
+        return script
 
     def test_script_exists(self):
         script = Path(__file__).parent.parent / "manage.sh"
@@ -258,11 +277,10 @@ class TestManageScript:
         first_line = script.read_text().split("\n")[0]
         assert first_line.startswith("#!/"), "manage.sh should have a shebang"
 
-    def test_script_direct_invocation(self):
+    def test_script_direct_invocation(self, script: Path):
         """Verify manage.sh passes args to the CLI."""
         import subprocess
 
-        script = Path(__file__).parent.parent / "manage.sh"
         result = subprocess.run(
             [str(script), "--help"],
             capture_output=True,
@@ -273,11 +291,10 @@ class TestManageScript:
         assert result.returncode == 0
         assert "DevOps Control Plane" in result.stdout
 
-    def test_script_status_command(self):
+    def test_script_status_command(self, script: Path):
         """Verify manage.sh can run status directly."""
         import subprocess
 
-        script = Path(__file__).parent.parent / "manage.sh"
         result = subprocess.run(
             [str(script), "status"],
             capture_output=True,
@@ -288,12 +305,12 @@ class TestManageScript:
         # Status might succeed or fail gracefully depending on project.yml
         # The important thing is no crash
         assert "Traceback" not in result.stderr
+        assert "Virtual environment not found" not in result.stderr
 
-    def test_script_no_tty_error(self):
+    def test_script_no_tty_error(self, script: Path):
         """Without TTY and no args, script shows helpful error."""
         import subprocess
 
-        script = Path(__file__).parent.parent / "manage.sh"
         result = subprocess.run(
             [str(script)],
             capture_output=True,
