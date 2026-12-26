@@ -144,7 +144,7 @@ def test_isolated_tests_wait_for_the_code_fixes(done: bool, tmp_path: Path) -> N
     ctx = SimpleNamespace(
         project_root=tmp_path, module_name="api", module_path="api", target_floor="3.12",
     )
-    error = handle_run_isolated_tests(ctx, "execute")["error"]  # type: ignore[arg-type]
+    error = handle_run_isolated_tests(ctx, "execute")["error"]
     assert ("Code fixes haven't been applied" in error) is not done
 
 

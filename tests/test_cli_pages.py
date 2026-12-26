@@ -51,7 +51,7 @@ def test_add_rejects_duplicate(project: Path) -> None:
 
 def test_output_option_reaches_the_custom_builder_only(project: Path) -> None:
     ok = _pages(project, "add", "app", "-b", "custom", "-s", "site", "-o", "dist", "--json")
-    assert _json(ok)["config"] == {"output_dir": "dist"}  # type: ignore[index]
+    assert _json(ok)["config"] == {"output_dir": "dist"}
 
     refused = _pages(project, "add", "docs", "-b", "raw", "-s", "site", "-o", "dist")
     assert refused.exit_code == 2
@@ -68,7 +68,7 @@ def test_status_build_and_merge(project: Path) -> None:
     assert "Build succeeded" in built.output
 
     status = _json(_pages(project, "status", "--json"))
-    assert status["docs"]["state"] == "built"  # type: ignore[index]
+    assert status["docs"]["state"] == "built"
 
     merged = _pages(project, "merge")
     assert merged.exit_code == 0, merged.output
