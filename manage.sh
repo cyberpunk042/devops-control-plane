@@ -24,6 +24,8 @@ else
 fi
 PYTHON="${VENV_DIR}/bin/python"
 CLI_MODULE="src.main"
+# Tells the server that this script re-launches it (exit code 42)
+export DCP_SUPERVISED=1
 
 # ── Colors (graceful degradation) ───────────────────────────────
 

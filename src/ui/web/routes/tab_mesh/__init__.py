@@ -18,7 +18,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, current_app, jsonify, request
 
 from src.core.services.chrome.detection import (
     get_chrome_version as _get_chrome_version,
@@ -114,7 +114,6 @@ def chrome_status():
     if status["available"]:
         # Chrome found — dismiss any stale missing notification
         try:
-            from flask import current_app
 
             from src.core.services.notifications import dismiss_notification_by_type
             dismiss_notification_by_type(
@@ -124,7 +123,6 @@ def chrome_status():
             pass
     else:
         # Create a notification with remediation guidance
-        from flask import current_app
 
         from src.core.services.notifications import create_notification
 
@@ -255,7 +253,6 @@ def _check_wsl_interop_notifications() -> None:
     if not is_wsl():
         return
 
-    from flask import current_app
 
     from src.core.services.audit.l0_hw_detectors import _detect_wsl_interop
     from src.core.services.chrome.wsl_tunnel import get_active_tunnel
@@ -1082,7 +1079,6 @@ def suggest_cdp():
 
         { "created": true/false }
     """
-    from flask import current_app
 
     from src.core.services.notifications import create_notification
 
@@ -1708,7 +1704,6 @@ def wsl_remove_portproxy():
         # Clear the channel state file so _warm_channel_lifecycle won't
         # auto-revive the tunnel on next app restart.
         try:
-            from flask import current_app
             state_file = Path(current_app.config["PROJECT_ROOT"]) / ".state" / "wsl_channel.json"
             state_file.unlink(missing_ok=True)
         except Exception:
@@ -1878,12 +1873,10 @@ def wsl_channel_status():
 
     # Auto-restart any dead ephemeral tunnel from previous session
     # (otherwise the panel only sees it after warm() runs)
-    from pathlib import Path
-
     from src.core.services.wsl_transport.router import get_router
     from src.ui.web.cdp_client import _warm_channel_lifecycle
     router = get_router()
-    project_root = Path(__file__).resolve().parents[5]
+    project_root = Path(current_app.config["PROJECT_ROOT"])
     _warm_channel_lifecycle(router, 9222, project_root)
 
     # Tunnel state (after potential auto-restart)
@@ -2138,7 +2131,6 @@ def wsl_start_tunnel():
         try:
             import json as _json
 
-            from flask import current_app
             state_file = Path(current_app.config["PROJECT_ROOT"]) / ".state" / "wsl_channel.json"
             if state_file.exists():
                 saved = _json.loads(state_file.read_text())
@@ -2206,7 +2198,6 @@ def wsl_start_tunnel():
     if tunnel:
         # Dismiss stale gap notifications now that tunnel is active
         try:
-            from flask import current_app
 
             from src.core.services.notifications import (
                 create_notification,
@@ -2327,7 +2318,6 @@ def wsl_setup_routing():
     if ok:
         # Dismiss the setup notification
         try:
-            from flask import current_app
 
             from src.core.services.notifications import dismiss_notification_by_type
             project_root = Path(current_app.config["PROJECT_ROOT"])
