@@ -127,7 +127,7 @@ def chat_send():
             from src.core.services.mediator import get_mediator
             m = get_mediator()
             if m:
-                m.invalidate("timeline.source.chat")
+                m.bust_path("timeline.source.chat")
         except Exception:
             pass
 

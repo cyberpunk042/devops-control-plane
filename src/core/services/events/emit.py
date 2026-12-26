@@ -62,7 +62,7 @@ def emit_event(
         from src.core.services.mediator import get_mediator
 
         m = get_mediator()
-        if not m or not getattr(m, "_event_store", None):
+        if not m or m._event_store is None:
             return
 
         m._event_store.append(Event(
@@ -82,7 +82,7 @@ def emit_event(
 
         if invalidate_timeline:
             with contextlib.suppress(Exception):
-                m.invalidate("timeline.data")
+                m.bust_path("timeline.data")
 
     except Exception:
         logger.debug("emit_event failed for %s", event_type, exc_info=True)

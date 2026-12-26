@@ -480,11 +480,11 @@ class RustOutlineStrategy(OutlineStrategy):
                 outline.append(current_impl)
                 continue
             m = _RS_IMPL.match(line)
-            looks_like_impl = (m and not stripped.startswith("impl ")) or (
-                stripped.startswith("impl ") and "{" in line
-            )
             # Only top-level impl (column 0)
-            if looks_like_impl and not line[0].isspace():
+            if (
+                m and not line[0].isspace()
+                and (not stripped.startswith("impl ") or "{" in line)
+            ):
                 name = f"impl {m.group(1)}"
                 current_impl = _node(text=name, kind="class", line=lineno)
                 outline.append(current_impl)
@@ -568,10 +568,10 @@ class HtmlOutlineStrategy(OutlineStrategy):
                     )})
 
             # Named sections
-            m = _HTML_SECTION_ID.search(line)
-            if m:
+            section = _HTML_SECTION_ID.search(line)
+            if section:
                 flat.append({"level": 2, "node": _node(
-                    text=m.group(1), kind="section", line=lineno, level=2,
+                    text=section.group(1), kind="section", line=lineno, level=2,
                 )})
 
         return _nest_by_level(flat)

@@ -645,7 +645,7 @@ def audit_execute_plan():
         ) else []
 
         verb = "updated" if mode == "update" else "installed"
-        done_event: dict = {
+        done_event = {
             "type": "done",
             "ok": True,
             "plan_id": plan_id,
@@ -931,9 +931,8 @@ def audit_cancel_plan():
     if not plan_id:
         return jsonify({"error": "No plan_id specified"}), 400
 
-    result = cancel_plan(plan_id)
-    if result.get("error"):
-        return jsonify({"ok": False, "error": result["error"]}), 404
+    if not cancel_plan(plan_id):
+        return jsonify({"ok": False, "error": f"Plan not found: {plan_id}"}), 404
 
     return jsonify({"ok": True, "plan_id": plan_id, "status": "cancelled"})
 
@@ -956,8 +955,7 @@ def audit_archive_plan():
     if not plan_id:
         return jsonify({"error": "No plan_id specified"}), 400
 
-    result = archive_plan(plan_id)
-    if result.get("error"):
-        return jsonify({"ok": False, "error": result["error"]}), 404
+    if not archive_plan(plan_id):
+        return jsonify({"ok": False, "error": f"Plan not found: {plan_id}"}), 404
 
     return jsonify({"ok": True, "plan_id": plan_id, "status": "archived"})

@@ -343,7 +343,7 @@ def _relation_arrow(relation: RelationType) -> str:
 def _flowchart_arrow(relation: RelationType) -> str:
     """Convert RelationType to Mermaid flowchart arrow syntax."""
     if relation in (RelationType.DEPENDS, RelationType.IMPLEMENTS):
-        return "-.->",
+        return "-.->"
     return "-->"
 
 

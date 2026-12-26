@@ -214,7 +214,7 @@ class ApiRouteScanner:
             try:
                 tree = ast.parse(server_file.read_text(errors="replace"))
             except SyntaxError:
-                tree = ast.Module(body=[])
+                tree = ast.Module(body=[], type_ignores=[])
 
             for node in ast.walk(tree):
                 if not isinstance(node, ast.Call):

@@ -145,7 +145,7 @@ def _probe_our_server(host: str, port: int, project_root: Path) -> bool:
         with urllib.request.urlopen(req, timeout=2) as resp:
             data = _json.loads(resp.read())
             remote_cwd = data.get("cwd", "")
-            return str(project_root) == remote_cwd
+            return bool(str(project_root) == remote_cwd)
     except Exception:
         return False
 
@@ -499,11 +499,11 @@ def install_signal_handlers() -> None:
         # 1. Try to lock vault (preserve auto-lock guarantee)
         try:
             from src.core.services import vault
-            if hasattr(vault, "lock_vault") and vault._session_passphrase:
-                vault.lock_vault(vault._project_root, vault._session_passphrase)
-                logger.info("Vault locked on shutdown")
+            if vault.has_any_passphrase():
+                result = vault.auto_lock()
+                logger.info("Vault on shutdown: %s", result["message"])
         except Exception:
-            pass  # Best-effort
+            logger.warning("Vault could not be locked on shutdown", exc_info=True)
 
         # 2. Flush event bus
         try:
@@ -514,15 +514,8 @@ def install_signal_handlers() -> None:
 
         # 3. Kill CDP bridge process (prevents zombie PowerShell on Windows)
         try:
-            from src.ui.web import cdp_client
-            if (
-                hasattr(cdp_client, '_bridge_process')
-                and cdp_client._bridge_process is not None
-                and cdp_client._bridge_process.poll() is None
-            ):
-                cdp_client._bridge_process.kill()
-                cdp_client._bridge_process = None
-                cdp_client._bridge_ready = False
+            from src.core.services.wsl_transport.ps_bridge import bridge_kill
+            if bridge_kill():
                 logger.debug("CDP bridge killed on shutdown")
         except Exception:
             pass

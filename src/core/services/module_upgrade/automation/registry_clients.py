@@ -21,8 +21,10 @@ import hashlib
 import json
 import logging
 import time
+import urllib.parse
 import urllib.request
 from pathlib import Path
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +49,7 @@ def query_npm(package: str) -> dict | None:
         engines_node is the engines.node constraint (e.g. ">=14.0.0").
     """
     # Handle scoped packages: @scope/pkg → @scope%2fpkg
-    url_pkg = urllib.request.quote(package, safe="@")
+    url_pkg = urllib.parse.quote(package, safe="@")
     url = f"https://registry.npmjs.org/{url_pkg}/latest"
 
     data = _cached_get(url, f"npm_{package}")
@@ -66,7 +68,7 @@ def query_npm_versions(package: str) -> list[dict]:
 
     Returns list of {version, engines_node} sorted newest-first.
     """
-    url_pkg = urllib.request.quote(package, safe="@")
+    url_pkg = urllib.parse.quote(package, safe="@")
     url = f"https://registry.npmjs.org/{url_pkg}"
 
     data = _cached_get(url, f"npm_all_{package}")
@@ -322,7 +324,7 @@ def query_hex(package: str) -> dict | None:
 # ══════════════════════════════════════════════════════════════════
 
 
-def _cached_get(url: str, cache_key: str) -> dict | list | None:
+def _cached_get(url: str, cache_key: str) -> Any:
     """HTTP GET with file-based caching.
 
     Caches responses in .state/registry_cache/ for _CACHE_TTL seconds.

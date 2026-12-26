@@ -611,7 +611,7 @@ def _normalise_ports(ports_raw: list | None) -> list[dict]:
         elif isinstance(entry, dict):
             # Long-form: {target: 80, published: 8080, protocol: tcp}
             result.append({
-                "host": int(entry.get("published", entry.get("target", 0))),
+                "host": int(entry.get("published") or entry.get("target") or 0),
                 "container": int(entry.get("target", 0)),
                 "protocol": entry.get("protocol", "tcp"),
             })

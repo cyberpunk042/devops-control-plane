@@ -20,6 +20,19 @@ logger = logging.getLogger(__name__)
 # Single source of truth for path→card_key is in activity.py.
 
 
+def _index_delta_counts(delta: Any) -> tuple[int, int, int]:
+    """Number of (added, removed, modified) files in an ``index.delta`` value.
+
+    That is a ``ScanDelta`` when just computed, a dict when read from disk.
+    """
+    if isinstance(delta, dict):
+        parts = [delta.get(key) for key in ("added", "removed", "modified")]
+    else:
+        parts = [getattr(delta, key, None) for key in ("added", "removed", "modified")]
+    added, removed, modified = (len(part or ()) for part in parts)
+    return added, removed, modified
+
+
 def _to_dict(data: Any) -> dict:
     """Convert dataclass, object, or dict to a plain dict. Returns {} on failure."""
     if isinstance(data, dict):
@@ -122,7 +135,8 @@ def extract_summary(path: str, data: Any) -> str:
     # Posture nodes: summarize what was found
     if path.startswith("posture."):
         if data.get("summary"):
-            return data["summary"]
+            summary: str = data["summary"]
+            return summary
         items = data.get("items", [])
         if items:
             ok = [i for i in items if isinstance(i, dict) and i.get("rank") in ("current", "ok")]
@@ -145,18 +159,10 @@ def extract_summary(path: str, data: Any) -> str:
             return f"{len(data)} files scanned"
         return "filesystem scanned"
     if path == "index.delta":
-        if isinstance(data, dict):
-            added = len(data.get("added", []))
-            removed = len(data.get("removed", []))
-            modified = len(data.get("modified", []))
-            if hasattr(data, "added"):
-                added = len(data.added) if hasattr(data.added, "__len__") else 0
-                removed = len(data.removed) if hasattr(data.removed, "__len__") else 0
-                modified = len(data.modified) if hasattr(data.modified, "__len__") else 0
-            if added or removed or modified:
-                return f"{added} added, {removed} removed, {modified} modified"
-            return "no file changes"
-        return "no changes"
+        added, removed, modified = _index_delta_counts(data)
+        if added or removed or modified:
+            return f"{added} added, {removed} removed, {modified} modified"
+        return "no file changes"
     if path == "index.files":
         count = len(data) if isinstance(data, dict) else 0
         return f"{count} filename mappings"
@@ -200,15 +206,15 @@ def extract_summary(path: str, data: Any) -> str:
         return f"{avail} tools available, {missing} missing"
     if path == "catalog.builders" and isinstance(data, dict):
         builders = data.get("builders", [])
-        names = [b.get("name", "?") for b in builders if isinstance(b, dict) and b.get("available")]
-        if names:
-            return f"Builders: {len(names)} available — {', '.join(names[:5])}"
+        builder_names = [b.get("name", "?") for b in builders if isinstance(b, dict) and b.get("available")]
+        if builder_names:
+            return f"Builders: {len(builder_names)} available — {', '.join(builder_names[:5])}"
         return f"Builders: {len(builders)} detected, none available"
     if path == "catalog.scripts" and isinstance(data, dict):
         scripts = data.get("scripts", [])
-        names = [s.get("name", s.get("id", "?")) for s in scripts if isinstance(s, dict)]
-        if names:
-            return f"Scripts: {len(names)} found — {', '.join(names[:5])}"
+        script_names = [str(s.get("name", s.get("id", "?"))) for s in scripts if isinstance(s, dict)]
+        if script_names:
+            return f"Scripts: {len(script_names)} found — {', '.join(script_names[:5])}"
         total = data.get("total", len(scripts))
         return f"Scripts: {total} found"
     if path == "catalog.pages" and isinstance(data, dict):
@@ -279,7 +285,7 @@ def extract_result_summary(path: str, data: Any) -> dict:
 
     # Posture nodes: show each item's name, value, and detail
     if path.startswith("posture."):
-        d = {}
+        d: dict[str, Any] = {}
         items = data.get("items", [])
         for item in items:
             if isinstance(item, dict):
@@ -324,7 +330,7 @@ def extract_result_summary(path: str, data: Any) -> dict:
         if posture:
             d["score"] = posture.get("score", "?")
             d["grade"] = posture.get("grade", "?")
-        by_sev = {}
+        by_sev: dict[str, int] = {}
         for f in findings:
             s = f.get("severity", "info")
             by_sev[s] = by_sev.get(s, 0) + 1
@@ -498,20 +504,17 @@ def compute_delta(path: str, new_data: Any, old_entry: Any) -> dict | None:
 
     old_data = old_entry.data if hasattr(old_entry, "data") else old_entry
 
+    # Index delta — the node already holds the change since the last scan
+    if path == "index.delta":
+        added, removed, modified = _index_delta_counts(new_data)
+        if added or removed or modified:
+            return {"added": added, "removed": removed, "modified": modified}
+        return None
+
     if not isinstance(new_data, dict) or not isinstance(old_data, dict):
         return None
 
     delta = {}
-
-    # Index delta — use ScanDelta directly if available
-    if path == "index.delta":
-        if hasattr(new_data, "added"):
-            added = len(new_data.added) if hasattr(new_data.added, "__len__") else 0
-            removed = len(new_data.removed) if hasattr(new_data.removed, "__len__") else 0
-            modified = len(new_data.modified) if hasattr(new_data.modified, "__len__") else 0
-            if added or removed or modified:
-                return {"added": added, "removed": removed, "modified": modified}
-        return None
 
     # Audit scores — compare scores
     if path in ("audit.scores", "audit.scores_enriched"):
