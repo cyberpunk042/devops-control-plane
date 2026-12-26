@@ -9,7 +9,7 @@ from pathlib import Path
 
 import yaml
 
-from src.core.services.k8s_wizard_generate import (
+from src.core.services.k8s.wizard_generate import (
     generate_k8s_wizard,
     _generate_skaffold,
 )
@@ -1011,7 +1011,7 @@ class TestSkaffoldIntegration:
         0.2.19e: end-to-end round-trip from wizard → disk → detection.
         """
         from src.core.services.wizard_setup import setup_k8s
-        from src.core.services.k8s_wizard_detect import skaffold_status
+        from src.core.services.k8s.wizard_detect import skaffold_status
 
         state = {
             "namespace": "default",

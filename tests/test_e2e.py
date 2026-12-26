@@ -59,38 +59,6 @@ def project_dir(tmp_path: Path) -> Path:
     gw_dir.mkdir(parents=True)
     (gw_dir / "docker-compose.yml").write_text("version: '3'\n")
 
-    # Stacks
-    for stack_name, files, caps in [
-        ("python", ["pyproject.toml", "requirements.txt"], [
-            ("test", "pytest"),
-            ("lint", "ruff check ."),
-        ]),
-        ("node", ["package.json"], [
-            ("test", "npm test"),
-            ("lint", "npm run lint"),
-        ]),
-        ("docker-compose", ["docker-compose.yml"], [
-            ("test", "docker compose run --rm test"),
-            ("lint", "echo no lint"),
-        ]),
-    ]:
-        stack_dir = tmp_path / "stacks" / stack_name
-        stack_dir.mkdir(parents=True)
-
-        lines = [
-            f"name: {stack_name}",
-            "detection:",
-            "  files_any_of:",
-        ]
-        for f in files:
-            lines.append(f"    - {f}")
-        lines.append("capabilities:")
-        for cap_name, cmd in caps:
-            lines.append(f"  - name: {cap_name}")
-            lines.append(f'    command: "{cmd}"')
-
-        (stack_dir / "stack.yml").write_text("\n".join(lines) + "\n")
-
     # State directory
     (tmp_path / ".state").mkdir(exist_ok=True)
 
@@ -138,7 +106,9 @@ class TestLifecycle:
         """Run test capability in mock mode."""
         result = invoke(runner, project_dir, ["run", "test", "--mock"])
         assert result.exit_code == 0
-        assert "3/3" in result.output  # 3 modules
+        # The built-in docker-compose stack has no "test" capability, so
+        # gateway is not part of the plan.
+        assert "2/2" in result.output
 
     def test_run_mock_json(self, runner: CliRunner, project_dir: Path):
         """Run with JSON output."""
@@ -146,7 +116,7 @@ class TestLifecycle:
         assert result.exit_code == 0
         data = json.loads(result.output)
         assert data["report"]["status"] == "ok"
-        assert data["report"]["succeeded"] == 3
+        assert data["report"]["succeeded"] == 2
 
     def test_run_dry_run(self, runner: CliRunner, project_dir: Path):
         """Dry run shows plan without executing."""
@@ -167,8 +137,9 @@ class TestLifecycle:
         result = invoke(runner, project_dir, ["status", "--json"])
         assert result.exit_code == 0
         data = json.loads(result.output)
-        assert data["last_operation"]["type"] == "test"
-        assert data["last_operation"]["status"] == "ok"
+        last_op = data["state"]["last_operation"]
+        assert last_op["automation"] == "test"
+        assert last_op["status"] == "ok"
 
     def test_run_then_audit(self, runner: CliRunner, project_dir: Path):
         """Verify audit log is written after run."""
@@ -202,7 +173,7 @@ class TestLifecycle:
         r = invoke(runner, project_dir, ["status", "--json"])
         assert r.exit_code == 0
         data = json.loads(r.output)
-        assert data["last_operation"]["type"] == "lint"
+        assert data["state"]["last_operation"]["automation"] == "lint"
 
         # 5. Health
         r = invoke(runner, project_dir, ["health", "--json"])

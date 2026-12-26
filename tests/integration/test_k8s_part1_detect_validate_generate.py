@@ -17,7 +17,7 @@ import pytest
 
 
 _NO_KUBECTL = patch(
-    "src.core.services.k8s_detect._kubectl_available",
+    "src.core.services.k8s.detect._kubectl_available",
     return_value={"available": False, "version": None},
 )
 
@@ -34,7 +34,7 @@ class TestK8sDetectManifests:
 
     @_NO_KUBECTL
     def test_finds_manifests_in_k8s_dir(self, _m, tmp_path: Path):
-        from src.core.services.k8s_detect import k8s_status
+        from src.core.services.k8s.detect import k8s_status
         k = tmp_path / "k8s"; k.mkdir()
         (k / "deploy.yaml").write_text(textwrap.dedent("""\
             apiVersion: apps/v1
@@ -62,7 +62,7 @@ class TestK8sDetectManifests:
 
     @_NO_KUBECTL
     def test_finds_manifests_in_kubernetes_dir(self, _m, tmp_path: Path):
-        from src.core.services.k8s_detect import k8s_status
+        from src.core.services.k8s.detect import k8s_status
         k = tmp_path / "kubernetes"; k.mkdir()
         (k / "svc.yaml").write_text(textwrap.dedent("""\
             apiVersion: v1
@@ -78,7 +78,7 @@ class TestK8sDetectManifests:
 
     @_NO_KUBECTL
     def test_finds_manifests_in_deploy_dir(self, _m, tmp_path: Path):
-        from src.core.services.k8s_detect import k8s_status
+        from src.core.services.k8s.detect import k8s_status
         d = tmp_path / "deploy"; d.mkdir()
         (d / "app.yaml").write_text(textwrap.dedent("""\
             apiVersion: apps/v1
@@ -104,7 +104,7 @@ class TestK8sDetectManifests:
 
     @_NO_KUBECTL
     def test_finds_manifests_in_manifests_dir(self, _m, tmp_path: Path):
-        from src.core.services.k8s_detect import k8s_status
+        from src.core.services.k8s.detect import k8s_status
         m = tmp_path / "manifests"; m.mkdir()
         (m / "deploy.yml").write_text(textwrap.dedent("""\
             apiVersion: apps/v1
@@ -130,7 +130,7 @@ class TestK8sDetectManifests:
 
     @_NO_KUBECTL
     def test_skips_node_modules(self, _m, tmp_path: Path):
-        from src.core.services.k8s_detect import k8s_status
+        from src.core.services.k8s.detect import k8s_status
         nm = tmp_path / "node_modules" / "pkg"; nm.mkdir(parents=True)
         (nm / "deploy.yaml").write_text("apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: x\n")
         r = k8s_status(tmp_path)
@@ -138,7 +138,7 @@ class TestK8sDetectManifests:
 
     @_NO_KUBECTL
     def test_skips_venv(self, _m, tmp_path: Path):
-        from src.core.services.k8s_detect import k8s_status
+        from src.core.services.k8s.detect import k8s_status
         venv = tmp_path / ".venv" / "lib"; venv.mkdir(parents=True)
         (venv / "deploy.yaml").write_text("apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: x\n")
         r = k8s_status(tmp_path)
@@ -146,7 +146,7 @@ class TestK8sDetectManifests:
 
     @_NO_KUBECTL
     def test_empty_project(self, _m, tmp_path: Path):
-        from src.core.services.k8s_detect import k8s_status
+        from src.core.services.k8s.detect import k8s_status
         r = k8s_status(tmp_path)
         assert r["has_k8s"] is False
         assert r["total_resources"] == 0
@@ -156,7 +156,7 @@ class TestK8sDetectManifests:
 
     @_NO_KUBECTL
     def test_multi_document_yaml(self, _m, tmp_path: Path):
-        from src.core.services.k8s_detect import k8s_status
+        from src.core.services.k8s.detect import k8s_status
         k = tmp_path / "k8s"; k.mkdir()
         (k / "all.yaml").write_text(textwrap.dedent("""\
             apiVersion: apps/v1
@@ -199,7 +199,7 @@ class TestK8sDetectManifests:
 
     @_NO_KUBECTL
     def test_resource_summary_counts_kinds(self, _m, tmp_path: Path):
-        from src.core.services.k8s_detect import k8s_status
+        from src.core.services.k8s.detect import k8s_status
         k = tmp_path / "k8s"; k.mkdir()
         (k / "deploy.yaml").write_text(textwrap.dedent("""\
             apiVersion: apps/v1
@@ -237,7 +237,7 @@ class TestK8sDetectManifests:
 
     @_NO_KUBECTL
     def test_manifest_detail_has_path_and_resources(self, _m, tmp_path: Path):
-        from src.core.services.k8s_detect import k8s_status
+        from src.core.services.k8s.detect import k8s_status
         k = tmp_path / "k8s"; k.mkdir()
         (k / "deploy.yaml").write_text(textwrap.dedent("""\
             apiVersion: apps/v1
@@ -274,7 +274,7 @@ class TestK8sDetectHelm:
 
     @_NO_KUBECTL
     def test_finds_helm_chart(self, _m, tmp_path: Path):
-        from src.core.services.k8s_detect import k8s_status
+        from src.core.services.k8s.detect import k8s_status
         chart = tmp_path / "charts" / "myapp"; chart.mkdir(parents=True)
         (chart / "Chart.yaml").write_text(textwrap.dedent("""\
             apiVersion: v2
@@ -290,7 +290,7 @@ class TestK8sDetectHelm:
 
     @_NO_KUBECTL
     def test_finds_multiple_charts(self, _m, tmp_path: Path):
-        from src.core.services.k8s_detect import k8s_status
+        from src.core.services.k8s.detect import k8s_status
         for name in ("api", "web", "worker"):
             d = tmp_path / "charts" / name; d.mkdir(parents=True)
             (d / "Chart.yaml").write_text(f"apiVersion: v2\nname: {name}\nversion: 1.0.0\n")
@@ -299,7 +299,7 @@ class TestK8sDetectHelm:
 
     @_NO_KUBECTL
     def test_helm_chart_in_node_modules_skipped(self, _m, tmp_path: Path):
-        from src.core.services.k8s_detect import k8s_status
+        from src.core.services.k8s.detect import k8s_status
         d = tmp_path / "node_modules" / "pkg"; d.mkdir(parents=True)
         (d / "Chart.yaml").write_text("apiVersion: v2\nname: fake\nversion: 0.0.1\n")
         r = k8s_status(tmp_path)
@@ -307,7 +307,7 @@ class TestK8sDetectHelm:
 
     @_NO_KUBECTL
     def test_invalid_chart_yaml(self, _m, tmp_path: Path):
-        from src.core.services.k8s_detect import k8s_status
+        from src.core.services.k8s.detect import k8s_status
         d = tmp_path / "mychart"; d.mkdir()
         (d / "Chart.yaml").write_text("{{broken yaml")
         r = k8s_status(tmp_path)
@@ -321,21 +321,21 @@ class TestK8sDetectKustomize:
 
     @_NO_KUBECTL
     def test_finds_kustomize_at_root(self, _m, tmp_path: Path):
-        from src.core.services.k8s_detect import k8s_status
+        from src.core.services.k8s.detect import k8s_status
         (tmp_path / "kustomization.yaml").write_text("resources:\n  - deploy.yaml\n")
         r = k8s_status(tmp_path)
         assert r["kustomize"]["exists"] is True
 
     @_NO_KUBECTL
     def test_finds_kustomize_yml_variant(self, _m, tmp_path: Path):
-        from src.core.services.k8s_detect import k8s_status
+        from src.core.services.k8s.detect import k8s_status
         (tmp_path / "kustomization.yml").write_text("resources:\n  - deploy.yaml\n")
         r = k8s_status(tmp_path)
         assert r["kustomize"]["exists"] is True
 
     @_NO_KUBECTL
     def test_finds_kustomize_in_k8s_dir(self, _m, tmp_path: Path):
-        from src.core.services.k8s_detect import k8s_status
+        from src.core.services.k8s.detect import k8s_status
         k = tmp_path / "k8s"; k.mkdir()
         (k / "kustomization.yaml").write_text("resources:\n  - deploy.yaml\n")
         r = k8s_status(tmp_path)
@@ -344,7 +344,7 @@ class TestK8sDetectKustomize:
 
     @_NO_KUBECTL
     def test_no_kustomize(self, _m, tmp_path: Path):
-        from src.core.services.k8s_detect import k8s_status
+        from src.core.services.k8s.detect import k8s_status
         r = k8s_status(tmp_path)
         assert r["kustomize"]["exists"] is False
 
@@ -354,8 +354,8 @@ class TestK8sDetectKubectl:
 
     def test_kubectl_available(self, tmp_path: Path):
         """When kubectl exists → available=True, version set."""
-        from src.core.services.k8s_detect import k8s_status
-        with patch("src.core.services.k8s_detect._kubectl_available",
+        from src.core.services.k8s.detect import k8s_status
+        with patch("src.core.services.k8s.detect._kubectl_available",
                    return_value={"available": True, "version": "v1.28.0"}):
             r = k8s_status(tmp_path)
             assert r["kubectl"]["available"] is True
@@ -363,8 +363,8 @@ class TestK8sDetectKubectl:
 
     def test_kubectl_not_available(self, tmp_path: Path):
         """When kubectl missing → available=False."""
-        from src.core.services.k8s_detect import k8s_status
-        with patch("src.core.services.k8s_detect._kubectl_available",
+        from src.core.services.k8s.detect import k8s_status
+        with patch("src.core.services.k8s.detect._kubectl_available",
                    return_value={"available": False, "version": None}):
             r = k8s_status(tmp_path)
             assert r["kubectl"]["available"] is False
@@ -382,7 +382,7 @@ class TestK8sValidation:
 
     @_NO_KUBECTL
     def test_fully_valid_deployment(self, _m, tmp_path: Path):
-        from src.core.services.k8s_validate import validate_manifests
+        from src.core.services.k8s.validate import validate_manifests
         k = tmp_path / "k8s"; k.mkdir()
         (k / "deploy.yaml").write_text(textwrap.dedent("""\
             apiVersion: apps/v1
@@ -430,7 +430,7 @@ class TestK8sValidation:
 
     @_NO_KUBECTL
     def test_empty_project_is_valid(self, _m, tmp_path: Path):
-        from src.core.services.k8s_validate import validate_manifests
+        from src.core.services.k8s.validate import validate_manifests
         r = validate_manifests(tmp_path)
         assert r["ok"] is True
         assert r["files_checked"] == 0
@@ -439,7 +439,7 @@ class TestK8sValidation:
 
     @_NO_KUBECTL
     def test_missing_metadata_name(self, _m, tmp_path: Path):
-        from src.core.services.k8s_validate import validate_manifests
+        from src.core.services.k8s.validate import validate_manifests
         k = tmp_path / "k8s"; k.mkdir()
         (k / "bad.yaml").write_text("apiVersion: v1\nkind: ConfigMap\nmetadata: {}\ndata:\n  k: v\n")
         r = validate_manifests(tmp_path)
@@ -448,7 +448,7 @@ class TestK8sValidation:
 
     @_NO_KUBECTL
     def test_deployment_missing_selector(self, _m, tmp_path: Path):
-        from src.core.services.k8s_validate import validate_manifests
+        from src.core.services.k8s.validate import validate_manifests
         k = tmp_path / "k8s"; k.mkdir()
         (k / "bad.yaml").write_text(textwrap.dedent("""\
             apiVersion: apps/v1
@@ -471,7 +471,7 @@ class TestK8sValidation:
 
     @_NO_KUBECTL
     def test_deployment_no_containers(self, _m, tmp_path: Path):
-        from src.core.services.k8s_validate import validate_manifests
+        from src.core.services.k8s.validate import validate_manifests
         k = tmp_path / "k8s"; k.mkdir()
         (k / "empty.yaml").write_text(textwrap.dedent("""\
             apiVersion: apps/v1
@@ -497,7 +497,7 @@ class TestK8sValidation:
 
     @_NO_KUBECTL
     def test_latest_tag_warning(self, _m, tmp_path: Path):
-        from src.core.services.k8s_validate import validate_manifests
+        from src.core.services.k8s.validate import validate_manifests
         k = tmp_path / "k8s"; k.mkdir()
         (k / "latest.yaml").write_text(textwrap.dedent("""\
             apiVersion: apps/v1
@@ -523,7 +523,7 @@ class TestK8sValidation:
 
     @_NO_KUBECTL
     def test_no_resource_limits_warning(self, _m, tmp_path: Path):
-        from src.core.services.k8s_validate import validate_manifests
+        from src.core.services.k8s.validate import validate_manifests
         k = tmp_path / "k8s"; k.mkdir()
         (k / "nolimits.yaml").write_text(textwrap.dedent("""\
             apiVersion: apps/v1
@@ -550,7 +550,7 @@ class TestK8sValidation:
 
     @_NO_KUBECTL
     def test_implicit_latest_no_tag(self, _m, tmp_path: Path):
-        from src.core.services.k8s_validate import validate_manifests
+        from src.core.services.k8s.validate import validate_manifests
         k = tmp_path / "k8s"; k.mkdir()
         (k / "notag.yaml").write_text(textwrap.dedent("""\
             apiVersion: apps/v1
@@ -577,7 +577,7 @@ class TestK8sValidation:
     @_NO_KUBECTL
     def test_no_liveness_probe_info(self, _m, tmp_path: Path):
         """Missing liveness probe → info-level issue."""
-        from src.core.services.k8s_validate import validate_manifests
+        from src.core.services.k8s.validate import validate_manifests
         k = tmp_path / "k8s"; k.mkdir()
         (k / "noprobe.yaml").write_text(textwrap.dedent("""\
             apiVersion: apps/v1
@@ -604,7 +604,7 @@ class TestK8sValidation:
     @_NO_KUBECTL
     def test_no_security_context_info(self, _m, tmp_path: Path):
         """Missing securityContext → info-level issue."""
-        from src.core.services.k8s_validate import validate_manifests
+        from src.core.services.k8s.validate import validate_manifests
         k = tmp_path / "k8s"; k.mkdir()
         (k / "nosec.yaml").write_text(textwrap.dedent("""\
             apiVersion: apps/v1
@@ -632,7 +632,7 @@ class TestK8sValidation:
 
     @_NO_KUBECTL
     def test_service_no_selector_warning(self, _m, tmp_path: Path):
-        from src.core.services.k8s_validate import validate_manifests
+        from src.core.services.k8s.validate import validate_manifests
         k = tmp_path / "k8s"; k.mkdir()
         (k / "svc.yaml").write_text(textwrap.dedent("""\
             apiVersion: v1
@@ -648,7 +648,7 @@ class TestK8sValidation:
 
     @_NO_KUBECTL
     def test_service_no_ports_warning(self, _m, tmp_path: Path):
-        from src.core.services.k8s_validate import validate_manifests
+        from src.core.services.k8s.validate import validate_manifests
         k = tmp_path / "k8s"; k.mkdir()
         (k / "svc.yaml").write_text(textwrap.dedent("""\
             apiVersion: v1
@@ -666,7 +666,7 @@ class TestK8sValidation:
 
     @_NO_KUBECTL
     def test_unusual_api_version_warning(self, _m, tmp_path: Path):
-        from src.core.services.k8s_validate import validate_manifests
+        from src.core.services.k8s.validate import validate_manifests
         k = tmp_path / "k8s"; k.mkdir()
         (k / "odd.yaml").write_text(textwrap.dedent("""\
             apiVersion: custom.io/v99alpha1
@@ -684,7 +684,7 @@ class TestK8sValidation:
 
     @_NO_KUBECTL
     def test_invalid_yaml_no_crash(self, _m, tmp_path: Path):
-        from src.core.services.k8s_validate import validate_manifests
+        from src.core.services.k8s.validate import validate_manifests
         k = tmp_path / "k8s"; k.mkdir()
         (k / "broken.yaml").write_text("{{not yaml at all")
         r = validate_manifests(tmp_path)
@@ -700,7 +700,7 @@ class TestK8sGeneration:
     """generate_manifests must produce valid YAML for Deployment + Service."""
 
     def test_basic_generation(self, tmp_path: Path):
-        from src.core.services.k8s_generate import generate_manifests
+        from src.core.services.k8s.generate import generate_manifests
         r = generate_manifests(tmp_path, "myapp", image="myapp:v1", port=8080)
         assert r["ok"] is True
         assert len(r["files"]) >= 2  # Deployment + Service at minimum
@@ -710,7 +710,7 @@ class TestK8sGeneration:
 
     def test_deployment_content_valid_yaml(self, tmp_path: Path):
         import yaml
-        from src.core.services.k8s_generate import generate_manifests
+        from src.core.services.k8s.generate import generate_manifests
         r = generate_manifests(tmp_path, "myapp", image="myapp:v1", port=8080)
         deploy_file = next(f for f in r["files"] if "deployment" in f["path"].lower())
         docs = list(yaml.safe_load_all(deploy_file["content"]))
@@ -720,7 +720,7 @@ class TestK8sGeneration:
 
     def test_service_content_valid_yaml(self, tmp_path: Path):
         import yaml
-        from src.core.services.k8s_generate import generate_manifests
+        from src.core.services.k8s.generate import generate_manifests
         r = generate_manifests(tmp_path, "myapp", image="myapp:v1", port=8080)
         svc_file = next(f for f in r["files"] if "service" in f["path"].lower())
         docs = list(yaml.safe_load_all(svc_file["content"]))
@@ -729,7 +729,7 @@ class TestK8sGeneration:
 
     def test_custom_replicas(self, tmp_path: Path):
         import yaml
-        from src.core.services.k8s_generate import generate_manifests
+        from src.core.services.k8s.generate import generate_manifests
         r = generate_manifests(tmp_path, "myapp", image="myapp:v1", replicas=5)
         deploy_file = next(f for f in r["files"] if "deployment" in f["path"].lower())
         doc = yaml.safe_load(deploy_file["content"])
@@ -737,33 +737,33 @@ class TestK8sGeneration:
 
     def test_custom_service_type(self, tmp_path: Path):
         import yaml
-        from src.core.services.k8s_generate import generate_manifests
+        from src.core.services.k8s.generate import generate_manifests
         r = generate_manifests(tmp_path, "myapp", image="myapp:v1", service_type="LoadBalancer")
         svc_file = next(f for f in r["files"] if "service" in f["path"].lower())
         doc = yaml.safe_load(svc_file["content"])
         assert doc["spec"]["type"] == "LoadBalancer"
 
     def test_with_namespace(self, tmp_path: Path):
-        from src.core.services.k8s_generate import generate_manifests
+        from src.core.services.k8s.generate import generate_manifests
         r = generate_manifests(tmp_path, "myapp", image="myapp:v1", namespace="production")
         paths = [f["path"] for f in r["files"]]
         assert any("namespace" in p.lower() for p in paths)
 
     def test_with_ingress(self, tmp_path: Path):
-        from src.core.services.k8s_generate import generate_manifests
+        from src.core.services.k8s.generate import generate_manifests
         r = generate_manifests(tmp_path, "myapp", image="myapp:v1", host="myapp.example.com")
         paths = [f["path"] for f in r["files"]]
         assert any("ingress" in p.lower() for p in paths)
 
     def test_no_ingress_without_host(self, tmp_path: Path):
-        from src.core.services.k8s_generate import generate_manifests
+        from src.core.services.k8s.generate import generate_manifests
         r = generate_manifests(tmp_path, "myapp", image="myapp:v1")
         paths = [f["path"] for f in r["files"]]
         assert not any("ingress" in p.lower() for p in paths)
 
     def test_default_image_uses_app_name(self, tmp_path: Path):
         import yaml
-        from src.core.services.k8s_generate import generate_manifests
+        from src.core.services.k8s.generate import generate_manifests
         r = generate_manifests(tmp_path, "myapp")
         deploy_file = next(f for f in r["files"] if "deployment" in f["path"].lower())
         doc = yaml.safe_load(deploy_file["content"])
@@ -773,7 +773,7 @@ class TestK8sGeneration:
     def test_generated_deployment_has_resource_limits(self, tmp_path: Path):
         """Generated deployments must include resource limits (best practice)."""
         import yaml
-        from src.core.services.k8s_generate import generate_manifests
+        from src.core.services.k8s.generate import generate_manifests
         r = generate_manifests(tmp_path, "myapp", image="myapp:v1")
         deploy_file = next(f for f in r["files"] if "deployment" in f["path"].lower())
         doc = yaml.safe_load(deploy_file["content"])
@@ -785,7 +785,7 @@ class TestK8sGeneration:
     def test_generated_deployment_has_probes(self, tmp_path: Path):
         """Generated deployments must include health probes."""
         import yaml
-        from src.core.services.k8s_generate import generate_manifests
+        from src.core.services.k8s.generate import generate_manifests
         r = generate_manifests(tmp_path, "myapp", image="myapp:v1")
         deploy_file = next(f for f in r["files"] if "deployment" in f["path"].lower())
         doc = yaml.safe_load(deploy_file["content"])
@@ -796,7 +796,7 @@ class TestK8sGeneration:
     def test_generated_deployment_has_security_context(self, tmp_path: Path):
         """Generated deployments must set securityContext."""
         import yaml
-        from src.core.services.k8s_generate import generate_manifests
+        from src.core.services.k8s.generate import generate_manifests
         r = generate_manifests(tmp_path, "myapp", image="myapp:v1")
         deploy_file = next(f for f in r["files"] if "deployment" in f["path"].lower())
         doc = yaml.safe_load(deploy_file["content"])
@@ -806,7 +806,7 @@ class TestK8sGeneration:
     def test_generated_deployment_has_rolling_update(self, tmp_path: Path):
         """Generated deployments must have RollingUpdate strategy."""
         import yaml
-        from src.core.services.k8s_generate import generate_manifests
+        from src.core.services.k8s.generate import generate_manifests
         r = generate_manifests(tmp_path, "myapp", image="myapp:v1")
         deploy_file = next(f for f in r["files"] if "deployment" in f["path"].lower())
         doc = yaml.safe_load(deploy_file["content"])
@@ -814,7 +814,7 @@ class TestK8sGeneration:
 
     def test_files_go_under_k8s_dir(self, tmp_path: Path):
         """Generated files must be placed under k8s/ directory."""
-        from src.core.services.k8s_generate import generate_manifests
+        from src.core.services.k8s.generate import generate_manifests
         r = generate_manifests(tmp_path, "myapp", image="myapp:v1")
         for f in r["files"]:
             assert f["path"].startswith("k8s/"), f"File {f['path']} not under k8s/"
@@ -830,8 +830,8 @@ class TestK8sRoundTrip:
 
     @_NO_KUBECTL
     def test_generated_manifests_are_detected(self, _m, tmp_path: Path):
-        from src.core.services.k8s_generate import generate_manifests
-        from src.core.services.k8s_detect import k8s_status
+        from src.core.services.k8s.generate import generate_manifests
+        from src.core.services.k8s.detect import k8s_status
 
         r = generate_manifests(tmp_path, "myapp", image="myapp:v1")
         for f in r["files"]:
@@ -845,8 +845,8 @@ class TestK8sRoundTrip:
 
     @_NO_KUBECTL
     def test_generated_manifests_pass_validation(self, _m, tmp_path: Path):
-        from src.core.services.k8s_generate import generate_manifests
-        from src.core.services.k8s_validate import validate_manifests
+        from src.core.services.k8s.generate import generate_manifests
+        from src.core.services.k8s.validate import validate_manifests
 
         r = generate_manifests(tmp_path, "myapp", image="myapp:v1")
         for f in r["files"]:

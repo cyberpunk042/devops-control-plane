@@ -22,8 +22,8 @@ import json
 
 import yaml
 
-from src.core.services.k8s_detect import _detect_helm_charts
-from src.core.services.k8s_helm import (
+from src.core.services.k8s.detect import _detect_helm_charts
+from src.core.services.k8s.helm import (
     _helm_available,
     helm_list,
     helm_values,
@@ -81,14 +81,15 @@ class TestHelmChartDetection:
         names = {c["name"] for c in charts}
         assert names == {"api", "worker", "frontend"}
 
-    def test_nested_chart(self, tmp_path: Path):
-        """Deeply nested Chart.yaml → detected."""
-        d = tmp_path / "deploy" / "helm" / "myapp"
-        d.mkdir(parents=True)
-        (d / "Chart.yaml").write_text("name: myapp\nversion: 2.0.0\n")
+    def test_search_depth_is_one_level(self, tmp_path: Path):
+        """Known dirs are searched one level deep, never the full tree."""
+        found = tmp_path / "deploy" / "myapp"
+        too_deep = tmp_path / "deploy" / "helm" / "other"
+        for d in (found, too_deep):
+            d.mkdir(parents=True)
+            (d / "Chart.yaml").write_text(f"name: {d.name}\nversion: 2.0.0\n")
         charts = _detect_helm_charts(tmp_path)
-        assert len(charts) == 1
-        assert "deploy/helm/myapp" in charts[0]["path"]
+        assert [c["path"] for c in charts] == ["deploy/myapp"]
 
     def test_skips_vendor_dirs(self, tmp_path: Path):
         """Charts in node_modules, .venv, etc. are skipped."""
@@ -241,14 +242,14 @@ class TestHelmAvailable:
 class TestHelmList:
     """helm_list command construction and response parsing."""
 
-    @patch("src.core.services.k8s_helm._helm_available", return_value=False)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=False)
     def test_unavailable(self, mock, tmp_path: Path):
         r = helm_list(tmp_path)
         assert r["available"] is False
         assert "error" in r
 
     @patch("subprocess.run")
-    @patch("src.core.services.k8s_helm._helm_available", return_value=True)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=True)
     def test_basic_call(self, mock_avail, mock_run, tmp_path: Path):
         mock_run.return_value = MagicMock(returncode=0, stdout="[]", stderr="")
         r = helm_list(tmp_path)
@@ -259,7 +260,7 @@ class TestHelmList:
         assert "--all-namespaces" in cmd
 
     @patch("subprocess.run")
-    @patch("src.core.services.k8s_helm._helm_available", return_value=True)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=True)
     def test_with_namespace(self, mock_avail, mock_run, tmp_path: Path):
         mock_run.return_value = MagicMock(returncode=0, stdout="[]", stderr="")
         helm_list(tmp_path, namespace="staging")
@@ -269,7 +270,7 @@ class TestHelmList:
         assert "--all-namespaces" not in cmd
 
     @patch("subprocess.run")
-    @patch("src.core.services.k8s_helm._helm_available", return_value=True)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=True)
     def test_parses_releases(self, mock_avail, mock_run, tmp_path: Path):
         releases = [{"name": "myapp", "namespace": "default", "status": "deployed"}]
         mock_run.return_value = MagicMock(returncode=0, stdout=json.dumps(releases), stderr="")
@@ -278,14 +279,14 @@ class TestHelmList:
         assert r["releases"][0]["name"] == "myapp"
 
     @patch("subprocess.run")
-    @patch("src.core.services.k8s_helm._helm_available", return_value=True)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=True)
     def test_error_returned(self, mock_avail, mock_run, tmp_path: Path):
         mock_run.return_value = MagicMock(returncode=1, stdout="", stderr="connection refused")
         r = helm_list(tmp_path)
         assert "error" in r
 
     @patch("subprocess.run")
-    @patch("src.core.services.k8s_helm._helm_available", return_value=True)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=True)
     def test_json_parse_error(self, mock_avail, mock_run, tmp_path: Path):
         """0.2.2j: Invalid JSON from helm list → graceful error, not crash."""
         mock_run.return_value = MagicMock(returncode=0, stdout="not valid json{{", stderr="")
@@ -295,7 +296,7 @@ class TestHelmList:
         assert isinstance(r["releases"], list)
 
     @patch("subprocess.run")
-    @patch("src.core.services.k8s_helm._helm_available", return_value=True)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=True)
     def test_timeout(self, mock_avail, mock_run, tmp_path: Path):
         """0.2.2j: Subprocess timeout → graceful error."""
         import subprocess as sp
@@ -306,7 +307,7 @@ class TestHelmList:
         assert isinstance(r["releases"], list)
 
     @patch("subprocess.run")
-    @patch("src.core.services.k8s_helm._helm_available", return_value=True)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=True)
     def test_no_releases_empty_list(self, mock_avail, mock_run, tmp_path: Path):
         """0.2.2j: Empty stdout from helm → empty releases list."""
         mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
@@ -316,7 +317,7 @@ class TestHelmList:
         assert "error" not in r
 
     @patch("subprocess.run")
-    @patch("src.core.services.k8s_helm._helm_available", return_value=True)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=True)
     def test_releases_shape(self, mock_avail, mock_run, tmp_path: Path):
         """0.2.2j: Release entries have expected fields."""
         releases = [
@@ -333,12 +334,12 @@ class TestHelmList:
 class TestHelmValues:
     """helm_values command construction."""
 
-    @patch("src.core.services.k8s_helm._helm_available", return_value=False)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=False)
     def test_unavailable(self, mock, tmp_path: Path):
         assert "error" in helm_values(tmp_path, "myapp")
 
     @patch("subprocess.run")
-    @patch("src.core.services.k8s_helm._helm_available", return_value=True)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=True)
     def test_basic_call(self, mock_avail, mock_run, tmp_path: Path):
         mock_run.return_value = MagicMock(returncode=0, stdout="image: myapp:v1\n", stderr="")
         r = helm_values(tmp_path, "myapp")
@@ -349,7 +350,7 @@ class TestHelmValues:
         assert "--output" in cmd
 
     @patch("subprocess.run")
-    @patch("src.core.services.k8s_helm._helm_available", return_value=True)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=True)
     def test_with_namespace(self, mock_avail, mock_run, tmp_path: Path):
         mock_run.return_value = MagicMock(returncode=0, stdout="ok\n", stderr="")
         helm_values(tmp_path, "myapp", namespace="prod")
@@ -358,7 +359,7 @@ class TestHelmValues:
         assert "prod" in cmd
 
     @patch("subprocess.run")
-    @patch("src.core.services.k8s_helm._helm_available", return_value=True)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=True)
     def test_error_missing_release(self, mock_avail, mock_run, tmp_path: Path):
         """helm_values on missing release → error dict (helm CLI returns non-zero)."""
         mock_run.return_value = MagicMock(
@@ -373,12 +374,12 @@ class TestHelmValues:
 class TestHelmInstall:
     """helm_install command construction and argument assembly."""
 
-    @patch("src.core.services.k8s_helm._helm_available", return_value=False)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=False)
     def test_unavailable(self, mock, tmp_path: Path):
         assert "error" in helm_install(tmp_path, "myapp", "./charts/myapp")
 
     @patch("subprocess.run")
-    @patch("src.core.services.k8s_helm._helm_available", return_value=True)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=True)
     def test_basic_install(self, mock_avail, mock_run, tmp_path: Path):
         mock_run.return_value = MagicMock(returncode=0, stdout="installed", stderr="")
         r = helm_install(tmp_path, "myapp", "./charts/myapp")
@@ -388,7 +389,7 @@ class TestHelmInstall:
         assert "./charts/myapp" in cmd
 
     @patch("subprocess.run")
-    @patch("src.core.services.k8s_helm._helm_available", return_value=True)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=True)
     def test_with_namespace(self, mock_avail, mock_run, tmp_path: Path):
         mock_run.return_value = MagicMock(returncode=0, stdout="ok", stderr="")
         helm_install(tmp_path, "myapp", "./charts/myapp", namespace="staging")
@@ -398,7 +399,7 @@ class TestHelmInstall:
         assert "--create-namespace" in cmd
 
     @patch("subprocess.run")
-    @patch("src.core.services.k8s_helm._helm_available", return_value=True)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=True)
     def test_with_values_file(self, mock_avail, mock_run, tmp_path: Path):
         mock_run.return_value = MagicMock(returncode=0, stdout="ok", stderr="")
         helm_install(tmp_path, "myapp", "./charts/myapp", values_file="values-prod.yaml")
@@ -407,7 +408,7 @@ class TestHelmInstall:
         assert "values-prod.yaml" in cmd
 
     @patch("subprocess.run")
-    @patch("src.core.services.k8s_helm._helm_available", return_value=True)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=True)
     def test_with_set_values(self, mock_avail, mock_run, tmp_path: Path):
         mock_run.return_value = MagicMock(returncode=0, stdout="ok", stderr="")
         helm_install(tmp_path, "myapp", "./charts/myapp",
@@ -418,14 +419,14 @@ class TestHelmInstall:
         assert "replicas=3" in cmd
 
     @patch("subprocess.run")
-    @patch("src.core.services.k8s_helm._helm_available", return_value=True)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=True)
     def test_dry_run(self, mock_avail, mock_run, tmp_path: Path):
         mock_run.return_value = MagicMock(returncode=0, stdout="ok", stderr="")
         helm_install(tmp_path, "myapp", "./charts/myapp", dry_run=True)
         assert "--dry-run" in mock_run.call_args[0][0]
 
     @patch("subprocess.run")
-    @patch("src.core.services.k8s_helm._helm_available", return_value=True)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=True)
     def test_error_response(self, mock_avail, mock_run, tmp_path: Path):
         mock_run.return_value = MagicMock(returncode=1, stdout="", stderr="chart not found")
         r = helm_install(tmp_path, "myapp", "./bad-chart")
@@ -436,12 +437,12 @@ class TestHelmInstall:
 class TestHelmUpgrade:
     """helm_upgrade command construction."""
 
-    @patch("src.core.services.k8s_helm._helm_available", return_value=False)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=False)
     def test_unavailable(self, mock, tmp_path: Path):
         assert "error" in helm_upgrade(tmp_path, "myapp", "./charts/myapp")
 
     @patch("subprocess.run")
-    @patch("src.core.services.k8s_helm._helm_available", return_value=True)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=True)
     def test_upgrade_install_flag(self, mock_avail, mock_run, tmp_path: Path):
         """helm upgrade uses --install for idempotent deploys."""
         mock_run.return_value = MagicMock(returncode=0, stdout="ok", stderr="")
@@ -450,7 +451,7 @@ class TestHelmUpgrade:
         assert "--install" in cmd
 
     @patch("subprocess.run")
-    @patch("src.core.services.k8s_helm._helm_available", return_value=True)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=True)
     def test_with_all_options(self, mock_avail, mock_run, tmp_path: Path):
         """Namespace + values + set + dry-run all included."""
         mock_run.return_value = MagicMock(returncode=0, stdout="ok", stderr="")
@@ -471,7 +472,7 @@ class TestHelmUpgrade:
         assert "--dry-run" in cmd
 
     @patch("subprocess.run")
-    @patch("src.core.services.k8s_helm._helm_available", return_value=True)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=True)
     def test_error_response(self, mock_avail, mock_run, tmp_path: Path):
         mock_run.return_value = MagicMock(returncode=1, stdout="", stderr="release failed")
         r = helm_upgrade(tmp_path, "myapp", "./charts/myapp")
@@ -481,12 +482,12 @@ class TestHelmUpgrade:
 class TestHelmTemplate:
     """helm_template — offline render without cluster."""
 
-    @patch("src.core.services.k8s_helm._helm_available", return_value=False)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=False)
     def test_unavailable(self, mock, tmp_path: Path):
         assert "error" in helm_template(tmp_path, "myapp", "./charts/myapp")
 
     @patch("subprocess.run")
-    @patch("src.core.services.k8s_helm._helm_available", return_value=True)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=True)
     def test_renders_yaml(self, mock_avail, mock_run, tmp_path: Path):
         rendered = "apiVersion: v1\nkind: Service\nmetadata:\n  name: myapp\n"
         mock_run.return_value = MagicMock(returncode=0, stdout=rendered, stderr="")
@@ -495,7 +496,7 @@ class TestHelmTemplate:
         assert "Service" in r["output"]
 
     @patch("subprocess.run")
-    @patch("src.core.services.k8s_helm._helm_available", return_value=True)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=True)
     def test_with_namespace(self, mock_avail, mock_run, tmp_path: Path):
         mock_run.return_value = MagicMock(returncode=0, stdout="ok", stderr="")
         helm_template(tmp_path, "myapp", "./charts/myapp", namespace="staging")
@@ -504,7 +505,7 @@ class TestHelmTemplate:
         assert "staging" in cmd
 
     @patch("subprocess.run")
-    @patch("src.core.services.k8s_helm._helm_available", return_value=True)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=True)
     def test_with_values_file(self, mock_avail, mock_run, tmp_path: Path):
         mock_run.return_value = MagicMock(returncode=0, stdout="ok", stderr="")
         helm_template(tmp_path, "myapp", "./charts/myapp", values_file="values-dev.yaml")
@@ -513,7 +514,7 @@ class TestHelmTemplate:
         assert "values-dev.yaml" in cmd
 
     @patch("subprocess.run")
-    @patch("src.core.services.k8s_helm._helm_available", return_value=True)
+    @patch("src.core.services.k8s.helm._helm_available", return_value=True)
     def test_error_response(self, mock_avail, mock_run, tmp_path: Path):
         mock_run.return_value = MagicMock(returncode=1, stdout="", stderr="template error")
         r = helm_template(tmp_path, "myapp", "./charts/myapp")
@@ -548,7 +549,7 @@ class TestHelmChartGeneration:
 
     def test_disabled_no_chart(self, tmp_path: Path):
         """helm_chart=False → no chart generated, empty files list."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         data = self._minimal_data(helm_chart=False)
         result = generate_helm_chart(data, tmp_path)
@@ -557,7 +558,7 @@ class TestHelmChartGeneration:
 
     def test_enabled_chart_yaml_created(self, tmp_path: Path):
         """helm_chart=True → Chart.yaml file created."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         data = self._minimal_data()
         result = generate_helm_chart(data, tmp_path)
@@ -569,7 +570,7 @@ class TestHelmChartGeneration:
 
     def test_chart_yaml_valid_yaml(self, tmp_path: Path):
         """Chart.yaml is parseable YAML (round-trip)."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._minimal_data(), tmp_path)
         content = yaml.safe_load(
@@ -579,7 +580,7 @@ class TestHelmChartGeneration:
 
     def test_api_version_v2(self, tmp_path: Path):
         """Chart.yaml has apiVersion: v2 (Helm 3)."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._minimal_data(), tmp_path)
         content = yaml.safe_load(
@@ -589,7 +590,7 @@ class TestHelmChartGeneration:
 
     def test_name_from_service(self, tmp_path: Path):
         """name comes from first service name."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._minimal_data(), tmp_path)
         content = yaml.safe_load(
@@ -599,7 +600,7 @@ class TestHelmChartGeneration:
 
     def test_name_fallback_app(self, tmp_path: Path):
         """No services → name defaults to 'app'."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         data = self._minimal_data(_services=[])
         generate_helm_chart(data, tmp_path)
@@ -610,7 +611,7 @@ class TestHelmChartGeneration:
 
     def test_default_version(self, tmp_path: Path):
         """version defaults to '0.1.0'."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._minimal_data(), tmp_path)
         content = yaml.safe_load(
@@ -620,7 +621,7 @@ class TestHelmChartGeneration:
 
     def test_description_from_project(self, tmp_path: Path):
         """description from wizard _project_description."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._minimal_data(), tmp_path)
         content = yaml.safe_load(
@@ -630,7 +631,7 @@ class TestHelmChartGeneration:
 
     def test_description_fallback(self, tmp_path: Path):
         """No _project_description → default description."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         data = self._minimal_data()
         del data["_project_description"]
@@ -643,7 +644,7 @@ class TestHelmChartGeneration:
 
     def test_app_version_from_image_tag(self, tmp_path: Path):
         """appVersion extracted from first service image tag."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._minimal_data(), tmp_path)
         content = yaml.safe_load(
@@ -653,7 +654,7 @@ class TestHelmChartGeneration:
 
     def test_app_version_fallback(self, tmp_path: Path):
         """Image without tag → appVersion defaults to '1.0.0'."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         data = self._minimal_data()
         data["_services"][0]["image"] = "myapp"  # no tag
@@ -665,7 +666,7 @@ class TestHelmChartGeneration:
 
     def test_type_application(self, tmp_path: Path):
         """type defaults to 'application'."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._minimal_data(), tmp_path)
         content = yaml.safe_load(
@@ -675,14 +676,14 @@ class TestHelmChartGeneration:
 
     def test_output_path(self, tmp_path: Path):
         """Chart.yaml at charts/{name}/Chart.yaml."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._minimal_data(), tmp_path)
         assert (tmp_path / "charts" / "api" / "Chart.yaml").is_file()
 
     def test_multiple_services_single_chart(self, tmp_path: Path):
         """Multiple services → one chart named after first service."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         data = self._minimal_data()
         data["_services"].append({
@@ -700,7 +701,7 @@ class TestHelmChartGeneration:
 
     def test_no_services_minimal_chart(self, tmp_path: Path):
         """Empty services list → minimal chart with name 'app'."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         data = self._minimal_data(_services=[])
         result = generate_helm_chart(data, tmp_path)
@@ -738,14 +739,14 @@ class TestHelmValuesGeneration:
 
     def test_values_yaml_created(self, tmp_path: Path):
         """values.yaml is written alongside Chart.yaml."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._data_with_service(), tmp_path)
         assert (tmp_path / "charts" / "api" / "values.yaml").is_file()
 
     def test_values_yaml_valid_yaml(self, tmp_path: Path):
         """values.yaml round-trips through YAML parser."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._data_with_service(), tmp_path)
         content = yaml.safe_load(
@@ -755,7 +756,7 @@ class TestHelmValuesGeneration:
 
     def test_image_fields(self, tmp_path: Path):
         """image.repository, image.tag, image.pullPolicy present."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._data_with_service(), tmp_path)
         content = yaml.safe_load(
@@ -767,7 +768,7 @@ class TestHelmValuesGeneration:
 
     def test_replica_count(self, tmp_path: Path):
         """replicaCount from wizard replicas."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._data_with_service(replicas=3), tmp_path)
         content = yaml.safe_load(
@@ -777,7 +778,7 @@ class TestHelmValuesGeneration:
 
     def test_service_type_and_port(self, tmp_path: Path):
         """service.type and service.port from wizard."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._data_with_service(port=3000), tmp_path)
         content = yaml.safe_load(
@@ -788,7 +789,7 @@ class TestHelmValuesGeneration:
 
     def test_resources(self, tmp_path: Path):
         """resources.requests and resources.limits present."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._data_with_service(), tmp_path)
         content = yaml.safe_load(
@@ -800,7 +801,7 @@ class TestHelmValuesGeneration:
 
     def test_env_vars_plain(self, tmp_path: Path):
         """Plain env vars appear in values.yaml env list."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         data = self._data_with_service(
             env=[
@@ -819,7 +820,7 @@ class TestHelmValuesGeneration:
 
     def test_ingress_section(self, tmp_path: Path):
         """Ingress enabled/host from wizard."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         data = self._data_with_service()
         data["ingress_host"] = "app.example.com"
@@ -832,7 +833,7 @@ class TestHelmValuesGeneration:
 
     def test_ingress_disabled_by_default(self, tmp_path: Path):
         """No ingress_host → ingress.enabled=False."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._data_with_service(), tmp_path)
         content = yaml.safe_load(
@@ -842,7 +843,7 @@ class TestHelmValuesGeneration:
 
     def test_no_services_minimal_values(self, tmp_path: Path):
         """Empty services → minimal values file."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         data = {
             "helm_chart": True,
@@ -857,7 +858,7 @@ class TestHelmValuesGeneration:
 
     def test_secret_env_as_existing_secret(self, tmp_path: Path):
         """Secret env vars → existingSecret reference, not inlined."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         data = self._data_with_service(
             env=[
@@ -905,7 +906,7 @@ class TestHelmTemplatesGeneration:
         return tmp_path / "charts" / "api" / "templates"
 
     def _generate(self, data: dict, tmp_path: Path) -> dict:
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
         return generate_helm_chart(data, tmp_path)
 
     # ── directory ────────────────────────────────────────────────────
@@ -1067,7 +1068,7 @@ class TestHelmEnvValuesGeneration:
 
     def test_env_values_created(self, tmp_path: Path):
         """Wizard with environments → values-{env}.yaml created."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._data(envs=["dev", "staging", "prod"]), tmp_path)
         for env in ("dev", "staging", "prod"):
@@ -1075,7 +1076,7 @@ class TestHelmEnvValuesGeneration:
 
     def test_dev_overrides(self, tmp_path: Path):
         """values-dev.yaml has replicaCount: 1."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._data(envs=["dev"]), tmp_path)
         content = yaml.safe_load(
@@ -1085,7 +1086,7 @@ class TestHelmEnvValuesGeneration:
 
     def test_staging_overrides(self, tmp_path: Path):
         """values-staging.yaml has staging-specific overrides."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._data(envs=["staging"]), tmp_path)
         content = yaml.safe_load(
@@ -1096,7 +1097,7 @@ class TestHelmEnvValuesGeneration:
 
     def test_prod_overrides(self, tmp_path: Path):
         """values-prod.yaml has replicaCount: 3."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._data(envs=["prod"]), tmp_path)
         content = yaml.safe_load(
@@ -1106,7 +1107,7 @@ class TestHelmEnvValuesGeneration:
 
     def test_no_envs_no_files(self, tmp_path: Path):
         """No environments → no values-{env}.yaml files."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._data(envs=None), tmp_path)
         chart = self._chart_dir(tmp_path)
@@ -1115,7 +1116,7 @@ class TestHelmEnvValuesGeneration:
 
     def test_env_values_valid_yaml(self, tmp_path: Path):
         """Per-env values parse as valid YAML."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._data(envs=["dev"]), tmp_path)
         content = yaml.safe_load(
@@ -1125,7 +1126,7 @@ class TestHelmEnvValuesGeneration:
 
     def test_env_values_overrides_only(self, tmp_path: Path):
         """Per-env values contain overrides, not a full copy of values.yaml."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._data(envs=["dev"]), tmp_path)
         base_content = yaml.safe_load(
@@ -1148,7 +1149,7 @@ class TestHelmIgnoreGeneration:
 
     def test_helmignore_created(self, tmp_path: Path):
         """`.helmignore` exists after generation."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart({
             "helm_chart": True,
@@ -1158,7 +1159,7 @@ class TestHelmIgnoreGeneration:
 
     def test_helmignore_patterns(self, tmp_path: Path):
         """`.helmignore` contains standard exclusion patterns."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart({
             "helm_chart": True,
@@ -1197,7 +1198,7 @@ class TestHelmWizardIntegration:
 
     def test_generate_then_detect_chart_yaml_valid(self, tmp_path: Path):
         """Generated Chart.yaml is valid YAML (round-trip parse)."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._wizard_data(), tmp_path)
         content = yaml.safe_load(
@@ -1208,7 +1209,7 @@ class TestHelmWizardIntegration:
 
     def test_generate_correct_structure(self, tmp_path: Path):
         """Chart dir has Chart.yaml, values.yaml, templates/."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._wizard_data(), tmp_path)
         chart_dir = tmp_path / "charts" / "api"
@@ -1218,15 +1219,15 @@ class TestHelmWizardIntegration:
 
     def test_disabled_no_chart(self, tmp_path: Path):
         """helm_chart=False → no chart dir."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         generate_helm_chart(self._wizard_data(helm_chart=False), tmp_path)
         assert not (tmp_path / "charts").exists()
 
     def test_detect_roundtrip(self, tmp_path: Path):
         """generate → _detect_helm_charts finds the generated chart."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
-        from src.core.services.k8s_detect import _detect_helm_charts
+        from src.core.services.k8s.helm_generate import generate_helm_chart
+        from src.core.services.k8s.detect import _detect_helm_charts
 
         generate_helm_chart(self._wizard_data(), tmp_path)
         charts = _detect_helm_charts(tmp_path)
@@ -1236,8 +1237,8 @@ class TestHelmWizardIntegration:
 
     def test_detect_version_matches(self, tmp_path: Path):
         """Detected chart version matches generated version."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
-        from src.core.services.k8s_detect import _detect_helm_charts
+        from src.core.services.k8s.helm_generate import generate_helm_chart
+        from src.core.services.k8s.detect import _detect_helm_charts
 
         generate_helm_chart(self._wizard_data(), tmp_path)
         chart = _detect_helm_charts(tmp_path)[0]
@@ -1245,8 +1246,8 @@ class TestHelmWizardIntegration:
 
     def test_detect_has_values(self, tmp_path: Path):
         """has_values=True after generation."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
-        from src.core.services.k8s_detect import _detect_helm_charts
+        from src.core.services.k8s.helm_generate import generate_helm_chart
+        from src.core.services.k8s.detect import _detect_helm_charts
 
         generate_helm_chart(self._wizard_data(), tmp_path)
         chart = _detect_helm_charts(tmp_path)[0]
@@ -1254,8 +1255,8 @@ class TestHelmWizardIntegration:
 
     def test_detect_has_templates(self, tmp_path: Path):
         """has_templates=True after generation."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
-        from src.core.services.k8s_detect import _detect_helm_charts
+        from src.core.services.k8s.helm_generate import generate_helm_chart
+        from src.core.services.k8s.detect import _detect_helm_charts
 
         generate_helm_chart(self._wizard_data(), tmp_path)
         chart = _detect_helm_charts(tmp_path)[0]
@@ -1263,8 +1264,8 @@ class TestHelmWizardIntegration:
 
     def test_detect_env_values_files(self, tmp_path: Path):
         """Env-specific values files detected after generation."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
-        from src.core.services.k8s_detect import _detect_helm_charts
+        from src.core.services.k8s.helm_generate import generate_helm_chart
+        from src.core.services.k8s.detect import _detect_helm_charts
 
         generate_helm_chart(self._wizard_data(), tmp_path)
         chart = _detect_helm_charts(tmp_path)[0]
@@ -1273,8 +1274,8 @@ class TestHelmWizardIntegration:
 
     def test_detect_name_matches_service(self, tmp_path: Path):
         """Detected chart name matches wizard service name."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
-        from src.core.services.k8s_detect import _detect_helm_charts
+        from src.core.services.k8s.helm_generate import generate_helm_chart
+        from src.core.services.k8s.detect import _detect_helm_charts
 
         generate_helm_chart(self._wizard_data(), tmp_path)
         chart = _detect_helm_charts(tmp_path)[0]
@@ -1311,8 +1312,8 @@ class TestSkaffoldHelmCombined:
 
     def test_both_generated(self, tmp_path: Path):
         """deploy_strategy=helm + helm_chart=True → both configs."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
-        from src.core.services.k8s_wizard_generate import _generate_skaffold
+        from src.core.services.k8s.helm_generate import generate_helm_chart
+        from src.core.services.k8s.wizard_generate import _generate_skaffold
 
         data = self._combined_data()
         helm_result = generate_helm_chart(data, tmp_path)
@@ -1325,7 +1326,7 @@ class TestSkaffoldHelmCombined:
 
     def test_skaffold_chart_path(self, tmp_path: Path):
         """Skaffold deploy.helm.releases.chartPath matches chart dir."""
-        from src.core.services.k8s_wizard_generate import _generate_skaffold
+        from src.core.services.k8s.wizard_generate import _generate_skaffold
 
         data = self._combined_data()
         skaffold_file = _generate_skaffold(data, [])
@@ -1336,7 +1337,7 @@ class TestSkaffoldHelmCombined:
 
     def test_skaffold_values_files(self, tmp_path: Path):
         """Skaffold helm releases include values files when specified."""
-        from src.core.services.k8s_wizard_generate import _generate_skaffold
+        from src.core.services.k8s.wizard_generate import _generate_skaffold
 
         data = self._combined_data()
         data["helmValuesFiles"] = ["charts/api/values.yaml", "charts/api/values-dev.yaml"]
@@ -1348,8 +1349,8 @@ class TestSkaffoldHelmCombined:
 
     def test_helm_deploy_no_helm_chart_flag(self, tmp_path: Path):
         """deploy_strategy=helm without helm_chart=True → Skaffold only."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
-        from src.core.services.k8s_wizard_generate import _generate_skaffold
+        from src.core.services.k8s.helm_generate import generate_helm_chart
+        from src.core.services.k8s.wizard_generate import _generate_skaffold
 
         data = self._combined_data(helm_chart=False)
         helm_result = generate_helm_chart(data, tmp_path)
@@ -1360,7 +1361,7 @@ class TestSkaffoldHelmCombined:
 
     def test_skaffold_detects_helm_strategy(self, tmp_path: Path):
         """Skaffold config uses helm deploy when deployStrategy=helm."""
-        from src.core.services.k8s_wizard_generate import _generate_skaffold
+        from src.core.services.k8s.wizard_generate import _generate_skaffold
 
         data = self._combined_data()
         skaffold_file = _generate_skaffold(data, [])
@@ -1379,7 +1380,7 @@ class TestHelmEdgeCases:
 
     def test_service_no_image_excluded(self, tmp_path: Path):
         """Service with no image → excluded from values (no crash)."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         data = {
             "helm_chart": True,
@@ -1393,7 +1394,7 @@ class TestHelmEdgeCases:
 
     def test_service_skip_excluded(self, tmp_path: Path):
         """Service with kind=Skip → excluded from values.yaml."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         data = {
             "helm_chart": True,
@@ -1413,7 +1414,7 @@ class TestHelmEdgeCases:
 
     def test_empty_wizard_minimal_chart(self, tmp_path: Path):
         """Empty wizard state with helm_chart=True → minimal valid chart."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         result = generate_helm_chart({"helm_chart": True}, tmp_path)
         assert (tmp_path / "charts" / "app" / "Chart.yaml").is_file()
@@ -1425,7 +1426,7 @@ class TestHelmEdgeCases:
 
     def test_special_chars_sanitized(self, tmp_path: Path):
         """Special characters in service name → sanitized for chart name."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         data = {
             "helm_chart": True,
@@ -1447,7 +1448,7 @@ class TestHelmEdgeCases:
 
     def test_long_name_truncated(self, tmp_path: Path):
         """Very long service name → truncated to 63 chars (DNS label limit)."""
-        from src.core.services.k8s_helm_generate import generate_helm_chart
+        from src.core.services.k8s.helm_generate import generate_helm_chart
 
         long_name = "a" * 100
         data = {

@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 import pytest
 
-from src.core.services.k8s_cluster import cluster_status, _detect_cluster_type
+from src.core.services.k8s.cluster import cluster_status, _detect_cluster_type
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -303,7 +303,7 @@ class TestClusterStatusMockFallback:
     ⚠️  The real tests above are what matter.
     """
 
-    @patch("src.core.services.k8s_cluster._kubectl_available",
+    @patch("src.core.services.k8s.cluster._kubectl_available",
            return_value={"available": False, "version": None})
     def test_kubectl_not_available(self, _mock):
         """kubectl missing → connected=False, error message."""
@@ -313,9 +313,9 @@ class TestClusterStatusMockFallback:
         assert result["connected"] is False
         assert "error" in result
 
-    @patch("src.core.services.k8s_cluster._kubectl_available",
+    @patch("src.core.services.k8s.cluster._kubectl_available",
            return_value={"available": True, "version": "v1.35.1"})
-    @patch("src.core.services.k8s_cluster._run_kubectl")
+    @patch("src.core.services.k8s.cluster._run_kubectl")
     def test_cluster_unreachable(self, mock_run, _mock_avail):
         """kubectl available but cluster unreachable → connected=False."""
         mock_result = type("Result", (), {
@@ -327,9 +327,9 @@ class TestClusterStatusMockFallback:
 
         assert result["connected"] is False
 
-    @patch("src.core.services.k8s_cluster._kubectl_available",
+    @patch("src.core.services.k8s.cluster._kubectl_available",
            return_value={"available": True, "version": "v1.35.1"})
-    @patch("src.core.services.k8s_cluster._run_kubectl")
+    @patch("src.core.services.k8s.cluster._run_kubectl")
     def test_return_shape_with_mocks(self, mock_run, _mock_avail):
         """Even with mocks, return shape has required keys."""
         mock_result = type("Result", (), {

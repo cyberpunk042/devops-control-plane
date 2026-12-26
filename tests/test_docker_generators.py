@@ -897,7 +897,7 @@ class TestWriteGeneratedFile:
         2. Result indicates success
         3. written=True
         """
-        from src.core.services.docker_generate import write_generated_file
+        from src.core.services.docker.generate import write_generated_file
 
         (tmp_path / "Dockerfile").write_text("ORIGINAL CONTENT\n")
         file_data = {
@@ -919,7 +919,7 @@ class TestWriteGeneratedFile:
         2. Result contains error message
         3. written=False
         """
-        from src.core.services.docker_generate import write_generated_file
+        from src.core.services.docker.generate import write_generated_file
 
         (tmp_path / "Dockerfile").write_text("ORIGINAL CONTENT\n")
         file_data = {
@@ -940,7 +940,7 @@ class TestWriteGeneratedFile:
         2. Content is correct
         3. written=True
         """
-        from src.core.services.docker_generate import write_generated_file
+        from src.core.services.docker.generate import write_generated_file
 
         file_data = {
             "path": "Dockerfile",
@@ -979,7 +979,7 @@ class TestErrorCases:
 
         Verifies: error key present, descriptive message.
         """
-        from src.core.services.docker_generate import generate_compose
+        from src.core.services.docker.generate import generate_compose
 
         result = generate_compose(tmp_path, modules=[], project_name="test")
         assert "error" in result
@@ -990,7 +990,7 @@ class TestErrorCases:
 
         Verifies: compose generator treats all modules equally (doesn't filter by stack).
         """
-        from src.core.services.docker_generate import generate_compose
+        from src.core.services.docker.generate import generate_compose
 
         modules = [
             {"name": "docs", "stack": "markdown", "path": "docs/"},
@@ -1006,7 +1006,7 @@ class TestErrorCases:
 
         Verifies: error key present, descriptive message.
         """
-        from src.core.services.docker_generate import generate_compose_from_wizard
+        from src.core.services.docker.generate import generate_compose_from_wizard
 
         result = generate_compose_from_wizard(tmp_path, services=[], project_name="test")
         assert "error" in result
@@ -1017,7 +1017,7 @@ class TestErrorCases:
 
         Verifies: compose still generated, nameless service not in output.
         """
-        from src.core.services.docker_generate import generate_compose_from_wizard
+        from src.core.services.docker.generate import generate_compose_from_wizard
 
         result = generate_compose_from_wizard(
             tmp_path,
@@ -1043,7 +1043,7 @@ class TestErrorCases:
 
         Verifies: error key present, file not written.
         """
-        from src.core.services.docker_generate import write_generated_file
+        from src.core.services.docker.generate import write_generated_file
 
         result = write_generated_file(tmp_path, {"content": "FROM x\n", "overwrite": False})
         assert "error" in result
@@ -1053,7 +1053,7 @@ class TestErrorCases:
 
         Verifies: error key present, file not written.
         """
-        from src.core.services.docker_generate import write_generated_file
+        from src.core.services.docker.generate import write_generated_file
 
         result = write_generated_file(tmp_path, {"path": "Dockerfile", "overwrite": False})
         assert "error" in result
@@ -1064,7 +1064,7 @@ class TestErrorCases:
         Verifies: file_data with '../../../tmp/evil_file' is rejected,
         returns error dict, file NOT written outside project root.
         """
-        from src.core.services.docker_generate import write_generated_file
+        from src.core.services.docker.generate import write_generated_file
 
         result = write_generated_file(tmp_path, {
             "path": "../../../tmp/evil_file",
@@ -1276,7 +1276,7 @@ class TestGenerateComposeWizard:
         3. GeneratedFile metadata correct
         """
         import yaml
-        from src.core.services.docker_generate import generate_compose_from_wizard
+        from src.core.services.docker.generate import generate_compose_from_wizard
 
         services = [
             {
@@ -1306,7 +1306,7 @@ class TestGenerateComposeWizard:
         2. Top-level networks section created
         """
         import yaml
-        from src.core.services.docker_generate import generate_compose_from_wizard
+        from src.core.services.docker.generate import generate_compose_from_wizard
 
         services = [
             {
@@ -1339,7 +1339,7 @@ class TestGenerateComposeWizard:
         1. Dict environment → key: value in parsed output
         """
         import yaml
-        from src.core.services.docker_generate import generate_compose_from_wizard
+        from src.core.services.docker.generate import generate_compose_from_wizard
 
         services = [
             {
@@ -1366,7 +1366,7 @@ class TestGenerateComposeWizard:
         2. Correct port mapping strings
         """
         import yaml
-        from src.core.services.docker_generate import generate_compose_from_wizard
+        from src.core.services.docker.generate import generate_compose_from_wizard
 
         services = [
             {
@@ -1393,7 +1393,7 @@ class TestGenerateComposeWizard:
         2. Correct dependency reference
         """
         import yaml
-        from src.core.services.docker_generate import generate_compose_from_wizard
+        from src.core.services.docker.generate import generate_compose_from_wizard
 
         services = [
             {

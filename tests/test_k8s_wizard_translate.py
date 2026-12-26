@@ -6,7 +6,7 @@ Tests verify the translation layer between wizard UI state and the flat
 resource list that generate_k8s_wizard consumes.
 """
 
-from src.core.services.k8s_wizard import (
+from src.core.services.k8s.wizard import (
     _svc_env_to_resources,
     _svc_volumes_to_pvc_resources,
     _sanitize_state,

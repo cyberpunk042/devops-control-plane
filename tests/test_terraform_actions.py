@@ -17,7 +17,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.core.services.terraform_ops import (
+from src.core.services.terraform.ops import (
     _run_terraform,
     _terraform_available,
     terraform_validate,
@@ -25,7 +25,7 @@ from src.core.services.terraform_ops import (
     terraform_state,
     terraform_workspaces,
 )
-from src.core.services.terraform_actions import (
+from src.core.services.terraform.actions import (
     terraform_init,
     terraform_apply,
     terraform_output,
@@ -81,21 +81,23 @@ class TestTerraformAvailable:
 
     def test_cli_installed(self):
         mock_result = _mock_result(stdout="Terraform v1.9.0\n")
-        with patch("src.core.services.terraform_ops.subprocess.run",
+        with patch("shutil.which", return_value="/usr/bin/terraform"), \
+             patch("src.core.services.terraform.ops.subprocess.run",
                     return_value=mock_result):
             result = _terraform_available()
             assert result["available"] is True
             assert "1.9.0" in result["version"]
 
     def test_cli_not_installed(self):
-        with patch("src.core.services.terraform_ops.subprocess.run",
+        with patch("shutil.which", return_value="/usr/bin/terraform"), \
+             patch("src.core.services.terraform.ops.subprocess.run",
                     side_effect=FileNotFoundError):
             result = _terraform_available()
             assert result["available"] is False
 
     def test_run_terraform_calls_subprocess(self, tmp_path: Path):
         mock_result = _mock_result(stdout="ok\n")
-        with patch("src.core.services.terraform_ops.subprocess.run",
+        with patch("src.core.services.terraform.ops.subprocess.run",
                     return_value=mock_result) as mock_run:
             _run_terraform("init", "-no-color", cwd=tmp_path, timeout=60)
             mock_run.assert_called_once()
@@ -114,9 +116,9 @@ class TestTerraformInit:
 
     def test_success(self, tmp_path: Path):
         _write_tf(tmp_path / "terraform" / "main.tf")
-        with patch("src.core.services.terraform_actions._terraform_available",
+        with patch("src.core.services.terraform.actions._terraform_available",
                     return_value=_cli_available()), \
-             patch("src.core.services.terraform_actions._run_terraform",
+             patch("src.core.services.terraform.actions._run_terraform",
                     return_value=_mock_result(stdout="Initialized\n")):
             result = terraform_init(tmp_path)
             assert result["ok"] is True
@@ -129,7 +131,7 @@ class TestTerraformInit:
 
     def test_cli_not_available(self, tmp_path: Path):
         _write_tf(tmp_path / "terraform" / "main.tf")
-        with patch("src.core.services.terraform_actions._terraform_available",
+        with patch("src.core.services.terraform.actions._terraform_available",
                     return_value=_cli_unavailable()):
             result = terraform_init(tmp_path)
             assert result["ok"] is False
@@ -137,9 +139,9 @@ class TestTerraformInit:
 
     def test_upgrade_flag(self, tmp_path: Path):
         _write_tf(tmp_path / "terraform" / "main.tf")
-        with patch("src.core.services.terraform_actions._terraform_available",
+        with patch("src.core.services.terraform.actions._terraform_available",
                     return_value=_cli_available()), \
-             patch("src.core.services.terraform_actions._run_terraform",
+             patch("src.core.services.terraform.actions._run_terraform",
                     return_value=_mock_result(stdout="ok")) as mock_run:
             terraform_init(tmp_path, upgrade=True)
             call_args = mock_run.call_args[0]
@@ -147,9 +149,9 @@ class TestTerraformInit:
 
     def test_timeout(self, tmp_path: Path):
         _write_tf(tmp_path / "terraform" / "main.tf")
-        with patch("src.core.services.terraform_actions._terraform_available",
+        with patch("src.core.services.terraform.actions._terraform_available",
                     return_value=_cli_available()), \
-             patch("src.core.services.terraform_actions._run_terraform",
+             patch("src.core.services.terraform.actions._run_terraform",
                     side_effect=subprocess.TimeoutExpired("terraform", 120)):
             result = terraform_init(tmp_path)
             assert result["ok"] is False
@@ -161,9 +163,9 @@ class TestTerraformApply:
 
     def test_success(self, tmp_path: Path):
         tf_dir = _make_initialized(tmp_path)
-        with patch("src.core.services.terraform_actions._terraform_available",
+        with patch("src.core.services.terraform.actions._terraform_available",
                     return_value=_cli_available()), \
-             patch("src.core.services.terraform_actions._run_terraform",
+             patch("src.core.services.terraform.actions._run_terraform",
                     return_value=_mock_result(
                         stdout="Apply complete! Resources: 1 added, 0 changed, 0 destroyed."
                     )):
@@ -173,7 +175,7 @@ class TestTerraformApply:
 
     def test_not_initialized(self, tmp_path: Path):
         _write_tf(tmp_path / "terraform" / "main.tf")
-        with patch("src.core.services.terraform_actions._terraform_available",
+        with patch("src.core.services.terraform.actions._terraform_available",
                     return_value=_cli_available()):
             result = terraform_apply(tmp_path)
             assert result["ok"] is False
@@ -181,9 +183,9 @@ class TestTerraformApply:
 
     def test_auto_approve_flag(self, tmp_path: Path):
         tf_dir = _make_initialized(tmp_path)
-        with patch("src.core.services.terraform_actions._terraform_available",
+        with patch("src.core.services.terraform.actions._terraform_available",
                     return_value=_cli_available()), \
-             patch("src.core.services.terraform_actions._run_terraform",
+             patch("src.core.services.terraform.actions._run_terraform",
                     return_value=_mock_result()) as mock_run:
             terraform_apply(tmp_path, auto_approve=True)
             call_args = mock_run.call_args[0]
@@ -191,9 +193,9 @@ class TestTerraformApply:
 
     def test_timeout(self, tmp_path: Path):
         tf_dir = _make_initialized(tmp_path)
-        with patch("src.core.services.terraform_actions._terraform_available",
+        with patch("src.core.services.terraform.actions._terraform_available",
                     return_value=_cli_available()), \
-             patch("src.core.services.terraform_actions._run_terraform",
+             patch("src.core.services.terraform.actions._run_terraform",
                     side_effect=subprocess.TimeoutExpired("terraform", 300)):
             result = terraform_apply(tmp_path)
             assert result["ok"] is False
@@ -205,9 +207,9 @@ class TestTerraformPlan:
 
     def test_success(self, tmp_path: Path):
         tf_dir = _make_initialized(tmp_path)
-        with patch("src.core.services.terraform_ops._terraform_available",
+        with patch("src.core.services.terraform.ops._terraform_available",
                     return_value=_cli_available()), \
-             patch("src.core.services.terraform_ops._run_terraform",
+             patch("src.core.services.terraform.ops._run_terraform",
                     return_value=_mock_result(
                         stdout="Plan: 2 to add, 1 to change, 0 to destroy."
                     )):
@@ -217,7 +219,7 @@ class TestTerraformPlan:
 
     def test_not_initialized(self, tmp_path: Path):
         _write_tf(tmp_path / "terraform" / "main.tf")
-        with patch("src.core.services.terraform_ops._terraform_available",
+        with patch("src.core.services.terraform.ops._terraform_available",
                     return_value=_cli_available()):
             result = terraform_plan(tmp_path)
             assert result["ok"] is False
@@ -225,9 +227,9 @@ class TestTerraformPlan:
 
     def test_var_file(self, tmp_path: Path):
         tf_dir = _make_initialized(tmp_path)
-        with patch("src.core.services.terraform_ops._terraform_available",
+        with patch("src.core.services.terraform.ops._terraform_available",
                     return_value=_cli_available()), \
-             patch("src.core.services.terraform_ops._run_terraform",
+             patch("src.core.services.terraform.ops._run_terraform",
                     return_value=_mock_result(
                         stdout="Plan: 0 to add, 0 to change, 0 to destroy."
                     )) as mock_run:
@@ -243,16 +245,16 @@ class TestTerraformDestroy:
 
     def test_success(self, tmp_path: Path):
         tf_dir = _make_initialized(tmp_path)
-        with patch("src.core.services.terraform_actions._terraform_available",
+        with patch("src.core.services.terraform.actions._terraform_available",
                     return_value=_cli_available()), \
-             patch("src.core.services.terraform_actions._run_terraform",
+             patch("src.core.services.terraform.actions._run_terraform",
                     return_value=_mock_result(stdout="Destroy complete!")):
             result = terraform_destroy(tmp_path)
             assert result["ok"] is True
 
     def test_not_initialized(self, tmp_path: Path):
         _write_tf(tmp_path / "terraform" / "main.tf")
-        with patch("src.core.services.terraform_actions._terraform_available",
+        with patch("src.core.services.terraform.actions._terraform_available",
                     return_value=_cli_available()):
             result = terraform_destroy(tmp_path)
             assert result["ok"] is False
@@ -260,9 +262,9 @@ class TestTerraformDestroy:
 
     def test_auto_approve_flag(self, tmp_path: Path):
         tf_dir = _make_initialized(tmp_path)
-        with patch("src.core.services.terraform_actions._terraform_available",
+        with patch("src.core.services.terraform.actions._terraform_available",
                     return_value=_cli_available()), \
-             patch("src.core.services.terraform_actions._run_terraform",
+             patch("src.core.services.terraform.actions._run_terraform",
                     return_value=_mock_result()) as mock_run:
             terraform_destroy(tmp_path, auto_approve=True)
             call_args = mock_run.call_args[0]
@@ -278,9 +280,9 @@ class TestTerraformOutput:
             "vpc_id": {"value": "vpc-123", "type": "string", "sensitive": False},
             "db_password": {"value": "***", "type": "string", "sensitive": True},
         })
-        with patch("src.core.services.terraform_actions._terraform_available",
+        with patch("src.core.services.terraform.actions._terraform_available",
                     return_value=_cli_available()), \
-             patch("src.core.services.terraform_actions._run_terraform",
+             patch("src.core.services.terraform.actions._run_terraform",
                     return_value=_mock_result(stdout=mock_output)):
             result = terraform_output(tmp_path)
             assert result["ok"] is True
@@ -290,9 +292,9 @@ class TestTerraformOutput:
 
     def test_no_outputs(self, tmp_path: Path):
         tf_dir = _make_initialized(tmp_path)
-        with patch("src.core.services.terraform_actions._terraform_available",
+        with patch("src.core.services.terraform.actions._terraform_available",
                     return_value=_cli_available()), \
-             patch("src.core.services.terraform_actions._run_terraform",
+             patch("src.core.services.terraform.actions._run_terraform",
                     return_value=_mock_result(
                         rc=1, stderr="no outputs defined"
                     )):
@@ -306,9 +308,9 @@ class TestTerraformFmt:
 
     def test_success(self, tmp_path: Path):
         _write_tf(tmp_path / "terraform" / "main.tf")
-        with patch("src.core.services.terraform_actions._terraform_available",
+        with patch("src.core.services.terraform.actions._terraform_available",
                     return_value=_cli_available()), \
-             patch("src.core.services.terraform_actions._run_terraform",
+             patch("src.core.services.terraform.actions._run_terraform",
                     return_value=_mock_result(stdout="main.tf\n")):
             result = terraform_fmt(tmp_path)
             assert result["ok"] is True
@@ -332,9 +334,9 @@ class TestTerraformValidate:
     def test_valid(self, tmp_path: Path):
         _write_tf(tmp_path / "terraform" / "main.tf")
         mock_json = json.dumps({"valid": True, "diagnostics": []})
-        with patch("src.core.services.terraform_ops._terraform_available",
+        with patch("src.core.services.terraform.ops._terraform_available",
                     return_value=_cli_available()), \
-             patch("src.core.services.terraform_ops._run_terraform",
+             patch("src.core.services.terraform.ops._run_terraform",
                     return_value=_mock_result(stdout=mock_json)):
             result = terraform_validate(tmp_path)
             assert result["ok"] is True
@@ -350,9 +352,9 @@ class TestTerraformValidate:
                 {"summary": "Deprecated attribute", "severity": "warning"},
             ],
         })
-        with patch("src.core.services.terraform_ops._terraform_available",
+        with patch("src.core.services.terraform.ops._terraform_available",
                     return_value=_cli_available()), \
-             patch("src.core.services.terraform_ops._run_terraform",
+             patch("src.core.services.terraform.ops._run_terraform",
                     return_value=_mock_result(stdout=mock_json)):
             result = terraform_validate(tmp_path)
             assert result["ok"] is True
@@ -362,7 +364,7 @@ class TestTerraformValidate:
 
     def test_cli_not_available(self, tmp_path: Path):
         _write_tf(tmp_path / "terraform" / "main.tf")
-        with patch("src.core.services.terraform_ops._terraform_available",
+        with patch("src.core.services.terraform.ops._terraform_available",
                     return_value=_cli_unavailable()):
             result = terraform_validate(tmp_path)
             assert result["ok"] is False
@@ -375,9 +377,9 @@ class TestTerraformState:
     def test_has_resources(self, tmp_path: Path):
         _write_tf(tmp_path / "terraform" / "main.tf")
         mock_output = "aws_instance.web\naws_s3_bucket.data\n"
-        with patch("src.core.services.terraform_ops._terraform_available",
+        with patch("src.core.services.terraform.ops._terraform_available",
                     return_value=_cli_available()), \
-             patch("src.core.services.terraform_ops._run_terraform",
+             patch("src.core.services.terraform.ops._run_terraform",
                     return_value=_mock_result(stdout=mock_output)):
             result = terraform_state(tmp_path)
             assert result["ok"] is True
@@ -388,9 +390,9 @@ class TestTerraformState:
     def test_module_address(self, tmp_path: Path):
         _write_tf(tmp_path / "terraform" / "main.tf")
         mock_output = "module.vpc.aws_vpc.main\n"
-        with patch("src.core.services.terraform_ops._terraform_available",
+        with patch("src.core.services.terraform.ops._terraform_available",
                     return_value=_cli_available()), \
-             patch("src.core.services.terraform_ops._run_terraform",
+             patch("src.core.services.terraform.ops._run_terraform",
                     return_value=_mock_result(stdout=mock_output)):
             result = terraform_state(tmp_path)
             assert result["ok"] is True
@@ -402,9 +404,9 @@ class TestTerraformState:
     def test_data_address(self, tmp_path: Path):
         _write_tf(tmp_path / "terraform" / "main.tf")
         mock_output = "data.aws_ami.latest\n"
-        with patch("src.core.services.terraform_ops._terraform_available",
+        with patch("src.core.services.terraform.ops._terraform_available",
                     return_value=_cli_available()), \
-             patch("src.core.services.terraform_ops._run_terraform",
+             patch("src.core.services.terraform.ops._run_terraform",
                     return_value=_mock_result(stdout=mock_output)):
             result = terraform_state(tmp_path)
             assert result["ok"] is True
@@ -414,9 +416,9 @@ class TestTerraformState:
 
     def test_no_state(self, tmp_path: Path):
         _write_tf(tmp_path / "terraform" / "main.tf")
-        with patch("src.core.services.terraform_ops._terraform_available",
+        with patch("src.core.services.terraform.ops._terraform_available",
                     return_value=_cli_available()), \
-             patch("src.core.services.terraform_ops._run_terraform",
+             patch("src.core.services.terraform.ops._run_terraform",
                     return_value=_mock_result(
                         rc=1, stderr="No state file was found!"
                     )):
@@ -432,9 +434,9 @@ class TestTerraformWorkspaces:
     def test_parse_current(self, tmp_path: Path):
         _write_tf(tmp_path / "terraform" / "main.tf")
         mock_output = "  dev\n* staging\n  production\n"
-        with patch("src.core.services.terraform_ops._terraform_available",
+        with patch("src.core.services.terraform.ops._terraform_available",
                     return_value=_cli_available()), \
-             patch("src.core.services.terraform_ops._run_terraform",
+             patch("src.core.services.terraform.ops._run_terraform",
                     return_value=_mock_result(stdout=mock_output)):
             result = terraform_workspaces(tmp_path)
             assert result["ok"] is True
@@ -443,9 +445,9 @@ class TestTerraformWorkspaces:
     def test_multiple_workspaces(self, tmp_path: Path):
         _write_tf(tmp_path / "terraform" / "main.tf")
         mock_output = "* default\n  dev\n  staging\n"
-        with patch("src.core.services.terraform_ops._terraform_available",
+        with patch("src.core.services.terraform.ops._terraform_available",
                     return_value=_cli_available()), \
-             patch("src.core.services.terraform_ops._run_terraform",
+             patch("src.core.services.terraform.ops._run_terraform",
                     return_value=_mock_result(stdout=mock_output)):
             result = terraform_workspaces(tmp_path)
             assert result["ok"] is True
@@ -459,9 +461,9 @@ class TestTerraformWorkspaceSelect:
 
     def test_existing_workspace(self, tmp_path: Path):
         _write_tf(tmp_path / "terraform" / "main.tf")
-        with patch("src.core.services.terraform_actions._terraform_available",
+        with patch("src.core.services.terraform.actions._terraform_available",
                     return_value=_cli_available()), \
-             patch("src.core.services.terraform_actions._run_terraform",
+             patch("src.core.services.terraform.actions._run_terraform",
                     return_value=_mock_result(stdout="Switched to workspace dev")):
             result = terraform_workspace_select(tmp_path, "dev")
             assert result["ok"] is True
@@ -470,9 +472,9 @@ class TestTerraformWorkspaceSelect:
     def test_new_workspace(self, tmp_path: Path):
         _write_tf(tmp_path / "terraform" / "main.tf")
         # First select fails (workspace doesn't exist), then new succeeds
-        with patch("src.core.services.terraform_actions._terraform_available",
+        with patch("src.core.services.terraform.actions._terraform_available",
                     return_value=_cli_available()), \
-             patch("src.core.services.terraform_actions._run_terraform",
+             patch("src.core.services.terraform.actions._run_terraform",
                     side_effect=[
                         _mock_result(rc=1, stderr="Workspace does not exist"),
                         _mock_result(stdout="Created workspace staging"),

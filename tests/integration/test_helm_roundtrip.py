@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from src.core.services.k8s_helm_generate import generate_helm_chart
-from src.core.services.k8s_detect import _detect_helm_charts
+from src.core.services.k8s.helm_generate import generate_helm_chart
+from src.core.services.k8s.detect import _detect_helm_charts
 
 pytestmark = pytest.mark.integration
 

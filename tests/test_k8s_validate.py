@@ -10,11 +10,13 @@ Return format:
     - issues is the list of individual issue dicts
 """
 
+import copy
+import shutil
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from unittest.mock import patch
-import shutil
 
-from src.core.services.k8s_validate import validate_manifests
+from src.core.services.k8s.validate import validate_manifests
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -44,8 +46,24 @@ def _issue_messages(result: dict, severity: str | None = None) -> list[str]:
 
 
 # We mock _kubectl_available inside k8s_detect which is called by validate_manifests → k8s_status
+# Every validator module that binds its own ``cluster_status`` name.
+_CLUSTER_STATUS_USERS = ("validate_cluster", "validate_cross_domain", "validate_security")
+
+
+@contextmanager
+def _patch_cluster_status(status: dict):
+    """Patch ``cluster_status`` in every validator that calls it."""
+    with ExitStack() as stack:
+        for module in _CLUSTER_STATUS_USERS:
+            stack.enter_context(patch(
+                f"src.core.services.k8s.{module}.cluster_status",
+                side_effect=lambda: copy.deepcopy(status),
+            ))
+        yield
+
+
 _NO_KUBECTL = patch(
-    "src.core.services.k8s_detect._kubectl_available",
+    "src.core.services.k8s.detect._kubectl_available",
     return_value={"available": False, "version": None},
 )
 
@@ -2347,15 +2365,9 @@ def _mock_cluster_eks():
     }
 
 
-_MOCK_CLUSTER_MINIKUBE = patch(
-    "src.core.services.k8s_validate.cluster_status",
-    side_effect=lambda: _mock_cluster_minikube(),
-)
+_MOCK_CLUSTER_MINIKUBE = _patch_cluster_status(_mock_cluster_minikube())
 
-_MOCK_CLUSTER_EKS = patch(
-    "src.core.services.k8s_validate.cluster_status",
-    side_effect=lambda: _mock_cluster_eks(),
-)
+_MOCK_CLUSTER_EKS = _patch_cluster_status(_mock_cluster_eks())
 
 
 class TestClusterAwareServiceType:
@@ -2363,7 +2375,7 @@ class TestClusterAwareServiceType:
 
     @_NO_KUBECTL
     @_MOCK_CLUSTER_MINIKUBE
-    def test_loadbalancer_on_minikube(self, _mock_cluster, _mock_kubectl, tmp_path: Path):
+    def test_loadbalancer_on_minikube(self, _mock_kubectl, tmp_path: Path):
         """LoadBalancer Service on Minikube → warning."""
         _write_manifest(tmp_path, "service.yaml", """\
 apiVersion: v1
@@ -2389,7 +2401,7 @@ class TestClusterAwareIngressController:
 
     @_NO_KUBECTL
     @_MOCK_CLUSTER_MINIKUBE
-    def test_ingress_no_controller(self, _mock_cluster, _mock_kubectl, tmp_path: Path):
+    def test_ingress_no_controller(self, _mock_kubectl, tmp_path: Path):
         """Ingress resource but no ingress-controller detected → warning."""
         _write_manifest(tmp_path, "ingress.yaml", """\
 apiVersion: networking.k8s.io/v1
@@ -2421,7 +2433,7 @@ class TestClusterAwareCertManager:
 
     @_NO_KUBECTL
     @_MOCK_CLUSTER_MINIKUBE
-    def test_certmanager_annotations_no_certmanager(self, _mock_cluster, _mock_kubectl, tmp_path: Path):
+    def test_certmanager_annotations_no_certmanager(self, _mock_kubectl, tmp_path: Path):
         """cert-manager annotations but cert-manager not detected → warning."""
         _write_manifest(tmp_path, "ingress.yaml", """\
 apiVersion: networking.k8s.io/v1
@@ -2459,7 +2471,7 @@ class TestClusterAwarePrometheusCRDs:
 
     @_NO_KUBECTL
     @_MOCK_CLUSTER_MINIKUBE
-    def test_servicemonitor_no_prometheus(self, _mock_cluster, _mock_kubectl, tmp_path: Path):
+    def test_servicemonitor_no_prometheus(self, _mock_kubectl, tmp_path: Path):
         """ServiceMonitor resource but Prometheus not detected → warning."""
         _write_manifest(tmp_path, "monitor.yaml", """\
 apiVersion: monitoring.coreos.com/v1
@@ -2484,7 +2496,7 @@ class TestClusterAwareToolStrategy:
 
     @_NO_KUBECTL
     @_MOCK_CLUSTER_MINIKUBE
-    def test_helm_strategy_no_helm(self, _mock_cluster, _mock_kubectl, tmp_path: Path):
+    def test_helm_strategy_no_helm(self, _mock_kubectl, tmp_path: Path):
         """Helm chart detected but helm binary not available → error."""
         # Create a Helm chart so deployment_strategy = "helm"
         chart_dir = tmp_path / "helm"
@@ -2534,7 +2546,7 @@ spec:
 
     @_NO_KUBECTL
     @_MOCK_CLUSTER_MINIKUBE
-    def test_kustomize_strategy_no_kustomize(self, _mock_cluster, _mock_kubectl, tmp_path: Path):
+    def test_kustomize_strategy_no_kustomize(self, _mock_kubectl, tmp_path: Path):
         """Kustomize detected but kustomize binary not available → error."""
         import yaml
         k8s = tmp_path / "k8s"
@@ -2585,7 +2597,7 @@ class TestClusterAwareNamespace:
 
     @_NO_KUBECTL
     @_MOCK_CLUSTER_MINIKUBE
-    def test_namespace_not_on_cluster(self, _mock_cluster, _mock_kubectl, tmp_path: Path):
+    def test_namespace_not_on_cluster(self, _mock_kubectl, tmp_path: Path):
         """Resource targets namespace not on cluster → info."""
         _write_manifest(tmp_path, "deployment.yaml", """\
 apiVersion: apps/v1
@@ -2630,7 +2642,7 @@ class TestClusterAwareStorageClass:
 
     @_NO_KUBECTL
     @_MOCK_CLUSTER_MINIKUBE
-    def test_storageclass_not_on_cluster(self, _mock_cluster, _mock_kubectl, tmp_path: Path):
+    def test_storageclass_not_on_cluster(self, _mock_kubectl, tmp_path: Path):
         """PVC references storageClassName not on cluster → warning."""
         _write_manifest(tmp_path, "pvc.yaml", """\
 apiVersion: v1
@@ -2646,7 +2658,7 @@ spec:
 """)
 
         with patch(
-            "src.core.services.k8s_validate.k8s_storage_classes",
+            "src.core.services.k8s.validate_cluster.k8s_storage_classes",
             return_value={"ok": True, "storage_classes": [], "default_class": None},
         ):
             result = validate_manifests(tmp_path)
@@ -2660,7 +2672,7 @@ class TestClusterAwareCRD:
 
     @_NO_KUBECTL
     @_MOCK_CLUSTER_MINIKUBE
-    def test_custom_crd_kind(self, _mock_cluster, _mock_kubectl, tmp_path: Path):
+    def test_custom_crd_kind(self, _mock_kubectl, tmp_path: Path):
         """Non-standard kind → info about CRD."""
         _write_manifest(tmp_path, "custom.yaml", """\
 apiVersion: stable.example.com/v1
@@ -2682,14 +2694,14 @@ class TestClusterAwareVersionSkew:
     """kubectl version skew."""
 
     @_MOCK_CLUSTER_MINIKUBE
-    def test_kubectl_version_skew(self, _mock_cluster, tmp_path: Path):
+    def test_kubectl_version_skew(self, tmp_path: Path):
         """Client and server versions differ by >1 minor → warning."""
         # Mock kubectl available with a very different version
         with patch(
-            "src.core.services.k8s_detect._kubectl_available",
+            "src.core.services.k8s.detect._kubectl_available",
             return_value={"available": True, "version": "v1.24.0"},
         ), patch(
-            "src.core.services.k8s_validate._get_kubectl_server_version",
+            "src.core.services.k8s.validate_cluster._get_kubectl_server_version",
             return_value="v1.28.0",
         ):
             _write_manifest(tmp_path, "deployment.yaml", """\
@@ -3207,7 +3219,7 @@ class TestOperationalImagePullNever:
 
     @_NO_KUBECTL
     @_MOCK_CLUSTER_EKS
-    def test_image_pull_never_on_cloud(self, _mock_cluster, _mock_kubectl, tmp_path: Path):
+    def test_image_pull_never_on_cloud(self, _mock_kubectl, tmp_path: Path):
         _write_manifest(tmp_path, "deploy.yaml", """\
 apiVersion: apps/v1
 kind: Deployment
@@ -3426,10 +3438,10 @@ def _mock_terraform_status(*, has_terraform=False, providers=None, resources=Non
 
 
 # Patch targets for Layer 6
-_PATCH_DOCKER = "src.core.services.k8s_validate.docker_status"
-_PATCH_CI_STATUS = "src.core.services.k8s_validate.ci_status"
-_PATCH_CI_WORKFLOWS = "src.core.services.k8s_validate.ci_workflows"
-_PATCH_TERRAFORM = "src.core.services.k8s_validate.terraform_status"
+_PATCH_DOCKER = "src.core.services.k8s.validate_cross_domain.docker_status"
+_PATCH_CI_STATUS = "src.core.services.k8s.validate_cross_domain.ci_status"
+_PATCH_CI_WORKFLOWS = "src.core.services.k8s.validate_cross_domain.ci_workflows"
+_PATCH_TERRAFORM = "src.core.services.k8s.validate_cross_domain.terraform_status"
 
 
 class TestLayer6DockerK8s:
@@ -3892,7 +3904,7 @@ spec:
              patch(_PATCH_CI_STATUS, return_value=_mock_ci_status()), \
              patch(_PATCH_CI_WORKFLOWS, return_value=_mock_ci_workflows()), \
              patch(_PATCH_TERRAFORM, return_value=_mock_terraform_status()), \
-             patch("src.core.services.k8s_validate.cluster_status", return_value={
+             _patch_cluster_status({
                  "connected": True,
                  "cluster_type": {"type": "eks"},
                  "server_version": "1.28",
@@ -4771,7 +4783,7 @@ spec:
              patch(_PATCH_CI_STATUS, return_value=_mock_ci_status()), \
              patch(_PATCH_CI_WORKFLOWS, return_value=_mock_ci_workflows()), \
              patch(_PATCH_TERRAFORM, return_value=_mock_terraform_status(has_terraform=False)), \
-             patch("src.core.services.k8s_validate.cluster_status", return_value={
+             _patch_cluster_status({
                  "connected": True,
                  "cluster_type": {"type": "eks"},
                  "server_version": "1.28",

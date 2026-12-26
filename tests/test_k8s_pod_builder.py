@@ -4,7 +4,7 @@ Tests for k8s_pod_builder — probes, volumes, env vars, mesh, API versions.
 These are pure unit tests: dict in → dict out, no subprocess, no network.
 """
 
-from src.core.services.k8s_pod_builder import (
+from src.core.services.k8s.pod_builder import (
     _build_probe,
     _build_wizard_volume,
     _build_pod_template,

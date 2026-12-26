@@ -14,7 +14,7 @@ from unittest.mock import patch, call
 
 import pytest
 
-from src.core.services.k8s_cluster import (
+from src.core.services.k8s.cluster import (
     cluster_status,
     get_resources,
     k8s_pod_logs,
@@ -76,8 +76,8 @@ class TestSummarizeConditions:
 
 
 class TestGetResources:
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_OK)
-    @patch("src.core.services.k8s_cluster._run_kubectl")
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_OK)
+    @patch("src.core.services.k8s.cluster._run_kubectl")
     def test_returns_resource_list(self, mock_run, _):
         """get_resources → resources list with name, namespace, phase, conditions.
 
@@ -108,8 +108,8 @@ class TestGetResources:
         assert r0["conditions"] == "Ready"
         assert r0["created"] == "2026-01-01T00:00:00Z"
 
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_OK)
-    @patch("src.core.services.k8s_cluster._run_kubectl")
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_OK)
+    @patch("src.core.services.k8s.cluster._run_kubectl")
     def test_namespace_filter_passed(self, mock_run, _):
         """get_resources with namespace → passes `-n <ns>` to kubectl."""
         mock_run.return_value = _mock_result(stdout=json.dumps({"items": []}))
@@ -119,8 +119,8 @@ class TestGetResources:
         assert "-n" in args[0]
         assert "production" in args[0]
 
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_OK)
-    @patch("src.core.services.k8s_cluster._run_kubectl")
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_OK)
+    @patch("src.core.services.k8s.cluster._run_kubectl")
     def test_kind_filter_passed(self, mock_run, _):
         """get_resources with kind → passes kind as first arg to kubectl get."""
         mock_run.return_value = _mock_result(stdout=json.dumps({"items": []}))
@@ -129,7 +129,7 @@ class TestGetResources:
         args = mock_run.call_args
         assert "deployments" in args[0]
 
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_MISSING)
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_MISSING)
     def test_kubectl_not_available(self, _):
         """get_resources kubectl not available → error."""
         result = get_resources()
@@ -143,8 +143,8 @@ class TestGetResources:
 
 
 class TestK8sPodLogs:
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_OK)
-    @patch("src.core.services.k8s_cluster._run_kubectl")
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_OK)
+    @patch("src.core.services.k8s.cluster._run_kubectl")
     def test_returns_logs(self, mock_run, _):
         """k8s_pod_logs → {ok, pod, namespace, logs} with tail limit.
 
@@ -162,8 +162,8 @@ class TestK8sPodLogs:
         assert "--tail" in args
         assert "50" in args
 
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_OK)
-    @patch("src.core.services.k8s_cluster._run_kubectl")
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_OK)
+    @patch("src.core.services.k8s.cluster._run_kubectl")
     def test_container_filter(self, mock_run, _):
         """k8s_pod_logs with container → `-c <container>` arg passed."""
         mock_run.return_value = _mock_result(stdout="logs here")
@@ -173,15 +173,15 @@ class TestK8sPodLogs:
         assert "-c" in args
         assert "sidecar" in args
 
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_OK)
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_OK)
     def test_missing_pod_name_error(self, _):
         """k8s_pod_logs missing pod name → error without calling kubectl."""
         result = k8s_pod_logs(pod="")
         assert result["ok"] is False
         assert "error" in result
 
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_OK)
-    @patch("src.core.services.k8s_cluster._run_kubectl")
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_OK)
+    @patch("src.core.services.k8s.cluster._run_kubectl")
     def test_kubectl_failure(self, mock_run, _):
         """k8s_pod_logs kubectl failure → error dict."""
         mock_run.return_value = _mock_result(returncode=1, stderr="pod not found")
@@ -197,8 +197,8 @@ class TestK8sPodLogs:
 
 
 class TestK8sApply:
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_OK)
-    @patch("src.core.services.k8s_cluster._run_kubectl")
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_OK)
+    @patch("src.core.services.k8s.cluster._run_kubectl")
     def test_apply_file(self, mock_run, _, tmp_path: Path):
         """k8s_apply with file path → applies manifest, returns output.
 
@@ -212,8 +212,8 @@ class TestK8sApply:
         assert result["ok"] is True
         assert "created" in result["output"]
 
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_OK)
-    @patch("src.core.services.k8s_cluster._run_kubectl")
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_OK)
+    @patch("src.core.services.k8s.cluster._run_kubectl")
     def test_namespace_override(self, mock_run, _, tmp_path: Path):
         """k8s_apply with namespace override → `-n` arg appended."""
         manifest = tmp_path / "svc.yaml"
@@ -225,8 +225,8 @@ class TestK8sApply:
         assert "-n" in args
         assert "production" in args
 
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_OK)
-    @patch("src.core.services.k8s_cluster._run_kubectl")
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_OK)
+    @patch("src.core.services.k8s.cluster._run_kubectl")
     def test_apply_failure(self, mock_run, _, tmp_path: Path):
         """k8s_apply on failure → error dict."""
         manifest = tmp_path / "bad.yaml"
@@ -237,14 +237,14 @@ class TestK8sApply:
         assert result["ok"] is False
         assert "error" in result
 
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_OK)
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_OK)
     def test_path_not_found(self, _, tmp_path: Path):
         """k8s_apply path not found → error (no kubectl called)."""
         result = k8s_apply(tmp_path, "nonexistent.yaml")
         assert result["ok"] is False
         assert "not found" in result["error"].lower() or "Path not found" in result["error"]
 
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_MISSING)
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_MISSING)
     def test_kubectl_not_available(self, _):
         """0.2.21a: k8s_apply with kubectl unavailable → error."""
         result = k8s_apply(Path("/tmp"), "deploy.yaml")
@@ -258,8 +258,8 @@ class TestK8sApply:
 
 
 class TestK8sDeleteResource:
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_OK)
-    @patch("src.core.services.k8s_cluster._run_kubectl")
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_OK)
+    @patch("src.core.services.k8s.cluster._run_kubectl")
     def test_delete_resource(self, mock_run, _):
         """k8s_delete_resource → deletes by kind + name, returns output.
 
@@ -271,8 +271,8 @@ class TestK8sDeleteResource:
         assert result["ok"] is True
         assert "deleted" in result["output"]
 
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_OK)
-    @patch("src.core.services.k8s_cluster._run_kubectl")
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_OK)
+    @patch("src.core.services.k8s.cluster._run_kubectl")
     def test_namespace_passed(self, mock_run, _):
         """k8s_delete_resource with namespace → `-n` arg passed."""
         mock_run.return_value = _mock_result(stdout="deleted")
@@ -282,7 +282,7 @@ class TestK8sDeleteResource:
         assert "-n" in args
         assert "staging" in args
 
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_OK)
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_OK)
     def test_missing_kind_or_name_error(self, _):
         """k8s_delete_resource missing kind or name → error."""
         result = k8s_delete_resource("", "web")
@@ -293,7 +293,7 @@ class TestK8sDeleteResource:
         assert result["ok"] is False
         assert "error" in result
 
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_MISSING)
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_MISSING)
     def test_kubectl_not_available(self, _):
         """0.2.21a: k8s_delete_resource with kubectl unavailable → error."""
         result = k8s_delete_resource("pod", "web")
@@ -307,8 +307,8 @@ class TestK8sDeleteResource:
 
 
 class TestK8sScale:
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_OK)
-    @patch("src.core.services.k8s_cluster._run_kubectl")
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_OK)
+    @patch("src.core.services.k8s.cluster._run_kubectl")
     def test_scale_deployment(self, mock_run, _):
         """k8s_scale → scales deployment, returns output.
 
@@ -323,8 +323,8 @@ class TestK8sScale:
         assert "deployment/api" in args
         assert "--replicas=5" in args
 
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_OK)
-    @patch("src.core.services.k8s_cluster._run_kubectl")
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_OK)
+    @patch("src.core.services.k8s.cluster._run_kubectl")
     def test_kind_override(self, mock_run, _):
         """k8s_scale with kind override → `{kind}/{name}` format."""
         mock_run.return_value = _mock_result(stdout="scaled")
@@ -333,22 +333,22 @@ class TestK8sScale:
         args = mock_run.call_args[0]
         assert "statefulset/db" in args
 
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_OK)
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_OK)
     def test_missing_name_error(self, _):
         """k8s_scale missing name → error."""
         result = k8s_scale("", 3)
         assert result["ok"] is False
         assert "error" in result
 
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_MISSING)
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_MISSING)
     def test_kubectl_not_available(self, _):
         """0.2.21a: k8s_scale with kubectl unavailable → error."""
         result = k8s_scale("api", 3)
         assert result["ok"] is False
         assert "error" in result
 
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_OK)
-    @patch("src.core.services.k8s_cluster._run_kubectl")
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_OK)
+    @patch("src.core.services.k8s.cluster._run_kubectl")
     def test_subprocess_exception(self, mock_run, _):
         """0.2.21b: k8s_scale subprocess exception → error captured, not raised."""
         mock_run.return_value = _mock_result(returncode=1, stderr="connection refused")
@@ -363,8 +363,8 @@ class TestK8sScale:
 
 
 class TestK8sEvents:
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_OK)
-    @patch("src.core.services.k8s_cluster._run_kubectl")
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_OK)
+    @patch("src.core.services.k8s.cluster._run_kubectl")
     def test_returns_events(self, mock_run, _):
         """k8s_events → events list with type, reason, object, message, count.
 
@@ -395,8 +395,8 @@ class TestK8sEvents:
         assert ev["message"] == "Successfully assigned"
         assert ev["count"] == 1
 
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_OK)
-    @patch("src.core.services.k8s_cluster._run_kubectl")
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_OK)
+    @patch("src.core.services.k8s.cluster._run_kubectl")
     def test_namespace_filter(self, mock_run, _):
         """k8s_events with namespace → `-n <ns>` passed to kubectl."""
         mock_run.return_value = _mock_result(stdout=json.dumps({"items": []}))
@@ -406,8 +406,8 @@ class TestK8sEvents:
         assert "-n" in args
         assert "monitoring" in args
 
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_OK)
-    @patch("src.core.services.k8s_cluster._run_kubectl")
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_OK)
+    @patch("src.core.services.k8s.cluster._run_kubectl")
     def test_kubectl_failure(self, mock_run, _):
         """k8s_events kubectl failure → error dict."""
         mock_run.return_value = _mock_result(returncode=1, stderr="forbidden")
@@ -423,8 +423,8 @@ class TestK8sEvents:
 
 
 class TestK8sDescribe:
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_OK)
-    @patch("src.core.services.k8s_cluster._run_kubectl")
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_OK)
+    @patch("src.core.services.k8s.cluster._run_kubectl")
     def test_describe_resource(self, mock_run, _):
         """k8s_describe → description string for kind/name.
 
@@ -436,7 +436,7 @@ class TestK8sDescribe:
         assert result["ok"] is True
         assert "Name: web-abc" in result["description"]
 
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_OK)
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_OK)
     def test_missing_kind_or_name_error(self, _):
         """k8s_describe missing kind/name → error (input validation)."""
         result = k8s_describe("", "web")
@@ -452,8 +452,8 @@ class TestK8sDescribe:
 
 
 class TestK8sNamespaces:
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_OK)
-    @patch("src.core.services.k8s_cluster._run_kubectl")
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_OK)
+    @patch("src.core.services.k8s.cluster._run_kubectl")
     def test_returns_namespace_list(self, mock_run, _):
         """k8s_namespaces → list with name, status, created.
 
@@ -488,8 +488,8 @@ class TestK8sNamespaces:
 
 
 class TestK8sStorageClasses:
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_OK)
-    @patch("src.core.services.k8s_cluster._run_kubectl")
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_OK)
+    @patch("src.core.services.k8s.cluster._run_kubectl")
     def test_returns_storage_class_list(self, mock_run, _):
         """k8s_storage_classes → list with name, provisioner, is_default, reclaim_policy.
 
@@ -530,8 +530,8 @@ class TestK8sStorageClasses:
         assert sc0["volume_binding_mode"] == "WaitForFirstConsumer"
         assert sc0["parameters"] == {"type": "gp3"}
 
-    @patch("src.core.services.k8s_cluster._kubectl_available", return_value=_KUBECTL_OK)
-    @patch("src.core.services.k8s_cluster._run_kubectl")
+    @patch("src.core.services.k8s.cluster._kubectl_available", return_value=_KUBECTL_OK)
+    @patch("src.core.services.k8s.cluster._run_kubectl")
     def test_identifies_default_class(self, mock_run, _):
         """k8s_storage_classes identifies default class via annotation.
 

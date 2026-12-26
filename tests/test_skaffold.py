@@ -16,8 +16,8 @@ from unittest.mock import patch
 
 import yaml
 
-from src.core.services.k8s_wizard_detect import skaffold_status
-from src.core.services.k8s_wizard_generate import _generate_skaffold
+from src.core.services.k8s.wizard_detect import skaffold_status
+from src.core.services.k8s.wizard_generate import _generate_skaffold
 
 
 # ═══════════════════════════════════════════════════════════════════

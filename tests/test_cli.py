@@ -66,7 +66,7 @@ class TestStatusCommand:
         assert result.exit_code == 0
         data = json.loads(result.output)
         assert data["project"]["name"] == "test-project"
-        assert data["modules"]["total"] == 1
+        assert [m["name"] for m in data["modules"]] == ["api"]
 
     def test_status_missing_config(self, tmp_path: Path, monkeypatch):
         monkeypatch.chdir(tmp_path)

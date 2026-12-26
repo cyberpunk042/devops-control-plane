@@ -8,7 +8,7 @@ No CI provider connections required.
 import textwrap
 from pathlib import Path
 
-from src.core.services.ci_ops import (
+from src.core.services.ci.ops import (
     _parse_github_workflow,
     _audit_github_workflow,
     ci_coverage,

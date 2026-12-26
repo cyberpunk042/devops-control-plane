@@ -19,7 +19,7 @@ import yaml
 import pytest
 
 from src.core.services.ci_compose import compose_ci_workflows
-from src.core.services.k8s_wizard_generate import _generate_skaffold
+from src.core.services.k8s.wizard_generate import _generate_skaffold
 
 pytestmark = pytest.mark.integration
 
@@ -205,7 +205,7 @@ class TestDockerK8sHelm:
 
     def test_docker_image_in_helm_values(self):
         """Docker image flows into Helm values.yaml."""
-        from src.core.services.k8s_helm_generate import (
+        from src.core.services.k8s.helm_generate import (
             generate_helm_chart, _build_values_yaml,
         )
         data = {
@@ -218,7 +218,7 @@ class TestDockerK8sHelm:
 
     def test_docker_registry_in_helm_repository(self):
         """Docker registry → Helm image.repository."""
-        from src.core.services.k8s_helm_generate import _build_values_yaml
+        from src.core.services.k8s.helm_generate import _build_values_yaml
         data = {
             "helm_chart": True,
             "_services": [_k8s_svc(image="myregistry.azurecr.io/app:latest")],
@@ -228,7 +228,7 @@ class TestDockerK8sHelm:
 
     def test_docker_tag_in_helm_tag(self):
         """Docker tag → Helm image.tag."""
-        from src.core.services.k8s_helm_generate import _build_values_yaml
+        from src.core.services.k8s.helm_generate import _build_values_yaml
         data = {
             "helm_chart": True,
             "_services": [_k8s_svc(image="app:sha-abc123")],
@@ -251,7 +251,7 @@ class TestDockerK8sHelm:
 
     def test_helm_values_per_env(self):
         """Helm values per env → different Docker tags per env."""
-        from src.core.services.k8s_helm_generate import _build_env_overrides
+        from src.core.services.k8s.helm_generate import _build_env_overrides
         dev = _build_env_overrides("dev")
         prod = _build_env_overrides("prod")
         # Dev and prod should have different image tags

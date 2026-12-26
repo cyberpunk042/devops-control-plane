@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 import pytest
 
-from src.core.services.terraform_ops import (
+from src.core.services.terraform.ops import (
     terraform_status,
     _classify_tf_file,
     _find_tf_root,
@@ -31,7 +31,7 @@ _MOCK_CLI = {"available": False, "version": None}
 def _status(project_root: Path) -> dict:
     """Call terraform_status with CLI mocked out."""
     with patch(
-        "src.core.services.terraform_ops._terraform_available",
+        "src.core.services.terraform.ops._terraform_available",
         return_value=_MOCK_CLI,
     ):
         return terraform_status(project_root)
@@ -298,14 +298,15 @@ class TestTerraformStatusParsing:
         assert result["resource_count"] == 3
 
     def test_nested_tf_files(self, tmp_path: Path):
-        """Nested .tf files under the TF root are found."""
+        """Only the TF root is scanned; module sources below it are not listed."""
         tf_dir = tmp_path / "terraform"
         _write_tf(tf_dir / "main.tf", 'provider "aws" {}\n')
         _write_tf(tf_dir / "modules" / "vpc" / "main.tf",
                   'resource "aws_vpc" "main" {}\n')
         result = _status(tmp_path)
         paths = [f["path"] for f in result["files"]]
-        assert any("modules/vpc" in p for p in paths)
+        assert paths == ["terraform/main.tf"]
+        assert result["resources"] == []
 
 
 # ═══════════════════════════════════════════════════════════════════

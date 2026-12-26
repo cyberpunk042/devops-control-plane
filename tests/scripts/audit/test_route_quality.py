@@ -1,6 +1,7 @@
 """Tests for route_quality audit script."""
 
 import json
+import re
 import textwrap
 from pathlib import Path
 
@@ -200,42 +201,52 @@ def test_smart_executive_summary():
     assert "**2**" in md  # total blueprints
 
 
-def test_smart_coverage_dashboard():
-    result = _make_result()
-    md = _render_smart_markdown(result)
-    assert "## Coverage Dashboard" in md
-    assert "█" in md  # visual bars
-    assert "░" in md  # visual bars
+def test_smart_toc_matches_sections():
+    """Every table-of-contents entry has its section, in the same order."""
+    md = _render_smart_markdown(_make_result())
+    toc = re.findall(r"^\d+\. \[(.+?)\]\(#", md, flags=re.MULTILINE)
+    sections = re.findall(r"^## (.+)$", md, flags=re.MULTILINE)
+    assert len(toc) == 8
+    assert sections == ["Table of Contents", *toc]
 
 
-def test_smart_maturity_matrix():
-    result = _make_result()
-    md = _render_smart_markdown(result)
-    assert "## Blueprint Maturity Matrix" in md
-    assert "**vault**" in md
-    assert "**dev**" in md
+def test_smart_coverage_figures():
+    """Coverage sits in the executive summary, with counts behind each %."""
+    md = _render_smart_markdown(_make_result())
+    assert "| 📝 Docstrings | **67%** (2/3) |" in md
+    assert "| 📊 Run tracking | **67%** (2/3) |" in md
 
 
-def test_smart_hotspot_analysis():
-    result = _make_result()
-    md = _render_smart_markdown(result)
-    assert "## Hotspot Analysis" in md
-    assert "Largest Route Handlers" in md
+def test_smart_consistency_matrix():
+    md = _render_smart_markdown(_make_result())
+    matrix = md.split("## Consistency Matrix")[1].split("\n## ")[0]
+    assert "| **vault** | 2 | 100% |" in matrix
+    assert "| **dev** | 1 | 0% |" in matrix
 
 
-def test_smart_pattern_analysis():
-    result = _make_result()
-    md = _render_smart_markdown(result)
-    assert "## Pattern Analysis" in md
-    assert "HTTP Method Distribution" in md
-    assert "Decorator Patterns" in md
+def test_smart_complexity_analysis():
+    md = _render_smart_markdown(_make_result())
+    section = md.split("## Complexity Analysis")[1].split("\n## ")[0]
+    assert "█" in section  # visual bars
+    assert "░" in section
+    ranking = re.findall(r"^\| \d+ \| `(\w+)`", section, flags=re.MULTILINE)
+    assert ranking == ["vault_create", "vault_list", "dev_status"]
+
+
+def test_smart_decorator_inventory():
+    md = _render_smart_markdown(_make_result())
+    section = md.split("## Decorator Inventory")[1].split("\n## ")[0]
+    assert "| `run_tracked` | 2 | 1 | vault |" in section
+    assert "| requires_gh_auth + run_tracked | 1 | 33.3% |" in section
 
 
 def test_smart_no_judgment():
+    """The report observes; the only "violation" is the one it disclaims."""
     result = _make_result()
     md = _render_smart_markdown(result)
     md_lower = md.lower()
-    assert "violation" not in md_lower
+    assert "not violations — just observations" in md_lower
+    assert md_lower.count("violation") == 1
     assert "non-compliant" not in md_lower
     assert "failing" not in md_lower
 

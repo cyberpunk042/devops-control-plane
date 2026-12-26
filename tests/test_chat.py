@@ -43,13 +43,33 @@ def _init_test_repo(path: Path) -> Path:
 
 
 def _init_repo_with_run(path: Path) -> tuple[Path, str]:
-    """Create a test repo and record a run (returns repo_path, run_id)."""
-    from src.core.services.ledger.ledger_ops import record_run
-    from src.core.services.ledger.models import Run
+    """Create a test repo with one run (returns repo_path, run_id).
+
+    The run is recorded in the local history and also gets the
+    ``scp/run/*`` tag that run-attached chat notes hang off.
+    """
+    from src.core.services.ledger.worktree import (
+        TAG_PREFIX,
+        create_run_tag,
+        current_head_sha,
+    )
+    from src.core.services.run_tracker import get_run_local, tracked_run
 
     repo = _init_test_repo(path)
-    run_id = record_run(repo, Run(type="detect", summary="Test run"))
+    with tracked_run(repo, "scan", "scan:full", summary="Test run") as run:
+        pass
+    run_id = run["run_id"]
+    assert get_run_local(repo, run_id) is not None
+    head = current_head_sha(repo)
+    assert head is not None
+    assert create_run_tag(repo, f"{TAG_PREFIX}{run_id}", head, message="Test run")
     return repo, run_id
+
+
+_ALL_TYPE_PREFIXES = [
+    "@audit:", "@branch:", "@code:", "@commit:", "@doc:", "@file:",
+    "@media:", "@release:", "@run:", "@thread:", "@trace:", "@user:",
+]
 
 
 def _set_enc_key(repo: Path, key: str = "test-chat-key-2024") -> None:
@@ -598,7 +618,7 @@ class TestResolveRef:
         assert result is not None
         assert result["type"] == "run"
         assert result["exists"] is True
-        assert result["run_type"] == "detect"
+        assert result["run_type"] == "scan"
 
     def test_resolve_run_not_found(self, tmp_path: Path):
         from src.core.services.chat.chat_refs import resolve_ref
@@ -652,14 +672,14 @@ class TestAutocomplete:
         repo = _init_test_repo(tmp_path / "repo")
 
         result = autocomplete("@", repo)
-        assert len(result) == 8  # run, thread, trace, user, commit, branch, audit, code
+        assert result == _ALL_TYPE_PREFIXES
 
     def test_run_autocomplete(self, tmp_path: Path):
         from src.core.services.chat.chat_refs import autocomplete
         repo, run_id = _init_repo_with_run(tmp_path / "repo")
 
         result = autocomplete("@run:", repo)
-        assert any(run_id in r for r in result)
+        assert any(r["ref"] == f"@run:{run_id}" for r in result)
 
     def test_thread_autocomplete(self, tmp_path: Path):
         from src.core.services.chat.chat_ops import create_thread
@@ -668,7 +688,7 @@ class TestAutocomplete:
 
         thread = create_thread(repo, "Autocomplete test")
         result = autocomplete("@thread:", repo)
-        assert any(thread.thread_id in r for r in result)
+        assert any(r["ref"] == f"@thread:{thread.thread_id}" for r in result)
 
     def test_no_prefix_returns_empty(self, tmp_path: Path):
         from src.core.services.chat.chat_refs import autocomplete
@@ -715,12 +735,12 @@ class TestNewRefTypes:
         result = parse_refs("@run:run_1 changed @code:src/main.py on @branch:main")
         assert result == ["@run:run_1", "@code:src/main.py", "@branch:main"]
 
-    def test_type_completion_all_8(self, tmp_path: Path):
+    def test_type_completion_includes_new_types(self, tmp_path: Path):
         """@-prefix should now suggest all 8 types."""
         from src.core.services.chat.chat_refs import autocomplete
         repo = _init_test_repo(tmp_path / "repo")
         result = autocomplete("@", repo)
-        assert len(result) == 8  # run, thread, trace, user, commit, branch, audit, code
+        assert result == _ALL_TYPE_PREFIXES
 
     def test_resolve_commit_exists(self, tmp_path: Path):
         """Resolve a commit that exists."""
@@ -832,7 +852,7 @@ class TestNewRefTypes:
 
         result = autocomplete("@commit:", repo)
         assert len(result) >= 1  # At least the "initial" commit
-        assert all(r.startswith("@commit:") for r in result)
+        assert all(r["ref"].startswith("@commit:") for r in result)
 
     def test_autocomplete_branches(self, tmp_path: Path):
         from src.core.services.chat.chat_refs import autocomplete
@@ -840,20 +860,27 @@ class TestNewRefTypes:
 
         result = autocomplete("@branch:", repo)
         assert len(result) >= 1
-        assert all(r.startswith("@branch:") for r in result)
+        assert all(r["ref"].startswith("@branch:") for r in result)
 
     def test_autocomplete_audits(self, tmp_path: Path):
-        from src.core.persistence.audit import AuditEntry, AuditWriter
-        from src.core.services.chat.chat_refs import autocomplete
+        """Saved snapshots come first, then the scan activity log."""
+        from src.core.services.chat.chat_refs import autocomplete, resolve_ref
+        from src.core.services.devops.activity import record_scan_activity
+        from src.core.services.ledger.ledger_ops import save_audit_snapshot
         repo = _init_test_repo(tmp_path / "repo")
 
-        writer = AuditWriter(project_root=repo)
-        writer.write(AuditEntry(operation_id="op_auto_1", operation_type="detect"))
-        writer.write(AuditEntry(operation_id="op_auto_2", operation_type="scaffold"))
+        save_audit_snapshot(repo, "security_1", {
+            "snapshot_id": "security_1", "card_key": "security",
+            "status": "ok", "summary": "2 findings",
+        })
+        record_scan_activity(repo, "docker", "ok", 0.1, {})
 
         result = autocomplete("@audit:", repo)
-        assert len(result) >= 2
-        assert "@audit:op_auto_1" in result
-        assert "@audit:op_auto_2" in result
+        assert [r["section"] for r in result] == ["saved", "log"]
+        assert result[0]["ref"] == "@audit:security_1"
+        assert result[1]["ref"].startswith("@audit:docker_")
+        resolved = resolve_ref(result[0]["ref"], repo)
+        assert resolved is not None
+        assert resolved["exists"] is True
 
 

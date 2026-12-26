@@ -8,7 +8,7 @@ No kubectl / cluster / skaffold CLI required.
 from pathlib import Path
 from unittest.mock import patch
 
-from src.core.services.k8s_wizard_detect import skaffold_status, k8s_env_namespaces
+from src.core.services.k8s.wizard_detect import skaffold_status, k8s_env_namespaces
 
 
 # ═══════════════════════════════════════════════════════════════════

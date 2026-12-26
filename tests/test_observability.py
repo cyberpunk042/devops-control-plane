@@ -132,10 +132,12 @@ class TestSystemHealthAggregation:
         assert health.status == "healthy"
         assert len(health.components) == 2
 
-    def test_check_with_none_components(self):
+    def test_check_with_none_components(self, monkeypatch):
+        """Without a project root only the circuit breakers are auto-built."""
+        monkeypatch.setattr("src.core.context._project_root", None)
         health = check_system_health()
         assert health.status == "healthy"
-        assert len(health.components) == 0
+        assert [c.name for c in health.components] == ["circuit_breakers"]
 
 
 # ── Metrics Tests ────────────────────────────────────────────────────

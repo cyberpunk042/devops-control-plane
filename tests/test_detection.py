@@ -364,7 +364,8 @@ class TestDetectCLI:
         assert result.exit_code == 0
         data = json.loads(result.output)
         assert data["detection"]["detected"] == 1
-        assert data["stacks_loaded"] == 1
+        # Stacks are built in — the project's own stacks/ dir adds nothing.
+        assert data["stacks_loaded"] == len(discover_stacks())
 
     def test_detect_saves_state(self, tmp_path: Path):
         config = self._setup_project(tmp_path)

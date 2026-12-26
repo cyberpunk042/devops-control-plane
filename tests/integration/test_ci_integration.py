@@ -22,7 +22,7 @@ from pathlib import Path
 import yaml
 
 from src.core.services.wizard_setup import setup_ci, delete_generated_configs
-from src.core.services.ci_ops import ci_status, ci_workflows
+from src.core.services.ci.ops import ci_status, ci_workflows
 
 
 def _ci_content(tmp_path: Path) -> str:

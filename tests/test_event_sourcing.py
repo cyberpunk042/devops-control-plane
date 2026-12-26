@@ -7,88 +7,22 @@ Tests the REAL system end-to-end:
   3. Verifies every event has semantic types, rich summaries,
      result data, and proper chain linkage
 
-No fake data. No simulation. Everything from real mediator computations.
+No simulation: everything comes from real mediator computations over a
+small generated project (see tests/timeline_system.py).
 """
 
 from __future__ import annotations
 
-import time
 from collections import Counter
-from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).parent.parent
-
-
-# ══════════════════════════════════════════════════════════════════════
-#  INFRASTRUCTURE
-# ══════════════════════════════════════════════════════════════════════
-
-
-def _run_full_cycle():
-    from src.core.services.mediator.core import QueryMediator
-    from src.core.services.mediator.tree import DataTree
-    from src.core.services.mediator.registrations import register_all
-    from src.core.services.events.correlation import set_correlation, clear_correlation
-    from src.core.services.events.models import Event
-
-    tree = DataTree()
-    mediator = QueryMediator(tree, ROOT)
-    register_all(mediator)
-
-    try:
-        from src.core.services.mediator.persistence import hydrate_cache
-        hydrate_cache(mediator, ROOT)
-    except Exception:
-        pass
-
-    store = mediator._event_store
-    cycle_id = f"cycle-test-{int(time.time())}"
-
-    store.append(Event(
-        id="", ts=time.time(), type="index.cycle.started",
-        correlation_id=cycle_id, source="watcher",
-        summary="Test cycle started",
-    ))
-
-    set_correlation(cycle_id)
-    computed = []
-    for path in sorted(mediator.tree.all_paths()):
-        if path.startswith("timeline."):
-            continue
-        try:
-            mediator.get(path, force=True)
-            computed.append(path)
-        except Exception:
-            pass
-    clear_correlation()
-
-    store.append(Event(
-        id="", ts=time.time(), type="index.cycle.completed",
-        correlation_id=cycle_id, source="watcher",
-        summary=f"Test cycle: {len(computed)} nodes",
-    ))
-
-    result = mediator.get("timeline.data", force=True)
-    data = result["data"]
-
-    return {
-        "store": store,
-        "mediator": mediator,
-        "cycle_id": cycle_id,
-        "computed": computed,
-        "entries": data["entries"],
-        "chains": data["chains"],
-        "facets": data["facets"],
-        "calendar": data["calendar"],
-        "by_adapter": data["facets"].get("by_adapter", {}),
-    }
+from tests.timeline_system import build_system, make_project
 
 
 @pytest.fixture(scope="module")
-def system():
-    return _run_full_cycle()
+def system(tmp_path_factory):
+    return build_system(make_project(tmp_path_factory.mktemp("tl") / "demo"))
 
 @pytest.fixture(scope="module")
 def store(system):
@@ -121,6 +55,10 @@ def _chains_by_prefix(chains, prefix):
 
 
 class TestEventStoreBasics:
+
+    def test_every_node_computes(self, system):
+        """No resolver may raise on a plain project."""
+        assert system["failed"] == {}
 
     def test_has_events(self, store):
         assert store.count() > 0
@@ -176,10 +114,19 @@ class TestEventRichData:
     def test_events_have_result_data(self, store, cycle_id):
         """Events should carry result summaries in detail."""
         events = store.query(correlation_id=cycle_id)
+        bookkeeping = {"elapsed_s", "delta", "triggered_by"}
         with_result = [e for e in events
-                       if e.detail.get("result") and not e.type.startswith("index.cycle.")]
+                       if set(e.detail) - bookkeeping
+                       and not e.type.startswith("index.cycle.")]
         assert len(with_result) >= 10, \
             f"Only {len(with_result)} events with result data, expected >= 10"
+
+    def test_scan_event_reports_file_count(self, store, cycle_id):
+        """Result metrics sit directly in detail, not under a "result" key."""
+        scan = next(e for e in store.query(correlation_id=cycle_id)
+                    if e.type == "index.scanned")
+        assert scan.detail["files"] >= 7
+        assert "result" not in scan.detail
 
     def test_summaries_are_descriptive(self, store, cycle_id):
         """Summaries should describe what was found, not just the path."""
@@ -297,8 +244,9 @@ class TestTimelineDomains:
     def test_domain_in_by_adapter(self, by_adapter, domain):
         assert domain in by_adapter, f"Domain '{domain}' missing"
 
-    def test_mediator_aggregate_exists(self, by_adapter):
-        assert "mediator" in by_adapter
+    def test_no_mediator_aggregate(self, by_adapter):
+        """Computations are filed under their own domain, not "mediator"."""
+        assert "mediator" not in by_adapter
 
 
 # ══════════════════════════════════════════════════════════════════════

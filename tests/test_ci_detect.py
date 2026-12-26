@@ -8,7 +8,7 @@ No CI provider connections required.
 import textwrap
 from pathlib import Path
 
-from src.core.services.ci_ops import (
+from src.core.services.ci.ops import (
     ci_status,
     ci_workflows,
     _parse_gitlab_ci,

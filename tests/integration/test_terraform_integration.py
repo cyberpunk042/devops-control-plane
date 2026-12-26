@@ -16,7 +16,7 @@ import pytest
 
 from src.core.services.wizard_setup import setup_terraform
 from src.core.services.wizard_setup import delete_generated_configs
-from src.core.services.terraform_ops import terraform_status
+from src.core.services.terraform.ops import terraform_status
 from src.core.services.terraform_generate import generate_terraform
 
 
@@ -32,7 +32,7 @@ pytestmark = pytest.mark.integration
 def _status(project_root: Path) -> dict:
     """Call terraform_status with CLI mocked out."""
     with patch(
-        "src.core.services.terraform_ops._terraform_available",
+        "src.core.services.terraform.ops._terraform_available",
         return_value=_MOCK_CLI,
     ):
         return terraform_status(project_root)
