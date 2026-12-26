@@ -351,7 +351,6 @@ CATALOG: dict[str, LibraryInfo] = {
     #  Node — Clients
     # ═══════════════════════════════════════════════════════════
     "ioredis": {"category": "client", "type": "cache/store", "ecosystem": "node", "description": "Redis client"},
-    "redis": {"category": "client", "type": "cache/store", "ecosystem": "node", "description": "Redis client"},
     "kafkajs": {"category": "client", "type": "message-broker", "ecosystem": "node", "description": "Kafka client"},
     "amqplib": {"category": "client", "type": "message-broker", "ecosystem": "node", "description": "RabbitMQ client"},
     "bullmq": {"category": "client", "type": "task-queue", "ecosystem": "node", "description": "Job queue (Redis)"},
@@ -360,7 +359,6 @@ CATALOG: dict[str, LibraryInfo] = {
     "aws-sdk": {"category": "client", "type": "cloud-aws", "ecosystem": "node", "description": "AWS SDK"},
     "@google-cloud/storage": {"category": "client", "type": "cloud-gcp", "ecosystem": "node", "description": "GCS client"},
     "@elastic/elasticsearch": {"category": "client", "type": "search", "ecosystem": "node", "description": "Elasticsearch"},
-    "stripe": {"category": "client", "type": "payment", "ecosystem": "node", "description": "Stripe API"},
     "@grpc/grpc-js": {"category": "client", "type": "rpc", "ecosystem": "node", "description": "gRPC framework"},
     "socket.io": {"category": "client", "type": "realtime", "ecosystem": "node", "description": "WebSocket library"},
     "axios": {"category": "http", "type": "client", "ecosystem": "node", "description": "HTTP client"},
@@ -448,21 +446,32 @@ CATALOG: dict[str, LibraryInfo] = {
     "serde": {"category": "serialization", "type": "framework", "ecosystem": "rust", "description": "Serialization framework"},
     "serde_json": {"category": "serialization", "type": "json", "ecosystem": "rust", "description": "JSON serialization"},
     "reqwest": {"category": "http", "type": "client", "ecosystem": "rust", "description": "HTTP client"},
-    "redis": {"category": "client", "type": "cache/store", "ecosystem": "rust", "description": "Redis client"},
     "rdkafka": {"category": "client", "type": "message-broker", "ecosystem": "rust", "description": "Kafka client"},
     "clap": {"category": "cli", "type": "framework", "ecosystem": "rust", "description": "CLI parser"},
     "tracing": {"category": "logging", "type": "tracing", "ecosystem": "rust", "description": "App instrumentation"},
 }
 
 
-def lookup(name: str) -> LibraryInfo | None:
+# Names published in more than one ecosystem.  CATALOG holds the default entry;
+# these replace it when the dependency's ecosystem is known.
+_ECOSYSTEM_VARIANTS: dict[tuple[str, str], LibraryInfo] = {
+    ("redis", "node"): {"category": "client", "type": "cache/store", "ecosystem": "node", "description": "Redis client"},
+    ("stripe", "node"): {"category": "client", "type": "payment", "ecosystem": "node", "description": "Stripe API"},
+    ("redis", "rust"): {"category": "client", "type": "cache/store", "ecosystem": "rust", "description": "Redis client"},
+}
+
+
+def lookup(name: str, ecosystem: str = "") -> LibraryInfo | None:
     """Look up a library by name (case-insensitive, underscore-tolerant).
+
+    ``ecosystem`` (``python``, ``node``, ...) picks the right entry for names
+    that exist in several ecosystems, such as ``redis``.
 
     Returns a copy with the ``service`` field injected (inferred from
     type/description or the override table).
     """
     key = name.lower().replace("_", "-")
-    info = CATALOG.get(key)
+    info = _ECOSYSTEM_VARIANTS.get((key, ecosystem)) or CATALOG.get(key)
     if info is None:
         return None
     # Inject service identity
@@ -473,9 +482,9 @@ def lookup(name: str) -> LibraryInfo | None:
     return enriched
 
 
-def classify_batch(names: list[str]) -> dict[str, LibraryInfo | None]:
-    """Classify a batch of library names."""
-    return {name: lookup(name) for name in names}
+def classify_deps(deps: list[dict]) -> dict[str, LibraryInfo | None]:
+    """Classify dependencies (``{name, ecosystem, ...}``), keyed by name."""
+    return {d["name"]: lookup(d["name"], d.get("ecosystem", "")) for d in deps}
 
 
 def categories_summary(classified: dict[str, LibraryInfo | None]) -> dict[str, int]:
