@@ -127,8 +127,9 @@ def _resolve_parents(raw: dict[str, Stack]) -> dict[str, Stack]:
         domain      child's value if non-empty and != "service" default, else parent's
         icon        child's if set, else parent's
         requires    parent list + child list (dedup by adapter, child wins)
-        detection   UNION — files_any_of and files_all_of concatenated,
-                    content_contains merged (child wins on conflict)
+        detection   child's files_any_of replace the parent's; files_all_of
+                    and content_contains add to them (child wins on conflict).
+                    A child with no rule of its own is not detected
         capabilities  parent list with child entries overriding by name,
                       child extras appended
     """
@@ -167,7 +168,7 @@ def _resolve_parents(raw: dict[str, Stack]) -> dict[str, Stack]:
             parent_reqs[r.adapter] = r
         merged_requires = list(parent_reqs.values())
 
-        # Detection: union of rules
+        # Detection: child rules narrow the parent's
         merged_detection = _merge_detection(parent.detection, stack.detection)
 
         # Capabilities: parent base, child overrides by name
@@ -199,12 +200,13 @@ def _merge_detection(
 ) -> DetectionRule:
     """Merge parent and child detection rules.
 
-    files_any_of/files_all_of are concatenated (deduped).
-    content_contains dicts are merged (child wins on conflict).
+    The child must be narrower than the parent, so its files_any_of replace
+    the parent's: joined, any pyproject.toml would pass for Django's manage.py.
+    files_all_of and content_contains add up (child wins on conflict).
     """
     from src.core.models.stack import DetectionRule
 
-    merged_any = list(dict.fromkeys(parent.files_any_of + child.files_any_of))
+    merged_any = child.files_any_of or parent.files_any_of
     merged_all = list(dict.fromkeys(parent.files_all_of + child.files_all_of))
     merged_cc = {**parent.content_contains, **child.content_contains}
 
@@ -212,6 +214,10 @@ def _merge_detection(
         files_any_of=merged_any,
         files_all_of=merged_all,
         content_contains=merged_cc,
+        priority=child.priority,
+        automatic=bool(
+            child.files_any_of or child.files_all_of or child.content_contains
+        ),
     )
 
 

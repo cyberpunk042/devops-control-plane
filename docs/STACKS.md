@@ -50,7 +50,7 @@ stacks/
 
 | Stack | Language | Detects | Capabilities |
 |---|---|---|---|
-| `c` | C | `CMakeLists.txt`, `Makefile`, `configure.ac`, `meson.build` | install (configure), build, test, clean, lint (cppcheck), format (clang-format) |
+| `c` | C | `CMakeLists.txt`, `configure.ac`, `meson.build`; `Makefile` if nothing else matches | install (configure), build, test, clean, lint (cppcheck), format (clang-format) |
 | `cpp` | C++ | `CMakeLists.txt` containing `CXX` | install (cmake), build (parallel), test, clean, lint, format |
 
 > **Note:** `cpp` is distinguished from `c` via `content_contains` — it requires `CMakeLists.txt` to contain the string `CXX`.
@@ -120,10 +120,29 @@ capabilities:                   # What can be done with this stack
 | `files_any_of` | Module detected if ANY of these files exist in its directory |
 | `files_all_of` | Module detected only if ALL of these files exist |
 | `content_contains` | Map of `filename: string` — file must contain the string |
+| `fallback_files` | Files too generic to decide, like a `Makefile`. Used only when no stack matches |
+| `priority` | When several stacks match, the highest wins (default `0`) |
 
 The detection engine scans each configured module's path for these markers.
 Multiple detection rules are AND-ed together: if both `files_any_of` *and*
 `content_contains` are specified, both must match.
+
+#### Variants
+
+A variant such as `python-flask` inherits its parent's detection rules and must narrow them:
+
+- Its `files_any_of` replaces the parent's. `files_all_of` and `content_contains` add to them.
+- A variant with no rule of its own (`python-lib`, `go-lib`, `node-lib`, `typescript-lib`,
+  `dotnet-aspnet`, `dotnet-blazor`) is never detected. Files cannot tell it from its parent,
+  so declare it in `project.yml`.
+
+#### When several stacks match
+
+1. The stack declared in `project.yml` decides, as long as its family matches the files.
+   A declared variant is kept. A declared base stack can be refined: `python` becomes
+   `python-flask` when the rules find Flask.
+2. Otherwise the highest `priority` wins, then the family in alphabetical order, then
+   variants before their base stack.
 
 ### Capabilities
 

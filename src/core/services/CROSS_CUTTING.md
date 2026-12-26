@@ -132,7 +132,7 @@ setup, wizard configuration, and dashboard status.
 
 | Function | What It Does |
 |----------|-------------|
-| `match_stack(directory, stacks)` | Match a directory against stack detection rules |
+| `match_stack(directory, stacks, declared="")` | Match a directory against stack detection rules; the declared stack settles what files cannot |
 | `detect_version(directory, stack_name)` | Extract version from config files (package.json, pyproject.toml, etc.) |
 | `detect_language(stack_name)` | Infer language from stack name (prefix matching) |
 | `detect_modules(project, project_root, stacks)` | Full module detection pipeline |
@@ -141,6 +141,10 @@ setup, wizard configuration, and dashboard status.
 - `files_any_of` — at least one must exist
 - `files_all_of` — all must exist
 - `content_contains` — file must contain a specific string
+- `fallback_files` — used only when no stack matches the rules above
+- `priority` — the highest wins when several stacks match
+
+See `docs/STACKS.md` for variants and for how the declared stack is used.
 
 **Dependencies:** `core.models.module`, `core.models.project`, `core.models.stack`
 

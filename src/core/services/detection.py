@@ -17,7 +17,7 @@ from pathlib import Path
 
 from src.core.models.module import Module
 from src.core.models.project import Project
-from src.core.models.stack import Stack
+from src.core.models.stack import DetectionRule, Stack
 
 logger = logging.getLogger(__name__)
 
@@ -54,53 +54,82 @@ class DetectionResult:
         }
 
 
-def match_stack(directory: Path, stacks: dict[str, Stack]) -> Stack | None:
+def _rule_matches(directory: Path, rule: DetectionRule) -> bool:
+    """Whether a directory meets every part of a detection rule."""
+    if not (rule.files_any_of or rule.files_all_of or rule.content_contains):
+        return False
+
+    if rule.files_any_of and not any(
+        (directory / f).exists() for f in rule.files_any_of
+    ):
+        return False
+
+    if not all((directory / f).exists() for f in rule.files_all_of):
+        return False
+
+    for filename, search_string in rule.content_contains.items():
+        filepath = directory / filename
+        if not filepath.is_file():
+            return False
+        try:
+            content = filepath.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            return False
+        if search_string not in content:
+            return False
+
+    return True
+
+
+def _family(stack: Stack) -> str:
+    """Name of the base stack: ``python`` for ``python-flask``."""
+    return stack.parent or stack.name
+
+
+def match_stack(
+    directory: Path,
+    stacks: dict[str, Stack],
+    declared: str = "",
+) -> Stack | None:
     """Match a directory against available stack detection rules.
 
     Checks each stack's detection rules against the directory contents:
     - files_any_of: at least one must exist
     - files_all_of: all must exist
     - content_contains: file must contain the specified string
+    - fallback_files: used only when no stack matches the rules above
 
-    Returns the first matching stack, or None.
+    When several stacks match, the highest priority wins, then the family in
+    alphabetical order, then variants before their base stack.
+
+    Files cannot settle everything: a library looks like any other Python
+    project, and one directory can hold two languages. ``declared`` (the
+    stack from project.yml) decides those cases, as long as its family
+    matches the directory.
+
+    Returns the matching stack, or None.
     """
-    for stack in stacks.values():
-        rule = stack.detection
+    matches = sorted(
+        (
+            s for s in stacks.values()
+            if s.detection.automatic and _rule_matches(directory, s.detection)
+        ),
+        key=lambda s: (-s.detection.priority, _family(s), not s.parent),
+    )
+    if not matches:
+        matches = [
+            s for s in stacks.values()
+            if any((directory / f).exists() for f in s.detection.fallback_files)
+        ]
 
-        # Check files_any_of
-        if rule.files_any_of and not any(
-            (directory / f).exists() for f in rule.files_any_of
-        ):
-            continue
+    wanted = stacks.get(declared)
+    if wanted:
+        same_family = [s for s in matches if _family(s) == _family(wanted)]
+        if same_family:
+            # A declared variant is a choice; a declared base can be refined
+            return wanted if wanted.parent else same_family[0]
 
-        # Check files_all_of
-        if rule.files_all_of and not all(
-            (directory / f).exists() for f in rule.files_all_of
-        ):
-            continue
-
-        # Check content_contains
-        if rule.content_contains:
-            content_match = True
-            for filename, search_string in rule.content_contains.items():
-                filepath = directory / filename
-                if not filepath.is_file():
-                    content_match = False
-                    break
-                try:
-                    content = filepath.read_text(encoding="utf-8", errors="ignore")
-                    if search_string not in content:
-                        content_match = False
-                        break
-                except OSError:
-                    content_match = False
-                    break
-            if not content_match:
-                continue
-
-        return stack
-
-    return None
+    return matches[0] if matches else None
 
 
 def detect_version(directory: Path, stack_name: str) -> str | None:
@@ -457,7 +486,7 @@ def detect_modules(
             continue
 
         # Try to match stack
-        matched_stack = match_stack(module_dir, stacks)
+        matched_stack = match_stack(module_dir, stacks, declared=ref.stack)
 
         # Determine effective stack name
         detected_stack_name = matched_stack.name if matched_stack else ""

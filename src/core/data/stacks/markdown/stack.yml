@@ -13,6 +13,7 @@ detail: >
 domain: docs
 
 detection:
+  priority: -4  # often sits beside the code it serves
   files_any_of:
     - mkdocs.yml
     - docusaurus.config.js

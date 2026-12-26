@@ -6,6 +6,7 @@ import json
 import textwrap
 from pathlib import Path
 
+import pytest
 from click.testing import CliRunner
 
 from src.core.config.stack_loader import discover_stacks, load_stack
@@ -181,6 +182,108 @@ class TestMatchStack:
         # Missing pyproject.toml
         result = match_stack(tmp_path, stacks)
         assert result is None
+
+
+# ── Built-in stacks ──────────────────────────────────────────────────
+
+
+def _fill(directory: Path, files: dict[str, str]) -> None:
+    for name, content in files.items():
+        path = directory / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+
+
+PY = {"pyproject.toml": "[project]"}
+NODE = {"package.json": "{}"}
+DJANGO = {"manage.py": "from django.core.management import x"}
+
+
+class TestBuiltInStacks:
+    """match_stack against the real stack definitions."""
+
+    @pytest.mark.parametrize(("files", "expected"), [
+        # A variant needs its own markers, not just its parent's
+        (PY, "python"),
+        ({"requirements.txt": "requests"}, "python"),
+        (PY | DJANGO, "python-django"),
+        (DJANGO, "python-django"),
+        (PY | {"manage.py": "print('hi')"}, "python"),
+        ({"pyproject.toml": "flask"}, "python-flask"),
+        ({"pyproject.toml": "fastapi"}, "python-fastapi"),
+        ({"pyproject.toml": "[project.scripts]"}, "python-cli"),
+        (NODE, "node"),
+        ({"package.json": "react", "next.config.js": ""}, "node-nextjs"),
+        ({"package.json": "react"}, "node-react"),
+        ({"package.json": "express"}, "node-express"),
+        ({"go.mod": "module x"}, "go"),
+        ({"go.mod": "gin-gonic"}, "go-gin"),
+        (NODE | {"tsconfig.json": "{}"}, "typescript"),
+        ({"global.json": "{}"}, "dotnet"),
+        ({"Gemfile": "rails", "config/routes.rb": ""}, "ruby-rails"),
+        # Generic or accompanying files don't hide the main stack
+        (PY | {"Makefile": ""}, "python"),
+        (PY | {"docker-compose.yml": ""}, "python"),
+        (PY | {"CMakeLists.txt": ""}, "python"),
+        (PY | NODE, "python"),
+        (NODE | {"CMakeLists.txt": "CXX"}, "node"),
+        (NODE | {"index.html": ""}, "node"),
+        ({"composer.json": "{}"} | NODE, "php"),
+        ({"Cargo.toml": "", "Makefile": ""}, "rust"),
+        ({"main.tf": "", "Makefile": ""}, "terraform"),
+        ({"compose.yml": "", "CMakeLists.txt": ""}, "c"),
+        ({"CMakeLists.txt": "project(x CXX)"}, "cpp"),
+        ({"CMakeLists.txt": "project(x C)"}, "c"),
+        ({"Makefile": ""}, "c"),
+        ({"notes.txt": ""}, None),
+    ])
+    def test_match(self, tmp_path: Path, files: dict[str, str], expected: str | None):
+        _fill(tmp_path, files)
+        stack = match_stack(tmp_path, discover_stacks())
+        assert (stack.name if stack else None) == expected
+
+    @pytest.mark.parametrize(("files", "declared", "expected"), [
+        # Files can't show that a project is a library
+        (PY, "python-lib", "python-lib"),
+        ({"pyproject.toml": "flask"}, "python-lib", "python-lib"),
+        # A declared base stack is still refined
+        ({"pyproject.toml": "flask"}, "python", "python-flask"),
+        # Two languages in one directory
+        (PY | NODE, "node", "node"),
+        # A declaration the files contradict, or that doesn't exist
+        (NODE, "python-lib", "node"),
+        (PY, "python-strict", "python"),
+        ({"notes.txt": ""}, "python-lib", None),
+    ])
+    def test_declared(
+        self, tmp_path: Path, files: dict[str, str], declared: str, expected: str | None,
+    ):
+        _fill(tmp_path, files)
+        stack = match_stack(tmp_path, discover_stacks(), declared=declared)
+        assert (stack.name if stack else None) == expected
+
+    def test_every_variant_narrows_its_parent(self):
+        """No variant may match on its parent's files alone."""
+        stacks = discover_stacks()
+        for stack in stacks.values():
+            if stack.parent and stack.detection.automatic:
+                parent = stacks[stack.parent].detection
+                own = stack.detection
+                assert (own.files_any_of, own.files_all_of, own.content_contains) != (
+                    parent.files_any_of, parent.files_all_of, parent.content_contains,
+                ), stack.name
+
+    def test_stack_without_rules_matches_nothing(self, tmp_path: Path):
+        assert match_stack(tmp_path, {"x": Stack(name="x")}) is None
+
+    def test_detect_modules_keeps_a_declared_variant(self, tmp_path: Path):
+        _fill(tmp_path / "lib", PY)
+        project = Project(
+            name="p", modules=[ModuleRef(name="lib", path="lib", stack="python-lib")],
+        )
+        lib = detect_modules(project, tmp_path, discover_stacks()).get_module("lib")
+        assert lib is not None
+        assert lib.effective_stack == "python-lib"
 
 
 # ── Version Detection Tests ──────────────────────────────────────────

@@ -12,6 +12,7 @@ detail: >
 domain: service
 
 detection:
+  priority: -2  # build files are often only native extensions of another language
   files_any_of:
     - CMakeLists.txt
     - Makefile

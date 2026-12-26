@@ -12,11 +12,13 @@ detail: >
 domain: service
 
 detection:
+  priority: -3  # build files are often only native extensions of another language
   files_any_of:
     - CMakeLists.txt
-    - Makefile
     - configure.ac
     - meson.build
+  fallback_files:
+    - Makefile
   files_all_of: []
   content_contains: {}
 

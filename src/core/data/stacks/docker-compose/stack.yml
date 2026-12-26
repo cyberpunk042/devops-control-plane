@@ -12,6 +12,7 @@ detail: >
 domain: ops
 
 detection:
+  priority: -4  # often sits beside the code it serves
   files_any_of:
     - docker-compose.yml
     - docker-compose.yaml
