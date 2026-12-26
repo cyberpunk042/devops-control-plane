@@ -39,7 +39,7 @@ import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Generator
+from typing import Any, Generator
 
 
 # ── Data Models ─────────────────────────────────────────────────────

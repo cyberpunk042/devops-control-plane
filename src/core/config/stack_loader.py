@@ -12,10 +12,14 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import yaml
 
 from src.core.models.stack import Stack
+
+if TYPE_CHECKING:
+    from src.core.models.stack import DetectionRule, StackCapability
 
 logger = logging.getLogger(__name__)
 

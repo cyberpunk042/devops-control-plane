@@ -8,6 +8,7 @@ import logging
 import os
 import re
 import shutil
+import subprocess
 import tarfile
 import tempfile
 from datetime import datetime, timezone
@@ -15,7 +16,7 @@ from pathlib import Path
 
 from .common import (
     classify_file, backup_dir_for, safe_backup_name, resolve_folder,
-    read_manifest, get_enc_key, encrypt_archive,
+    read_manifest, get_enc_key, encrypt_archive, decrypt_archive,
     SKIP_DIRS, MEDIA_EXT, DOC_EXT,
 )
 

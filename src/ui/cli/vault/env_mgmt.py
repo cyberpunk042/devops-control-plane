@@ -196,8 +196,8 @@ def activate_env(ctx: click.Context, name: str, as_json: bool) -> None:
 
         controlplane vault activate staging
     """
+    from src.core.services import vault as vault_module
     from src.core.services import vault_env_ops
-    from src.ui.web import vault as vault_module
 
     project_root = _resolve_project_root(ctx)
     result = vault_env_ops.activate_env(

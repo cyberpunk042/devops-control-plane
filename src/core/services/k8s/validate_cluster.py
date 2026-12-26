@@ -6,7 +6,10 @@ server version constraints.
 
 from __future__ import annotations
 
+import re
+
 from .cluster import cluster_status, k8s_storage_classes
+from .common import _K8S_KINDS
 
 
 # ═══════════════════════════════════════════════════════════════════

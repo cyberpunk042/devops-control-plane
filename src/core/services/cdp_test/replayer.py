@@ -28,12 +28,16 @@ import re
 import threading
 import time
 import uuid
+from typing import TYPE_CHECKING
 
 from src.core.services.cdp_test.models import (
     TestRunResult,
     TestSuite,
     _now_iso,
 )
+
+if TYPE_CHECKING:
+    from src.ui.web import cdp_client
 
 logger = logging.getLogger(__name__)
 

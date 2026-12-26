@@ -13,6 +13,7 @@ import platform
 import re
 import shutil
 import struct
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +22,10 @@ from src.core.services.tool_install.detection.hardware import (
     detect_build_toolchain,
     _read_available_ram_mb,
     _read_disk_free_mb,
+)
+from src.core.services.tool_install.domain.error_analysis import (
+    _analyse_build_failure,
+    _parse_build_progress,
 )
 from src.core.services.tool_install.execution.subprocess_runner import _run_subprocess
 

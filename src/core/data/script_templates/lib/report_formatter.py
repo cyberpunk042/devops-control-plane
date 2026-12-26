@@ -20,6 +20,7 @@ from pathlib import Path
 from .code_analyzer import ClassInfo, ProjectAnalysis
 from .graph_builder import (
     ClassGraph,
+    GraphNode,
     RelationType,
     extract_hub_classes,
     extract_inheritance_trees,

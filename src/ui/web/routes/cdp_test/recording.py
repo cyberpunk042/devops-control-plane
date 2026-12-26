@@ -357,8 +357,10 @@ def _capture_screenshot_live(session, step: dict) -> None:
                     # Fallback: try to query the DOM (element may have changed)
                     selector = step.get("selector", "")
                     if selector:
+                        from src.core.services.cdp_test.replayer import _js_escape
+                        safe_selector = _js_escape(selector)
                         find_js = f"""(function() {{
-                            var el = document.querySelector('{selector.replace("'", "\\\\'")}');
+                            var el = document.querySelector('{safe_selector}');
                             if (!el) return JSON.stringify({{ ok: false }});
                             var r = el.getBoundingClientRect();
                             return JSON.stringify({{

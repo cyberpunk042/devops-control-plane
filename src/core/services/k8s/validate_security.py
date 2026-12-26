@@ -5,6 +5,9 @@ Pod security, RBAC, privilege checks, production readiness.
 
 from __future__ import annotations
 
+from .cluster import cluster_status
+from .validate_cluster import _LOCAL_CLUSTER_TYPES
+
 
 # ═══════════════════════════════════════════════════════════════════
 #  Layer 5 — Security & production readiness

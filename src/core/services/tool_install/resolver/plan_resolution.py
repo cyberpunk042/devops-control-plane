@@ -23,6 +23,7 @@ from src.core.services.tool_install.detection.tool_version import (
 )
 from src.core.services.tool_install.domain.risk import _infer_risk, _plan_risk, _check_risk_escalation
 from src.core.services.tool_install.domain.version_constraint import check_version_constraint
+from src.core.services.tool_install.resolver.choice_resolution import _apply_choices, _apply_inputs
 from src.core.services.tool_install.resolver.dependency_collection import _collect_deps
 from src.core.services.tool_install.resolver.method_selection import (
     _build_pkg_install_cmd,

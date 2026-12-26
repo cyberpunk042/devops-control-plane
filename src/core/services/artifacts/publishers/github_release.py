@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import time
 from pathlib import Path
-from typing import Generator
+from typing import TYPE_CHECKING, Generator
 
 from src.core.services.git.ops import run_gh, run_git
 
@@ -27,6 +27,9 @@ from .base import (
     evt_stage_error,
     evt_stage_start,
 )
+
+if TYPE_CHECKING:
+    import subprocess
 
 
 class GitHubReleasePublisher(ArtifactPublisher):

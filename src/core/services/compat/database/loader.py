@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from .schema import FeatureEntry, LanguageMeta
+    from .schema import DetectionRule, FeatureEntry, Fix, LanguageMeta, Transform
 
 logger = logging.getLogger(__name__)
 

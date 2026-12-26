@@ -622,10 +622,12 @@ def install_tool(
                 target=tool,
             )
         else:
+            from src.core.services.audit.l0_detection import _detect_os
+
             remediation = _analyse_install_failure(
                 tool, cli, result.get("stderr", ""),
                 exit_code=result.get("exit_code", 1),
-                system_profile=system_profile,
+                system_profile=_detect_os(),
             )
             if remediation:
                 result["remediation"] = remediation

@@ -17,10 +17,23 @@ import time
 from pathlib import Path
 from typing import Any
 
+from src.core.services.tool_install.data.profile_maps import _PROFILE_MAP
 from src.core.services.tool_install.data.recipes import TOOL_RECIPES
 from src.core.services.tool_install.data.undo_catalog import UNDO_COMMANDS
+from src.core.services.tool_install.detection.service_status import _detect_init_system
 from src.core.services.tool_install.detection.system_deps import check_system_deps
 from src.core.services.tool_install.detection.tool_version import get_tool_version
+from src.core.services.tool_install.domain.download_helpers import _fmt_size
+from src.core.services.tool_install.domain.input_validation import (
+    _check_unsubstituted,
+    _validate_input,
+    _validate_output,
+)
+from src.core.services.tool_install.execution.config import _render_template, _shell_config_line
+from src.core.services.tool_install.execution.download import (
+    _resolve_github_release_url,
+    _verify_checksum,
+)
 from src.core.services.tool_install.execution.script_verify import (
     is_curl_pipe_command,
     extract_script_url,

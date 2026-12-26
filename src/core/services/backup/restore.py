@@ -16,6 +16,7 @@ from .common import (
     backup_dir_for, resolve_folder, read_manifest,
     get_enc_key, encrypt_archive, decrypt_archive,
 )
+from .extras import _cleanup_release_sidecar
 
 logger = logging.getLogger(__name__)
 
