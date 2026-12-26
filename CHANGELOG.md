@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0b1] - Unreleased
+
+First beta meant to be installed with `uv` or `pip`, instead of run from a checkout.
+
+### Added
+- `devops-control-plane` command, the same as `controlplane`
+- Workflow that tests the built package, and publishes it to PyPI for a `v*` tag
+
+### Changed
+- Encryption (`cryptography`) is always installed: vault commands failed without it
+- The package no longer contains tests, and the source archive only what it needs
+
+### Fixed
+- `controlplane web` explains how to add the dashboard when Flask is missing
+- Restarting from the dashboard works without `manage.sh`
+- The GitHub token and the WSL tunnel use the managed project's folder, not the install folder
+
+## Before 0.2.0b1
+
 ### 🐛 Bug Fixes
 - tracking
 - git sync tracking
