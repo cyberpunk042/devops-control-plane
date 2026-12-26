@@ -49,7 +49,7 @@ def mediator(project: Path) -> QueryMediator:
 
 
 @pytest.fixture
-def app(mediator: QueryMediator, monkeypatch: pytest.MonkeyPatch):
+def app(project: Path, mediator: QueryMediator, monkeypatch: pytest.MonkeyPatch):
     """Create a Flask test app with mediator routes."""
     from flask import Flask
 
@@ -59,6 +59,7 @@ def app(mediator: QueryMediator, monkeypatch: pytest.MonkeyPatch):
 
     app = Flask(__name__)
     app.config["TESTING"] = True
+    app.config["PROJECT_ROOT"] = project
 
     from src.ui.web.routes.mediator import mediator_bp
 
@@ -95,7 +96,10 @@ class TestIndexStatus:
         assert "dirs" in data
         assert data["dirs"] > 0
 
-    def test_contains_symbols(self, client) -> None:
+    def test_contains_symbols(self, client, mediator: QueryMediator) -> None:
+        # stats only peeks at symbols (a cold build is slow); the watcher
+        # computes index.symbols first, so do the same here.
+        mediator.get("index.symbols")
         resp = client.get("/api/mediator/index/status")
         data = resp.get_json()
         assert "symbols" in data

@@ -271,7 +271,7 @@ class TestBust:
 
         result = mediator.bust(max_age=60)
         assert "devops.git" not in result["busted"]
-        assert result["count"] == 0
+        assert mediator._get_cached("devops.git") is not None
 
     def test_bust_with_prefix(
         self, mediator: QueryMediator,
@@ -285,13 +285,13 @@ class TestBust:
         assert "posture.platform" in result["busted"]
         assert "devops.git" not in result["busted"]
 
-    def test_bust_empty_cache(
+    def test_bust_includes_never_computed(
         self, mediator: QueryMediator,
     ) -> None:
-        """Bust with nothing cached returns empty."""
+        """Never-computed paths are listed so the caller re-dispatches them."""
         result = mediator.bust(max_age=0)
-        assert result["busted"] == []
-        assert result["count"] == 0
+        assert set(result["busted"]) == set(mediator.tree.all_paths())
+        assert result["count"] == len(result["busted"])
 
     def test_bust_cascades(
         self, tree: DataTree,

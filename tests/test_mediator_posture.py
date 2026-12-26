@@ -30,26 +30,28 @@ def mediator() -> QueryMediator:
 class TestPostureRegistration:
     """Test that posture nodes are registered correctly."""
 
-    def test_six_nodes_registered(self, mediator: QueryMediator) -> None:
-        """All 6 posture nodes should be registered."""
+    def test_all_nodes_registered(self, mediator: QueryMediator) -> None:
+        """All 7 posture nodes should be registered."""
         paths = mediator.tree.all_paths()
-        assert len(paths) == 6
+        assert len(paths) == 7
         expected = {
             "posture.platform",
             "posture.toolchain",
             "posture.project",
             "posture.runtime",
+            "posture.modules",
             "posture.full",
             "posture.summary",
         }
         assert set(paths) == expected
 
     def test_tree_structure(self, mediator: QueryMediator) -> None:
-        """posture branch should have 6 children."""
+        """posture branch should have 7 children."""
         children = mediator.tree.children("posture")
         paths = sorted(c.path for c in children)
         assert paths == [
             "posture.full",
+            "posture.modules",
             "posture.platform",
             "posture.project",
             "posture.runtime",
@@ -145,10 +147,10 @@ class TestPostureCascade:
         assert "posture.full" in deps
         assert "posture.summary" in deps
 
-    def test_full_depends_on_four_pillars(
+    def test_full_depends_on_all_pillars(
         self, mediator: QueryMediator
     ) -> None:
-        """posture.full should depend on all four pillars."""
+        """posture.full should depend on all five pillars."""
         node = mediator.tree.resolve("posture.full")
         assert node is not None
         assert set(node.depends_on) == {
@@ -156,6 +158,7 @@ class TestPostureCascade:
             "posture.toolchain",
             "posture.project",
             "posture.runtime",
+            "posture.modules",
         }
 
     def test_summary_depends_on_full(
@@ -235,12 +238,12 @@ class TestTtlZero:
 class TestPostureDiag:
     """Test diagnostics for posture nodes."""
 
-    def test_diag_summary_shows_six(self, mediator: QueryMediator) -> None:
-        """diag() should show 6 registered posture nodes."""
+    def test_diag_summary_shows_total(self, mediator: QueryMediator) -> None:
+        """diag() should show 7 registered posture nodes."""
         info = mediator.diag()
-        assert info["tree"]["registered"] == 6
+        assert info["tree"]["registered"] == 7
         # runtime has persist=False
-        assert info["tree"]["persistent"] == 5
+        assert info["tree"]["persistent"] == 6
 
     def test_diag_toolchain_detail(self, mediator: QueryMediator) -> None:
         """diag('posture.toolchain') should show correct metadata."""
@@ -258,4 +261,4 @@ class TestPostureDiag:
         assert info["path"] == "posture"
         assert info["registered"] is False
         assert info["is_branch"] is True
-        assert len(info["children"]) == 6
+        assert len(info["children"]) == 7
