@@ -463,7 +463,6 @@ iac.py
 |-------|--------|------------------|
 | Web routes | `routes/infra/env.py` | `env_ops` (env status, vars, diff, validate) |
 | Web routes | `routes/infra/iac.py` | `env_ops` (IaC status, resources) |
-| CLI | `cli/security/__init__.py:33` | `env_ops.detect_stacks` (stack detection for security) |
 
 ---
 

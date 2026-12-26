@@ -13,18 +13,16 @@ Layer 5 milestones:
 
 from __future__ import annotations
 
-import shutil
 from pathlib import Path
 from unittest import mock
 
-import yaml
 import pytest
 
-from src.core.services.wizard_validate import (
-    validate_wizard_state,
-    check_required_tools,
-)
 from src.core.services.wizard_setup import delete_generated_configs
+from src.core.services.wizard_validate import (
+    check_required_tools,
+    validate_wizard_state,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -109,12 +107,9 @@ class TestMissingTools:
 
     def test_tool_install_recipe_exists(self):
         """All DevOps tools have install recipes in tool_install.py."""
-        from src.core.services.tool_install import (
-            _NO_SUDO_RECIPES, _SUDO_RECIPES,
-        )
-        all_recipes = {**_NO_SUDO_RECIPES, **_SUDO_RECIPES}
+        from src.core.services.tool_install import TOOL_RECIPES
         for tool in ["docker", "kubectl", "helm", "skaffold", "terraform"]:
-            assert tool in all_recipes, (
+            assert tool in TOOL_RECIPES, (
                 f"No install recipe for {tool}"
             )
 
@@ -244,7 +239,7 @@ class TestPartialState:
 
     def test_detect_partial_k8s(self, tmp_path):
         """k8s/ dir with only some files → detection handles it."""
-        from src.core.services.k8s_detect import k8s_status
+        from src.core.services.k8s.detect import k8s_status
         # Only a namespace.yaml, no deployment
         k8s_dir = tmp_path / "k8s"
         k8s_dir.mkdir()
@@ -257,7 +252,7 @@ class TestPartialState:
 
     def test_detect_partial_helm(self, tmp_path):
         """Chart.yaml without templates/ → detection handles it."""
-        from src.core.services.k8s_detect import _detect_helm_charts
+        from src.core.services.k8s.detect import _detect_helm_charts
         chart_dir = tmp_path / "charts" / "app"
         chart_dir.mkdir(parents=True)
         (chart_dir / "Chart.yaml").write_text(
@@ -271,7 +266,7 @@ class TestPartialState:
 
     def test_detect_partial_docker(self, tmp_path):
         """Dockerfile without docker-compose → detection handles it."""
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         (tmp_path / "Dockerfile").write_text("FROM python:3.12\n")
         result = docker_status(tmp_path)
         assert isinstance(result, dict)
@@ -279,7 +274,7 @@ class TestPartialState:
 
     def test_detect_partial_ci(self, tmp_path):
         """workflows/ dir with incomplete yaml → detection handles it."""
-        from src.core.services.ci_ops import ci_status
+        from src.core.services.ci.ops import ci_status
         wf_dir = tmp_path / ".github" / "workflows"
         wf_dir.mkdir(parents=True)
         (wf_dir / "ci.yml").write_text("# empty incomplete file\n")
@@ -288,7 +283,7 @@ class TestPartialState:
 
     def test_detect_edited_manifests(self, tmp_path):
         """Manually edited manifests → detection picks up changes."""
-        from src.core.services.k8s_detect import k8s_status
+        from src.core.services.k8s.detect import k8s_status
         k8s_dir = tmp_path / "k8s"
         k8s_dir.mkdir()
         # Write a custom manifest with non-standard content

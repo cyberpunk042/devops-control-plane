@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 from flask.testing import FlaskClient
 
+from src.core.config.stack_loader import discover_stacks
 from src.ui.web.server import create_app
 
 
@@ -81,7 +82,7 @@ class TestAppFactory:
             config_path=config_path,
         )
         assert app is not None
-        assert app.config["PROJECT_ROOT"] == str(project_dir)
+        assert app.config["PROJECT_ROOT"] == project_dir
 
     def test_create_app_mock_mode(self, project_dir: Path):
         app = create_app(project_root=project_dir, mock_mode=True)
@@ -249,7 +250,11 @@ class TestApiStacks:
         assert resp.status_code == 200
         data = resp.get_json()
         assert "python" in data
-        assert len(data["python"]["capabilities"]) == 2
+        # Served from the built-in stack definitions, not the project's stacks/
+        built_in = discover_stacks()["python"].capabilities
+        assert [c["name"] for c in data["python"]["capabilities"]] == [
+            c.name for c in built_in
+        ]
 
     def test_stacks_capability_detail(self, client: FlaskClient):
         data = client.get("/api/stacks").get_json()

@@ -22,6 +22,7 @@ Usage::
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -129,7 +130,7 @@ def detect_venvs(project_root: Path) -> dict[str, Any]:
         "system_pep668": system_pep668,
         "venvs": venvs,
         "system": system_target,
-        "targets": venvs + [system_target],
+        "targets": [*venvs, system_target],
     }
 
 
@@ -304,10 +305,8 @@ def check_venv_health(project_root: Path) -> None:
         else:
             # Venvs exist — auto-dismiss "no venv" notification if it was active
             from src.core.services.notifications import dismiss_notification_by_type
-            try:
+            with contextlib.suppress(Exception):
                 dismiss_notification_by_type(project_root, "no_python_venv")
-            except Exception:
-                pass
 
         if active == "system" and venvs:
             # Venvs exist but none is active — server running on system Python

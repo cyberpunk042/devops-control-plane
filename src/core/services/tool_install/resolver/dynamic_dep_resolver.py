@@ -15,7 +15,6 @@ No I/O, no subprocess. Only references to static data and shutil.which.
 from __future__ import annotations
 
 import logging
-import shutil
 from typing import Any
 
 from src.core.services.tool_install.data.recipes import TOOL_RECIPES
@@ -203,11 +202,6 @@ KNOWN_PACKAGES: dict[str, dict[str, str | list[str]]] = {
         "apt": "python3-pip", "dnf": "python3-pip",
         "apk": "py3-pip", "pacman": "python-pip",
         "zypper": "python3-pip", "brew": "python3",
-    },
-    "pipx": {
-        "apt": "pipx", "dnf": "pipx",
-        "apk": "pipx", "pacman": "python-pipx",
-        "zypper": "python3-pipx", "brew": "pipx",
     },
     "python3": {
         "apt": "python3", "dnf": "python3",
@@ -426,7 +420,7 @@ def resolve_dep_install(
                 "needs_sudo": False,
                 "pm": None,
                 "confidence": "high",
-                "notes": f"Uses standalone installer script",
+                "notes": "Uses standalone installer script",
             }
 
         pkg_value = known.get(pm)
@@ -510,7 +504,7 @@ def _build_install_cmd(
     """
     base = list(_PM_INSTALL_CMD.get(pm, ["echo", "unknown-pm"]))
     if _needs_sudo(pm, system_profile):
-        base = ["sudo"] + base
+        base = ["sudo", *base]
     return base + package_names
 
 
@@ -522,9 +516,5 @@ def _needs_sudo(pm: str, system_profile: dict[str, Any]) -> bool:
     if capabilities.get("is_root", False):
         return False
 
-    # brew should never run as root/sudo
-    if pm == "brew":
-        return False
-
-    # System PMs need sudo when not root
-    return True
+    # System PMs need sudo when not root; brew should never run as root/sudo
+    return pm != "brew"

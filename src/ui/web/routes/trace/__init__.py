@@ -16,4 +16,4 @@ from flask import Blueprint
 
 trace_bp = Blueprint("trace", __name__)
 
-from . import recording, queries, sharing  # noqa: E402, F401
+from . import queries, recording, sharing  # noqa: E402, F401

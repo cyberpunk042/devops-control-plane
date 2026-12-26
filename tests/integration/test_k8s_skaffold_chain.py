@@ -7,10 +7,10 @@ into Skaffold config generation via _generate_skaffold().
 
 from __future__ import annotations
 
-import yaml
 import pytest
+import yaml
 
-from src.core.services.k8s_wizard_generate import _generate_skaffold
+from src.core.services.k8s.wizard_generate import _generate_skaffold
 
 pytestmark = pytest.mark.integration
 

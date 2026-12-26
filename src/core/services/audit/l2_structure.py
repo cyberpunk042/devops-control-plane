@@ -73,10 +73,7 @@ def _build_import_graph(
     for rel_path, analysis in analyses.items():
         # Determine module from path
         parts = Path(rel_path).parts
-        if len(parts) > 1:
-            module = ".".join(parts[:-1])
-        else:
-            module = "__root__"
+        module = ".".join(parts[:-1]) if len(parts) > 1 else "__root__"
 
         nodes.append({
             "id": rel_path,
@@ -154,10 +151,7 @@ def _analyze_modules(
     module_files: dict[str, list] = collections.defaultdict(list)
     for rel_path, analysis in analyses.items():
         parts = Path(rel_path).parts
-        if len(parts) > 1:
-            module = ".".join(parts[:-1])
-        else:
-            module = "__root__"
+        module = ".".join(parts[:-1]) if len(parts) > 1 else "__root__"
         module_files[module].append((rel_path, analysis))
 
     modules = []

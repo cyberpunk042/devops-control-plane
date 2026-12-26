@@ -16,88 +16,16 @@ from __future__ import annotations
 
 import time
 from collections import Counter
-from pathlib import Path
 
 import pytest
 
 from src.core.services.events.models import Event
 from src.core.services.events.store import EventStore
-
-ROOT = Path(__file__).parent.parent
-
+from tests.timeline_system import build_system, make_project
 
 # ══════════════════════════════════════════════════════════════════════
 #  TEST SETUP — real mediator cycle + simulated route operations
 # ══════════════════════════════════════════════════════════════════════
-
-
-def _build_full_system():
-    """Run a real mediator cycle AND simulate all route operations.
-
-    Route operations are simulated by appending Events directly to the
-    store — this is the EXACT same thing the @tracked decorator does.
-    The events have the same structure, same fields, same correlation.
-    """
-    from src.core.services.mediator.core import QueryMediator
-    from src.core.services.mediator.tree import DataTree
-    from src.core.services.mediator.registrations import register_all
-    from src.core.services.events.correlation import set_correlation, clear_correlation
-
-    tree = DataTree()
-    mediator = QueryMediator(tree, ROOT)
-    register_all(mediator)
-
-    try:
-        from src.core.services.mediator.persistence import hydrate_cache
-        hydrate_cache(mediator, ROOT)
-    except Exception:
-        pass
-
-    store = mediator._event_store
-    cycle_id = f"cycle-test-{int(time.time())}"
-
-    # ── MEDIATOR SIDE: run full cycle ──────────────────────────
-    store.append(Event(
-        id="", ts=time.time(), type="index.cycle.started",
-        correlation_id=cycle_id, source="watcher",
-        summary="Full test cycle",
-    ))
-
-    set_correlation(cycle_id)
-    for path in sorted(mediator.tree.all_paths()):
-        if path.startswith("timeline."):
-            continue
-        try:
-            mediator.get(path, force=True)
-        except Exception:
-            pass
-    clear_correlation()
-
-    store.append(Event(
-        id="", ts=time.time(), type="index.cycle.completed",
-        correlation_id=cycle_id, source="watcher",
-        summary="Full test cycle completed",
-    ))
-
-    # ── ROUTE SIDE: simulate all user operations ──────────────
-    # Each operation appends events to the store with proper
-    # correlation IDs, forming chains. This is what @tracked does.
-    _emit_all_route_operations(store)
-
-    # Resolve timeline.data
-    result = mediator.get("timeline.data", force=True)
-    data = result["data"]
-
-    return {
-        "store": store,
-        "mediator": mediator,
-        "cycle_id": cycle_id,
-        "entries": data["entries"],
-        "chains": data["chains"],
-        "facets": data["facets"],
-        "calendar": data["calendar"],
-        "by_adapter": data["facets"].get("by_adapter", {}),
-    }
 
 
 def _emit_all_route_operations(store: EventStore) -> None:
@@ -110,7 +38,7 @@ def _emit_all_route_operations(store: EventStore) -> None:
 
     # All chain definitions: (correlation_id, events)
     # Each event: (type, summary)
-    _CHAINS = {
+    _chains = {
         # Vault session
         "vault-session:test": [
             ("vault.unlocked", "Vault unlocked"),
@@ -314,7 +242,7 @@ def _emit_all_route_operations(store: EventStore) -> None:
         ],
     }
 
-    for corr_id, events in _CHAINS.items():
+    for corr_id, events in _chains.items():
         for i, (event_type, summary) in enumerate(events):
             store.append(Event(
                 id="", ts=t + i * 0.001,
@@ -334,8 +262,13 @@ def _emit_all_route_operations(store: EventStore) -> None:
 # ── Fixtures ──────────────────────────────────────────────────────────
 
 @pytest.fixture(scope="module")
-def sys():
-    return _build_full_system()
+def sys(tmp_path_factory):
+    # Real mediator cycle, then every user operation appended to the store
+    # with a shared correlation ID — what the @tracked decorator does.
+    return build_system(
+        make_project(tmp_path_factory.mktemp("tl") / "demo"),
+        route_operations=_emit_all_route_operations,
+    )
 
 @pytest.fixture(scope="module")
 def store(sys):
@@ -429,15 +362,15 @@ class TestAllDomains:
         # From mediator computations
         "docker", "k8s", "terraform", "dns", "docs", "pages",
         "git", "env", "packages", "quality", "security", "testing",
-        "audit", "posture", "index", "github", "tools", "status",
-        "mediator",
+        "audit", "posture", "index", "github", "catalog", "project",
+        "dependency", "compat",
         # From external adapters
         "git_log", "chat",
         # From route operations
         "vault", "content", "backup", "ci",
         "plan", "script", "trace", "cdp_test",
         "changelog", "artifact", "wizard", "server",
-        "notification", "secrets",
+        "notification", "secrets", "tools",
     ])
     def test_domain_exists(self, by_adapter, domain):
         assert domain in by_adapter, f"Domain '{domain}' missing"
@@ -654,25 +587,36 @@ class TestEnvSubtypes:
         assert sub in by_adapter.get("env", {}), f"env missing '{sub}'"
 
 
-# Mediator aggregate subtypes (from index cycle)
+# Mediator computations (from index cycle), filed under their own domain
 class TestMediatorSubtypes:
-    @pytest.mark.parametrize("sub", [
-        "index:scan", "index:delta", "index:files", "index:dirs",
-        "index:paths", "index:classify",
-        "docker", "k8s", "terraform", "dns", "docs", "pages",
-        "git status", "github", "ci scan", "packages", "env",
-        "security scan", "testing scan", "quality",
-        "scores", "structure", "deps", "clients", "L1",
-        "L1:deep", "L2:risks", "L2:repo", "L2:quality", "L2:structure",
-        "scores:enriched",
-        "toolchain", "platform", "project",
-        "pulls", "runs", "workflows",
-        "tools", "builders", "scripts",
-        "runtime", "status",
+    @pytest.mark.parametrize("domain,sub", [
+        ("index", "scanned"), ("index", "delta.computed"),
+        ("index", "files.mapped"), ("index", "dirs.mapped"),
+        ("index", "paths.mapped"), ("index", "classified"),
+        ("index", "symbols.indexed"), ("index", "peek.cached"),
+        ("index", "stats.computed"), ("index", "view.built"),
+        ("docker", "scanned"), ("k8s", "scanned"), ("terraform", "scanned"),
+        ("dns", "scanned"), ("docs", "scanned"), ("pages", "scanned"),
+        ("git", "status.scanned"), ("github", "status.scanned"),
+        ("ci", "scanned"), ("packages", "scanned"), ("env", "scanned"),
+        ("security", "scanned"), ("testing", "scanned"), ("quality", "scanned"),
+        ("audit", "scores.computed"), ("audit", "structure.scanned"),
+        ("audit", "deps.scanned"), ("audit", "clients.scanned"),
+        ("audit", "system.scanned"), ("audit", "system.deep_scanned"),
+        ("audit", "l2.risks.analyzed"), ("audit", "l2.repo.analyzed"),
+        ("audit", "l2.quality.analyzed"), ("audit", "l2.structure.analyzed"),
+        ("audit", "scores.enriched"),
+        ("posture", "toolchain.scanned"), ("posture", "platform.scanned"),
+        ("posture", "project.assessed"), ("posture", "runtime.checked"),
+        ("posture", "assessed"), ("posture", "scored"),
+        ("github", "pulls.fetched"), ("github", "runs.fetched"),
+        ("github", "workflows.fetched"),
+        ("catalog", "tools.scanned"), ("catalog", "builders.scanned"),
+        ("catalog", "scripts.scanned"),
+        ("project", "status.computed"),
     ])
-    def test_mediator_subtype(self, by_adapter, sub):
-        assert sub in by_adapter.get("mediator", {}), \
-            f"mediator missing '{sub}'"
+    def test_mediator_subtype(self, by_adapter, domain, sub):
+        assert sub in by_adapter.get(domain, {}), f"{domain} missing '{sub}'"
 
 
 # ══════════════════════════════════════════════════════════════════════

@@ -453,7 +453,6 @@ class JVMParser(BaseParser):
                 continue
 
             # Skip constructors that match as methods (return type == name)
-            return_type = m.group(2).strip()
 
             visibility, is_public = _java_visibility(modifiers)
             has_doc = _has_preceding_javadoc(lines, lineno_0)
@@ -502,7 +501,7 @@ class JVMParser(BaseParser):
         block_comments = _RE_BLOCK_COMMENT.findall(source)
         comment_lines = sum(c.count("\n") + 1 for c in block_comments)
         comment_lines += len(_RE_LINE_COMMENT.findall(source))
-        blank_lines = sum(1 for l in lines if not l.strip())
+        blank_lines = sum(1 for line in lines if not line.strip())
         code_lines = max(0, total_lines - blank_lines - comment_lines)
 
         methods = [s for s in symbols if "method" in s.kind]
@@ -648,10 +647,8 @@ class JVMParser(BaseParser):
 
             # Find body
             line_text = lines[lineno_0] if lineno_0 < len(lines) else ""
-            if "{" in line_text:
-                end_0 = _find_block_end(lines, lineno_0)
-            else:
-                end_0 = lineno_0  # expression function or abstract
+            # No brace: expression function or abstract
+            end_0 = _find_block_end(lines, lineno_0) if "{" in line_text else lineno_0
 
             body_lines = max(0, end_0 - lineno_0 - 1)
             nesting = _max_nesting(lines, lineno_0, end_0) if end_0 > lineno_0 else 0
@@ -696,7 +693,7 @@ class JVMParser(BaseParser):
         block_comments = _RE_BLOCK_COMMENT.findall(source)
         comment_lines = sum(c.count("\n") + 1 for c in block_comments)
         comment_lines += len(_RE_LINE_COMMENT.findall(source))
-        blank_lines = sum(1 for l in lines if not l.strip())
+        blank_lines = sum(1 for line in lines if not line.strip())
         code_lines = max(0, total_lines - blank_lines - comment_lines)
 
         functions = [s for s in symbols if "function" in s.kind]
@@ -848,10 +845,7 @@ class JVMParser(BaseParser):
             visibility = "private" if "private" in modifiers else ("protected" if "protected" in modifiers else "public")
 
             line_text = lines[lineno_0] if lineno_0 < len(lines) else ""
-            if "{" in line_text:
-                end_0 = _find_block_end(lines, lineno_0)
-            else:
-                end_0 = lineno_0
+            end_0 = _find_block_end(lines, lineno_0) if "{" in line_text else lineno_0
 
             body_lines = max(0, end_0 - lineno_0 - 1)
             nesting = _max_nesting(lines, lineno_0, end_0) if end_0 > lineno_0 else 0
@@ -887,7 +881,7 @@ class JVMParser(BaseParser):
         block_comments = _RE_BLOCK_COMMENT.findall(source)
         comment_lines = sum(c.count("\n") + 1 for c in block_comments)
         comment_lines += len(_RE_LINE_COMMENT.findall(source))
-        blank_lines = sum(1 for l in lines if not l.strip())
+        blank_lines = sum(1 for line in lines if not line.strip())
         code_lines = max(0, total_lines - blank_lines - comment_lines)
 
         functions = [s for s in symbols if "function" in s.kind]

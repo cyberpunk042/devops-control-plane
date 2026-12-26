@@ -16,7 +16,6 @@ from .crypto import (
     read_metadata,
 )
 
-
 DEFAULT_CONTENT_DIRS = ["docs", "content", "media", "assets", "archive"]
 
 

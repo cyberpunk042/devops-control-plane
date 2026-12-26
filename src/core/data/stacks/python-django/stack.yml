@@ -13,17 +13,24 @@ detail: >
 domain: service
 
 detection:
+  priority: 1  # its marker file is stronger than a word in a dependency list
   files_any_of:
     - manage.py
   files_all_of: []
-  content_contains: {}
+  content_contains:
+    manage.py: "django"
 
 # Inherits lint, format, test, types from parent
 # Overrides install, adds serve, migrate, shell
 capabilities:
   - name: install
     adapter: shell
-    command: "pip install -e '.[dev]'"
+    # requirements.txt is for projects that are not packages themselves
+    command: >-
+      if [ -f requirements.txt ] && [ ! -f setup.py ]
+      && ! grep -qsE '^[[](project|build-system|tool.poetry)' pyproject.toml;
+      then pip install -r requirements.txt;
+      else pip install -e '.[dev]'; fi
     description: "Install with dev extras"
   - name: serve
     adapter: shell

@@ -3,18 +3,20 @@
 from __future__ import annotations
 
 import logging
-import os
 import subprocess
+from datetime import UTC
 from pathlib import Path
 
+from src.core.services.audit_helpers import make_auditor
+
 from .common import (
-    backup_dir_for, classify_file, resolve_folder, SKIP_DIRS, MEDIA_EXT, DOC_EXT,
+    SKIP_DIRS,
+    classify_file,
+    resolve_folder,
 )
 
 logger = logging.getLogger(__name__)
 
-
-from src.core.services.audit_helpers import make_auditor
 
 _audit = make_auditor("backup")
 
@@ -214,7 +216,7 @@ def upload_backup_to_release(project_root: Path, backup_path: str) -> dict:
         Dict with success info or error.
     """
     import json
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     if not backup_path:
         return {"error": "Missing 'path'"}
@@ -237,7 +239,7 @@ def upload_backup_to_release(project_root: Path, backup_path: str) -> dict:
         meta = {
             "file_id": file_id,
             "asset_name": file_path.name,
-            "uploaded_at": datetime.now(timezone.utc).isoformat(),
+            "uploaded_at": datetime.now(UTC).isoformat(),
             "status": "uploading",
         }
         meta_path.write_text(json.dumps(meta, indent=2))

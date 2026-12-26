@@ -42,7 +42,8 @@ class GitHubAdapter:
         if not p.exists():
             return None
         try:
-            return json.loads(p.read_text(encoding="utf-8"))
+            data: dict = json.loads(p.read_text(encoding="utf-8"))
+            return data
         except Exception:
             return None
 

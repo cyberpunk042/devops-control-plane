@@ -15,12 +15,10 @@ Routes:
 from __future__ import annotations
 
 import logging
-from pathlib import Path
 
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, jsonify, request
 
-from src.core.services import config_ops
-from src.core.services import smart_folders as sf
+from src.core.services import config_ops, smart_folders as sf
 from src.ui.web.helpers import project_root as _project_root
 
 logger = logging.getLogger(__name__)
@@ -30,7 +28,8 @@ smart_folders_bp = Blueprint("smart_folders", __name__)
 
 def _load_config() -> dict:
     """Load project config."""
-    return config_ops.read_config(_project_root()).get("config", {})
+    config: dict = config_ops.read_config(_project_root()).get("config", {})
+    return config
 
 
 # ── List configured smart folders ───────────────────────────────────

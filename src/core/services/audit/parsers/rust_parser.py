@@ -350,7 +350,6 @@ class RustParser(BaseParser):
             is_unsafe = bool(m.group(3).strip())
             name = m.group(4)
             params = m.group(5)
-            return_type = m.group(6) or ""
 
             lineno_0 = source[:m.start()].count("\n")
             lineno = lineno_0 + 1
@@ -397,10 +396,8 @@ class RustParser(BaseParser):
 
             # Check if it's a block struct or tuple struct
             rest_of_line = lines[lineno_0] if lineno_0 < len(lines) else ""
-            if "{" in rest_of_line:
-                end_0 = _find_block_end(lines, lineno_0)
-            else:
-                end_0 = lineno_0  # tuple struct or unit struct (single line)
+            # No brace: tuple struct or unit struct (single line)
+            end_0 = _find_block_end(lines, lineno_0) if "{" in rest_of_line else lineno_0
 
             symbols.append(SymbolInfo(
                 name=name,

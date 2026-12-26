@@ -20,4 +20,4 @@ from flask import Blueprint
 
 k8s_bp = Blueprint("k8s", __name__)
 
-from . import detect, cluster, actions, helm, generate, wizard, skaffold  # noqa: E402, F401
+from . import actions, cluster, detect, generate, helm, skaffold, wizard  # noqa: E402, F401

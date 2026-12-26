@@ -20,7 +20,9 @@ import platform
 import re
 import shutil
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +56,7 @@ def _detect_shell() -> dict:
         "dash": "~/.profile",
     }
 
-    result: dict[str, object] = {
+    result: dict[str, Any] = {
         "type": shell_type,
         "version": None,
         "login_profile": _profile_map.get(shell_type, "~/.profile"),
@@ -118,7 +120,7 @@ def _detect_init_system_profile() -> dict:
     Goes beyond _detect_init_system() in tool_install.py by
     adding service manager binary and capability checks.
     """
-    result: dict[str, object] = {
+    result: dict[str, Any] = {
         "type": "unknown",
         "service_manager": None,
         "can_enable": False,
@@ -172,7 +174,7 @@ def _probe_endpoint(endpoint: str) -> dict:
     """
     import time as _time
 
-    result: dict[str, object] = {
+    result: dict[str, Any] = {
         "reachable": False,
         "latency_ms": None,
         "error": None,
@@ -217,8 +219,8 @@ def _probe_endpoint(endpoint: str) -> dict:
             result["error"] = str(exc)[:50]
     else:
         # Fallback: try urllib (no curl on some minimal installs)
-        import urllib.request
         import urllib.error
+        import urllib.request
         try:
             t0 = _time.time()
             req = urllib.request.Request(
@@ -374,7 +376,6 @@ from src.core.services.audit.l0_hw_detectors import (  # noqa: E402
     _detect_wsl_interop,
 )
 
-
 # ═══════════════════════════════════════════════════════════════════
 #  Phase 8 — Filesystem, Security, Services
 # ═══════════════════════════════════════════════════════════════════
@@ -506,7 +507,7 @@ def _detect_services() -> dict:
 #  Detector registry
 # ═══════════════════════════════════════════════════════════════════
 
-DEEP_DETECTORS: dict[str, callable] = {
+DEEP_DETECTORS: dict[str, Callable[[], dict]] = {
     # Phase 4
     "shell": _detect_shell,
     "init_system": _detect_init_system_profile,

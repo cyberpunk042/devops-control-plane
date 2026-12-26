@@ -15,11 +15,6 @@ Public API:
     bootstrap_changelog  — generate initial CHANGELOG.md from git history
 """
 
-from src.core.services.changelog.parser import (
-    cc_bump_type,
-    cc_section,
-    parse_cc_message,
-)
 from src.core.services.changelog.engine import (
     add_entry,
     bootstrap_changelog,
@@ -29,16 +24,21 @@ from src.core.services.changelog.engine import (
     remove_entry,
     save_changelog,
 )
+from src.core.services.changelog.parser import (
+    cc_bump_type,
+    cc_section,
+    parse_cc_message,
+)
 
 __all__ = [
-    "parse_cc_message",
-    "cc_section",
-    "cc_bump_type",
-    "load_changelog",
-    "save_changelog",
     "add_entry",
-    "remove_entry",
-    "edit_entry",
-    "cut_release",
     "bootstrap_changelog",
+    "cc_bump_type",
+    "cc_section",
+    "cut_release",
+    "edit_entry",
+    "load_changelog",
+    "parse_cc_message",
+    "remove_entry",
+    "save_changelog",
 ]

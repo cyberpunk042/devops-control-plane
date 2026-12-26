@@ -7,13 +7,12 @@ No Docker daemon required.
 
 from pathlib import Path
 
-from src.core.services.docker_detect import (
-    _parse_compose_service_details,
-    _normalise_ports,
+from src.core.services.docker.detect import (
     _env_list_to_dict,
+    _normalise_ports,
+    _parse_compose_service_details,
     find_compose_file,
 )
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  find_compose_file

@@ -132,7 +132,7 @@ setup, wizard configuration, and dashboard status.
 
 | Function | What It Does |
 |----------|-------------|
-| `match_stack(directory, stacks)` | Match a directory against stack detection rules |
+| `match_stack(directory, stacks, declared="")` | Match a directory against stack detection rules; the declared stack settles what files cannot |
 | `detect_version(directory, stack_name)` | Extract version from config files (package.json, pyproject.toml, etc.) |
 | `detect_language(stack_name)` | Infer language from stack name (prefix matching) |
 | `detect_modules(project, project_root, stacks)` | Full module detection pipeline |
@@ -141,6 +141,11 @@ setup, wizard configuration, and dashboard status.
 - `files_any_of` — at least one must exist
 - `files_all_of` — all must exist
 - `content_contains` — file must contain a specific string
+- `content_any_of` — at least one file must contain its string, ignoring case
+- `fallback_files` — used only when no stack matches the rules above
+- `priority` — the highest wins when several stacks match
+
+See `docs/STACKS.md` for variants and for how the declared stack is used.
 
 **Dependencies:** `core.models.module`, `core.models.project`, `core.models.stack`
 
@@ -227,7 +232,7 @@ overrides), web routes (dev mode badge).
 
 ---
 
-### `run_tracker.py` — Run Tracking (379 lines · 26 consumers)
+### `run_tracker.py` — Run Tracking
 
 Decorator + context manager for wrapping any action as a tracked "Run".
 Persists runs to `.state/runs.jsonl` and publishes SSE events.
@@ -257,7 +262,8 @@ def k8s_apply():
 # Pattern 2: Context manager (for service functions)
 with tracked_run(root, "deploy", "deploy:k8s", summary="Apply manifests") as run:
     result = k8s_ops.k8s_apply(root, path)
-    run["result"] = result
+    run["summary"] = result.get("summary", "")
+    run["status"] = "ok" if result.get("ok") else "failed"
 ```
 
 **Functions:**
@@ -269,12 +275,16 @@ with tracked_run(root, "deploy", "deploy:k8s", summary="Apply manifests") as run
 | `load_runs(root, n=50)` | Load latest N runs from runs.jsonl |
 | `get_run_local(root, run_id)` | Get single run by ID |
 
-**SSE integration:** Publishes `run:start` and `run:done` events
+**SSE integration:** Publishes `run:started` and `run:completed` events
 on the EventBus. The decorator also injects `run_id` into the JSON
 response body.
 
 **Persistence:** Runs are appended to `.state/runs.jsonl` (JSONL format,
-capped at 200 entries).
+capped at 200 entries). The timeline does not read this file; routes reach it
+through the event store (`events.tracked`, `events.emit`).
+
+**Used by:** `scripts/executor.py` runs scripts inside `tracked_run`. No route
+uses `run_tracked` today; routes use `@tracked`.
 
 ---
 

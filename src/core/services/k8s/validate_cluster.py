@@ -6,8 +6,10 @@ server version constraints.
 
 from __future__ import annotations
 
-from .cluster import cluster_status, k8s_storage_classes
+import re
 
+from .cluster import cluster_status, k8s_storage_classes
+from .common import _K8S_KINDS
 
 # ═══════════════════════════════════════════════════════════════════
 #  Layer 4 — Cluster-aware validation
@@ -89,7 +91,6 @@ def _validate_cluster_aware(
 
     # Get tool availability from status
     tool_availability = status.get("tool_availability", {})
-    deployment_strategy = status.get("deployment_strategy", "none")
     strategies_detected = status.get("strategies_detected", [])
 
     # Get kubectl client version
@@ -115,13 +116,16 @@ def _validate_cluster_aware(
                 })
 
         # 2. Ingress ↔ ingress controller
-        if kind == "Ingress":
-            if "ingress-controller" not in infra_providers and "ingress-nginx" not in infra_providers:
-                issues.append({
-                    "file": rel_path,
-                    "severity": "warning",
-                    "message": f"Ingress/{name}: no ingress controller detected in manifests — ensure one is installed on the cluster",
-                })
+        if (
+            kind == "Ingress"
+            and "ingress-controller" not in infra_providers
+            and "ingress-nginx" not in infra_providers
+        ):
+            issues.append({
+                "file": rel_path,
+                "severity": "warning",
+                "message": f"Ingress/{name}: no ingress controller detected in manifests — ensure one is installed on the cluster",
+            })
 
         # 3. cert-manager annotations ↔ cert-manager
         if isinstance(annotations, dict):
@@ -137,13 +141,15 @@ def _validate_cluster_aware(
                 })
 
         # 4. Prometheus CRDs ↔ Prometheus
-        if kind in ("ServiceMonitor", "PrometheusRule", "PodMonitor"):
-            if "prometheus" not in infra_providers:
-                issues.append({
-                    "file": rel_path,
-                    "severity": "warning",
-                    "message": f"{kind}/{name}: requires Prometheus operator but prometheus not detected in manifests",
-                })
+        if (
+            kind in ("ServiceMonitor", "PrometheusRule", "PodMonitor")
+            and "prometheus" not in infra_providers
+        ):
+            issues.append({
+                "file": rel_path,
+                "severity": "warning",
+                "message": f"{kind}/{name}: requires Prometheus operator but prometheus not detected in manifests",
+            })
 
         # 7. Namespace existence on cluster
         if namespace and namespace not in cluster_namespaces:

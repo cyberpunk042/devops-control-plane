@@ -11,15 +11,15 @@ Public re-exports below keep ``from src.core.services.devops import X`` working.
 
 from __future__ import annotations
 
-# ── Preferences ──
-from .cache import (  # noqa: F401
-    record_event,
-    load_prefs,
-    save_prefs,
-)
-
 # ── Activity ──
 from .activity import (  # noqa: F401
     load_activity,
     record_scan_activity,
+)
+
+# ── Preferences ──
+from .cache import (  # noqa: F401
+    load_prefs,
+    record_event,
+    save_prefs,
 )

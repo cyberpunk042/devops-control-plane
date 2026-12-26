@@ -9,6 +9,8 @@ The ``_CI_JOBS`` registry maps stack names to their generators, and
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 
 def _python_ci_job(version_matrix: list[str] | None = None) -> str:
     """Python CI job: install, lint, type-check, test."""
@@ -34,7 +36,11 @@ def _python_ci_job(version_matrix: list[str] | None = None) -> str:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev]" 2>/dev/null || pip install -e .
+          if [ -f requirements.txt ] && [ ! -f setup.py ] && ! grep -qsE '^[[](project|build-system|tool.poetry)' pyproject.toml; then
+            pip install -r requirements.txt
+          else
+            pip install -e ".[dev]" 2>/dev/null || pip install -e .
+          fi
           pip install ruff mypy pytest 2>/dev/null || true
 
       - name: Lint (ruff)
@@ -197,7 +203,7 @@ def _java_gradle_ci_job() -> str:
 
 
 # Map stack name → job generator
-_CI_JOBS: dict[str, callable] = {
+_CI_JOBS: dict[str, Callable[..., str]] = {
     "python": _python_ci_job,
     "node": _node_ci_job,
     "typescript": _node_ci_job,
@@ -208,7 +214,7 @@ _CI_JOBS: dict[str, callable] = {
 }
 
 
-def _resolve_job(stack_name: str) -> callable | None:
+def _resolve_job(stack_name: str) -> Callable[..., str] | None:
     """Resolve a stack to its CI job generator."""
     if stack_name in _CI_JOBS:
         return _CI_JOBS[stack_name]

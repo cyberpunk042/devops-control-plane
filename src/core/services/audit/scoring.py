@@ -176,7 +176,6 @@ def _quality_score(
     # ── Tooling ─────────────────────────────────────────────
     tool_score = 0.0
     tools = l0.get("tools", [])
-    available_tools = {t["id"] for t in tools if t.get("available")}
     # Build category sets from the registry (not hardcoded IDs)
     tool_by_cat: dict[str, set[str]] = {}
     for t in tools:
@@ -325,7 +324,7 @@ def _save_history(project_root: Path, history: list[dict]) -> None:
     content = json.dumps(history, indent=2, ensure_ascii=False) + "\n"
 
     try:
-        fd, tmp_path = tempfile.mkstemp(
+        _fd, tmp_path = tempfile.mkstemp(
             dir=path.parent, prefix=".scores_", suffix=".tmp",
         )
         tmp = Path(tmp_path)

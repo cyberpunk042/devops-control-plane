@@ -16,9 +16,9 @@ import logging
 import threading
 import time
 from collections import deque
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable
 
 from src.core.services.events.models import Event
 
@@ -165,7 +165,7 @@ class EventStore:
 
     def _read_cold(self, since_ts: float) -> list[Event]:
         """Read events from JSONL files on disk."""
-        events = []
+        events: list[Event] = []
         if not self._events_dir.exists():
             return events
 

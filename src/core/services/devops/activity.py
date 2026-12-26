@@ -39,7 +39,7 @@ def _extract_summary(card_key: str, data: dict) -> str:
     # Audit-specific summaries
     if card_key == "audit:l2:risks":
         findings = data.get("findings", [])
-        by_sev = {}
+        by_sev: dict[str, int] = {}
         for f in findings:
             s = f.get("severity", "info")
             by_sev[s] = by_sev.get(s, 0) + 1
@@ -78,15 +78,18 @@ def _extract_summary(card_key: str, data: dict) -> str:
         modules = data.get("modules", [])
         entry_count = len(data.get("entrypoints", []))
         infra_parts = []
-        if data.get("has_docker"): infra_parts.append("Docker")
-        if data.get("has_ci"): infra_parts.append("CI")
-        if data.get("has_iac"): infra_parts.append("IaC")
+        if data.get("has_docker"):
+            infra_parts.append("Docker")
+        if data.get("has_ci"):
+            infra_parts.append("CI")
+        if data.get("has_iac"):
+            infra_parts.append("IaC")
         infra = ", ".join(infra_parts) if infra_parts else "none"
         return f"{len(modules)} module(s) · {entry_count} entrypoint(s) · infra: {infra}"
 
     if card_key == "audit:clients":
         clients = data.get("clients", [])
-        categories = {}
+        categories: dict[str, int] = {}
         for c in clients:
             cat = c.get("category", "other")
             categories[cat] = categories.get(cat, 0) + 1
@@ -222,8 +225,8 @@ def _extract_summary(card_key: str, data: dict) -> str:
 
     if card_key == "gh-workflows":
         workflows = data.get("workflows", [])
-        names = ", ".join(w.get("name", "?") for w in workflows if isinstance(w, dict))
-        return f"{len(workflows)} workflow(s): {names}" if names else f"{len(workflows)} workflow(s)"
+        joined = ", ".join(w.get("name", "?") for w in workflows if isinstance(w, dict))
+        return f"{len(workflows)} workflow(s): {joined}" if joined else f"{len(workflows)} workflow(s)"
 
     if card_key == "project-status":
         progress = data.get("progress", {})
@@ -306,7 +309,7 @@ def _extract_detail(card_key: str, data: dict) -> dict | None:
         entry_pts = data.get("entrypoints", [])
         if entry_pts:
             d["entrypoints"] = ", ".join(
-                (ep.get("path", ep.get("name", "?")) if isinstance(ep, dict) else str(ep))
+                (str(ep.get("path", ep.get("name", "?"))) if isinstance(ep, dict) else str(ep))
                 for ep in entry_pts[:8]
             )
         for flag, label in [("has_docker", "Docker"), ("has_ci", "CI/CD"), ("has_iac", "IaC"), ("has_docs", "Docs"), ("has_tests", "Tests")]:
@@ -668,9 +671,8 @@ def _extract_detail(card_key: str, data: dict) -> dict | None:
         d = {items_key: str(len(items))}
         for item in (items if isinstance(items, list) else [])[:5]:
             if isinstance(item, dict):
-                name = item.get("name", item.get("title", "?"))
-                status = item.get("status", item.get("state", item.get("conclusion", "?")))
-                d[name] = status
+                title = item.get("name", item.get("title", "?"))
+                d[title] = item.get("status", item.get("state", item.get("conclusion", "?")))
         return d
 
     # Generic fallback: extract any top-level scalar fields
@@ -731,7 +733,7 @@ def record_scan_activity(
     if path.exists():
         try:
             entries = json.loads(path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, IOError):
+        except (OSError, json.JSONDecodeError):
             entries = []
 
     entries.append(entry)
@@ -742,7 +744,7 @@ def record_scan_activity(
 
     try:
         path.write_text(json.dumps(entries, default=str), encoding="utf-8")
-    except IOError as e:
+    except OSError as e:
         logger.warning("Failed to write audit activity: %s", e)
 
 
@@ -800,7 +802,7 @@ def record_event(
     if path.exists():
         try:
             entries = json.loads(path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, IOError):
+        except (OSError, json.JSONDecodeError):
             entries = []
 
     entries.append(entry)
@@ -809,7 +811,7 @@ def record_event(
 
     try:
         path.write_text(json.dumps(entries, default=str), encoding="utf-8")
-    except IOError as e:
+    except OSError as e:
         logger.warning("Failed to write audit event: %s", e)
 
 
@@ -823,7 +825,6 @@ def load_activity(project_root: Path, n: int = 50) -> list[dict]:
     the activity log from existing cache metadata so the user
     sees historical scan info rather than an empty log.
     """
-    import datetime
 
     path = _activity_path(project_root)
     entries: list[dict] = []
@@ -831,7 +832,7 @@ def load_activity(project_root: Path, n: int = 50) -> list[dict]:
     if path.exists():
         try:
             entries = json.loads(path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, IOError):
+        except (OSError, json.JSONDecodeError):
             entries = []
 
 

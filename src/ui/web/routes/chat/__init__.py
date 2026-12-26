@@ -17,4 +17,4 @@ from flask import Blueprint
 
 chat_bp = Blueprint("chat", __name__)
 
-from . import threads, messages, refs, sync  # noqa: E402, F401
+from . import messages, refs, sync, threads  # noqa: E402, F401

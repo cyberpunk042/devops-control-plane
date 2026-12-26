@@ -21,7 +21,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol, runtime_checkable
 
-
 # ═══════════════════════════════════════════════════════════════════
 #  Universal Data Models
 # ═══════════════════════════════════════════════════════════════════
@@ -278,8 +277,8 @@ class PythonInitAnalyzer:
         lines = source.splitlines()
         total_lines = len(lines)
         code_lines = sum(
-            1 for l in lines
-            if l.strip() and not l.strip().startswith("#")
+            1 for line in lines
+            if line.strip() and not line.strip().startswith("#")
         )
 
         analysis = InitFileAnalysis(
@@ -330,7 +329,7 @@ class PythonInitAnalyzer:
         body_lines = (node.end_lineno or node.lineno) - node.lineno
 
         # Check docstring
-        has_docstring = (
+        has_docstring = bool(
             node.body
             and isinstance(node.body[0], ast.Expr)
             and isinstance(node.body[0].value, ast.Constant)
@@ -342,7 +341,7 @@ class PythonInitAnalyzer:
         if has_docstring:
             real_body = node.body[1:]
 
-        is_trivial = (
+        is_trivial = bool(
             len(real_body) <= 1
             and real_body
             and isinstance(real_body[0], (ast.Return, ast.Pass, ast.Raise, ast.Expr))

@@ -16,11 +16,10 @@ Usage:
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable
 
 from src.core.services.audit.parsers._base import FileAnalysis
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  QualityDimension — one axis of code quality

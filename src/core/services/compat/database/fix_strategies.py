@@ -11,12 +11,13 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from typing import Any
 
 import yaml
 
 _ENTRIES_DIR = Path(__file__).parent / "entries" / "python"
 
-STRATEGY_FIXES = {
+STRATEGY_FIXES: dict[str, dict[str, Any]] = {
     # ── Upgrade manual → rewrite_expression ──────────────────────
     # These have simple mechanical transforms: remove a keyword argument
 
@@ -130,7 +131,7 @@ def apply_fixes(dry_run: bool = False) -> dict:
         if modified:
             if not dry_run:
                 output = yaml.dump(
-                    data if isinstance(data, list) else data,
+                    data,
                     default_flow_style=False,
                     allow_unicode=True,
                     sort_keys=False,

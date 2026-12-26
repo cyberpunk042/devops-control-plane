@@ -10,11 +10,11 @@ from __future__ import annotations
 import logging
 import os
 import platform
-import re
 import shutil
-import subprocess
 import sys
+import time as _time  # separate alias; `time` is imported locally in l0_system_profile
 from pathlib import Path
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -68,8 +68,6 @@ _TOOLS: list[dict[str, str]] = [
 ]
 
 from src.core.services.audit.l0_os_detection import _detect_os  # noqa: E402
-
-
 
 
 def _detect_runtime(project_root: Path) -> dict:
@@ -133,10 +131,7 @@ def _detect_runtime(project_root: Path) -> dict:
     elif sys.prefix != sys.base_prefix:
         # Could be venv or virtualenv — check for pyvenv.cfg
         pyvenv_cfg = os.path.join(sys.prefix, "pyvenv.cfg")
-        if os.path.isfile(pyvenv_cfg):
-            env_type = "venv"
-        else:
-            env_type = "virtualenv"
+        env_type = "venv" if os.path.isfile(pyvenv_cfg) else "virtualenv"
         in_managed_env = True
 
     # ── PEP 668 detection ─────────────────────────────────────
@@ -173,12 +168,12 @@ def _detect_runtime(project_root: Path) -> dict:
     venv_dirs = [".venv", "venv", ".env", "env"]
     found_venvs: list[dict] = []
     for name in venv_dirs:
-        p = project_root / name
-        if p.is_dir() and (p / "bin" / "python").exists():
+        venv = project_root / name
+        if venv.is_dir() and (venv / "bin" / "python").exists():
             found_venvs.append({
                 "path": name,
-                "python": str(p / "bin" / "python"),
-                "active": str(p.resolve()) in sys.prefix,
+                "python": str(venv / "bin" / "python"),
+                "active": str(venv.resolve()) in sys.prefix,
             })
 
     return {
@@ -269,7 +264,7 @@ def _detect_modules(project_root: Path) -> list[dict]:
             file_count = 0
             if mod_path.is_dir():
                 _skip = {"__pycache__", "node_modules", ".git", ".venv", "venv", "dist", "build"}
-                for dirpath, dirnames, filenames in os.walk(mod_path):
+                for _dirpath, dirnames, filenames in os.walk(mod_path):
                     dirnames[:] = [d for d in dirnames if d not in _skip and not d.startswith(".")]
                     file_count += len(filenames)
 
@@ -341,9 +336,8 @@ def _detect_manifests(project_root: Path) -> list[dict]:
 # devops_cache used for audit cards — this is for deep-tier data
 # that doesn't correspond to file changes.
 
-import time as _time  # separate alias; `time` is imported locally in l0_system_profile
 
-_deep_cache: dict[str, object] = {}  # {"data": {...}, "ts": float}
+_deep_cache: dict[str, Any] = {}  # {"data": {...}, "ts": float}
 _DEEP_CACHE_TTL = 300  # 5 minutes
 
 from src.core.services.audit.l0_deep_detectors import (  # noqa: E402

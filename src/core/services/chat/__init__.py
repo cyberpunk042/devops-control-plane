@@ -25,20 +25,20 @@ from src.core.services.chat.chat_ops import (
     send_message,
     update_message_flags,
 )
+from src.core.services.chat.models import (
+    ChatMessage,
+    MessageFlags,
+    Thread,
+)
+from src.core.services.chat.refs_autocomplete import (
+    autocomplete,
+)
 from src.core.services.chat.refs_parse import (
     parse_ref_parts,
     parse_refs,
 )
 from src.core.services.chat.refs_resolve import (
     resolve_ref,
-)
-from src.core.services.chat.refs_autocomplete import (
-    autocomplete,
-)
-from src.core.services.chat.models import (
-    ChatMessage,
-    MessageFlags,
-    Thread,
 )
 
 __all__ = [

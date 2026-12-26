@@ -10,17 +10,16 @@ from pathlib import Path
 import yaml
 
 from src.core.services.generators.github_workflow import (
+    _go_ci_job,
+    _java_gradle_ci_job,
+    _java_maven_ci_job,
+    _node_ci_job,
+    _python_ci_job,
+    _resolve_job,
+    _rust_ci_job,
     generate_ci,
     generate_lint,
-    _resolve_job,
-    _python_ci_job,
-    _node_ci_job,
-    _go_ci_job,
-    _rust_ci_job,
-    _java_maven_ci_job,
-    _java_gradle_ci_job,
 )
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  _resolve_job

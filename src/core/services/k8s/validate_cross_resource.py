@@ -6,35 +6,40 @@ port alignment, ConfigMap/Secret/PVC references, namespace consistency.
 
 from __future__ import annotations
 
-
 # Workload kinds that have pod templates with labels
 _WORKLOAD_KINDS = {"Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Job"}
 
 
 def _get_pod_spec(res: dict) -> dict | None:
     """Extract the pod spec from a resource, handling both Pod and templated kinds."""
+    spec: dict
     kind = res.get("kind", "")
     if kind == "Pod":
-        return res.get("spec", {})
+        spec = res.get("spec", {})
+        return spec
     if kind == "CronJob":
-        return (
+        spec = (
             res.get("spec", {})
             .get("jobTemplate", {})
             .get("spec", {})
             .get("template", {})
             .get("spec", {})
         )
+        return spec
     # Deployment, StatefulSet, DaemonSet, Job, ReplicaSet
-    return res.get("spec", {}).get("template", {}).get("spec", {})
+    spec = res.get("spec", {}).get("template", {}).get("spec", {})
+    return spec
 
 
 def _get_pod_labels(res: dict) -> dict:
     """Extract pod template labels from a workload resource."""
+    labels: dict
     kind = res.get("kind", "")
     if kind == "Pod":
-        return res.get("metadata", {}).get("labels", {})
+        labels = res.get("metadata", {}).get("labels", {})
+        return labels
     if kind == "CronJob":
-        return (
+        labels = (
             res.get("spec", {})
             .get("jobTemplate", {})
             .get("spec", {})
@@ -42,12 +47,14 @@ def _get_pod_labels(res: dict) -> dict:
             .get("metadata", {})
             .get("labels", {})
         )
-    return (
+        return labels
+    labels = (
         res.get("spec", {})
         .get("template", {})
         .get("metadata", {})
         .get("labels", {})
     )
+    return labels
 
 
 def _labels_match(selector: dict, labels: dict) -> bool:
@@ -338,15 +345,17 @@ def _validate_cross_resource(
             })
 
     # 8. Namespace consistency
-    if len(resource_namespaces) > 1:
+    if (
+        len(resource_namespaces) > 1
         # Multiple namespaces — is this intentional?
-        if not namespace_resources:
-            # No explicit Namespace resources defined → probably unintentional
-            issues.append({
-                "file": "(cross-resource)",
-                "severity": "warning",
-                "message": f"mixed namespaces {sorted(resource_namespaces)} without explicit Namespace resources",
-            })
+        and not namespace_resources
+    ):
+        # No explicit Namespace resources defined → probably unintentional
+        issues.append({
+            "file": "(cross-resource)",
+            "severity": "warning",
+            "message": f"mixed namespaces {sorted(resource_namespaces)} without explicit Namespace resources",
+        })
 
     # 9. Label orphans — Deployment/StatefulSet labels not selected by any Service
     # Collect all Service selectors

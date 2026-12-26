@@ -16,6 +16,7 @@ commands over WebSocket and returns the string responses.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -23,6 +24,7 @@ import queue as _queue
 import subprocess
 import tempfile
 import threading as _threading
+from typing import Any
 
 from .environment import get_environment
 
@@ -35,7 +37,7 @@ _bridge_lock = _threading.Lock()
 _bridge_process = None
 _bridge_script_path: str | None = None
 _bridge_ready = False
-_bridge_queue: "_queue.Queue[str | None]" = _queue.Queue()
+_bridge_queue: _queue.Queue[str | None] = _queue.Queue()
 _bridge_reader_thread: _threading.Thread | None = None
 _stale_bridge_cleaned = False
 _bridge_warming = False  # True while a warm-up thread is active
@@ -75,11 +77,20 @@ def cleanup_stale_bridge() -> None:
 # ── Reader thread ─────────────────────────────────────────────
 
 
+def _bridge_write(line: str) -> None:
+    """Send one line to the bridge process."""
+    assert _bridge_process is not None
+    assert _bridge_process.stdin is not None  # stdin=PIPE
+    _bridge_process.stdin.write(line)
+    _bridge_process.stdin.flush()
+
+
 def _bridge_reader_loop() -> None:
     """Persistent reader: pumps stdout lines into _bridge_queue."""
     global _bridge_process
     while _bridge_process and _bridge_process.poll() is None:
         try:
+            assert _bridge_process.stdout is not None  # stdout=PIPE
             line = _bridge_process.stdout.readline()
             if not line:
                 break
@@ -191,15 +202,11 @@ def _ensure_bridge() -> bool:
         # Clean up previous
         _bridge_ready = False
         if _bridge_process and _bridge_process.poll() is None:
-            try:
+            with contextlib.suppress(Exception):
                 _bridge_process.kill()
-            except Exception:
-                pass
         if _bridge_script_path:
-            try:
+            with contextlib.suppress(OSError):
                 os.unlink(_bridge_script_path)
-            except OSError:
-                pass
 
         # Drain old queue
         _bridge_queue = _queue.Queue()
@@ -259,10 +266,8 @@ def _ensure_bridge() -> bool:
                 )
             else:
                 logger.warning("CDP bridge failed to start (got: %s)", line)
-                try:
+                with contextlib.suppress(Exception):
                     _bridge_process.kill()
-                except Exception:
-                    pass
                 _bridge_process = None
 
         except Exception as exc:
@@ -340,8 +345,7 @@ def bridge_connect(ws_url: str, timeout: float = 10.0) -> bool:
         return False
 
     try:
-        _bridge_process.stdin.write(f"CONNECT {ws_url}\n")
-        _bridge_process.stdin.flush()
+        _bridge_write(f"CONNECT {ws_url}\n")
 
         line = _bridge_read(timeout=timeout)
 
@@ -365,8 +369,7 @@ def bridge_disconnect() -> None:
     """Send DISCONNECT to the bridge (returns it to idle state)."""
     if _bridge_process and _bridge_process.poll() is None:
         try:
-            _bridge_process.stdin.write("DISCONNECT\n")
-            _bridge_process.stdin.flush()
+            _bridge_write("DISCONNECT\n")
 
             line = _bridge_read(timeout=5.0)
             if line == "DISCONNECTED":
@@ -385,12 +388,12 @@ def bridge_send(cmd: str, timeout: float = 10.0) -> dict | None:
         return None
 
     try:
-        _bridge_process.stdin.write(cmd + "\n")
-        _bridge_process.stdin.flush()
+        _bridge_write(cmd + "\n")
 
         line = _bridge_read(timeout=timeout)
         if line:
-            return json.loads(line)
+            data: dict = json.loads(line)
+            return data
         return None
 
     except Exception as exc:
@@ -406,22 +409,30 @@ def bridge_stop() -> None:
         _bridge_ready = False
         if _bridge_process and _bridge_process.poll() is None:
             try:
-                _bridge_process.stdin.write("EXIT\n")
-                _bridge_process.stdin.flush()
+                _bridge_write("EXIT\n")
                 _bridge_process.wait(timeout=3)
             except Exception:
-                try:
+                with contextlib.suppress(Exception):
                     _bridge_process.kill()
-                except Exception:
-                    pass
             _bridge_process = None
 
         if _bridge_script_path:
-            try:
+            with contextlib.suppress(OSError):
                 os.unlink(_bridge_script_path)
-            except OSError:
-                pass
             _bridge_script_path = None
+
+
+def bridge_kill() -> bool:
+    """Kill the bridge process at once.  Returns True if one was running.
+
+    For process shutdown: unlike :func:`bridge_stop` it takes no lock and
+    does not wait, so a signal handler can call it at any moment.
+    """
+    process = _bridge_process
+    if process is None or process.poll() is not None:
+        return False
+    process.kill()
+    return True
 
 
 # ── One-shot PS fallback ──────────────────────────────────────
@@ -518,7 +529,8 @@ try {{
                 timeout=timeout + 5,
             )
             if r.returncode == 0 and r.stdout.strip():
-                return json.loads(r.stdout.strip())
+                data: dict = json.loads(r.stdout.strip())
+                return data
             if r.stderr.strip():
                 logger.warning("PS one-shot error: %s", r.stderr.strip()[:200])
             return None
@@ -527,10 +539,8 @@ try {{
             return None
     finally:
         # Always clean up the temp file
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(tmp_path)
-        except OSError:
-            pass
 
 
 def ps_evaluate(
@@ -554,7 +564,7 @@ def ps_evaluate(
     Returns:
         The CDP response dict, or None on failure.
     """
-    params = {"expression": expression}
+    params: dict[str, Any] = {"expression": expression}
     if await_promise:
         params["awaitPromise"] = True
     return ps_send_command(ws_url, "Runtime.evaluate", params, timeout)

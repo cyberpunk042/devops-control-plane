@@ -25,33 +25,24 @@ Routes (this file):
 from __future__ import annotations
 
 import logging
-from pathlib import Path
 
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, jsonify, request
 
 from src.core.services.content.crypto import (
-    classify_file,
-    decrypt_file_to_memory,
+    DEFAULT_CONTENT_DIRS,
+    decrypt_content_file,
     detect_content_folders,
     encrypt_content_file,
-    decrypt_content_file,
     format_size,
-    is_covault_file,
     list_folder_contents,
     list_folder_contents_recursive,
     read_metadata,
-    DEFAULT_CONTENT_DIRS,
-    DOC_EXTS,
-    CODE_EXTS,
-    SCRIPT_EXTS,
-    CONFIG_EXTS,
-    DATA_EXTS,
 )
 from src.core.services.events.tracked import tracked
 from src.ui.web.helpers import (
+    get_enc_key as _get_enc_key,
     project_root as _project_root,
     resolve_safe_path as _resolve_safe_path,
-    get_enc_key as _get_enc_key,
 )
 
 logger = logging.getLogger(__name__)
@@ -125,12 +116,9 @@ def content_list():  # type: ignore[no-untyped-def]
     if check_release:
         from src.core.services.content.release import list_release_assets
         remote = list_release_assets(root)
-        if remote.get("available"):
-            ra = {a["name"] for a in remote["assets"]}
-        else:
-            # Release doesn't exist → every sidecar is orphaned
-            # (unless the upload is still in progress, handled downstream)
-            ra = set()
+        # Release doesn't exist → every sidecar is orphaned
+        # (unless the upload is still in progress, handled downstream)
+        ra = {a["name"] for a in remote["assets"]} if remote.get("available") else set()
 
     if recursive:
         files = list_folder_contents_recursive(folder, root, remote_assets=ra)
@@ -242,8 +230,10 @@ def content_metadata():  # type: ignore[no-untyped-def]
 # ── Import sub-modules to register their routes on content_bp ──────
 # These imports MUST come after content_bp is defined (circular import guard).
 
-from . import files    # noqa: E402, F401 — registers routes
-from . import preview  # noqa: E402, F401 — registers routes
-from . import manage   # noqa: E402, F401 — registers routes
-from . import peek     # noqa: E402, F401 — registers routes
-from . import outline  # noqa: E402, F401 — registers routes
+from . import (  # noqa: E402 — needs the blueprint above
+    files,  # noqa: F401 — registers routes
+    manage,  # noqa: F401 — registers routes
+    outline,  # noqa: F401 — registers routes
+    peek,  # noqa: F401 — registers routes
+    preview,  # noqa: F401 — registers routes
+)

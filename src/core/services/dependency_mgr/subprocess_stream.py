@@ -21,11 +21,10 @@ Usage::
 from __future__ import annotations
 
 import logging
-import os
 import subprocess
 import time
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Iterator
 
 from .models import SubprocessChunk
 

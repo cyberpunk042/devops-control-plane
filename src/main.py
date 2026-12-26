@@ -16,9 +16,29 @@ from pathlib import Path
 
 import click
 
-from src.core.observability.logging_config import setup_logging
-
 from src import __version__
+from src.core.observability.logging_config import setup_logging
+from src.ui.cli.audit import audit
+from src.ui.cli.backup import backup
+from src.ui.cli.ci import ci
+from src.ui.cli.content import content
+from src.ui.cli.dns import dns
+from src.ui.cli.docker import docker
+from src.ui.cli.docs import docs
+from src.ui.cli.git import git
+from src.ui.cli.infra import infra
+from src.ui.cli.k8s import k8s
+from src.ui.cli.metrics import metrics
+from src.ui.cli.packages import packages
+from src.ui.cli.pages import pages
+from src.ui.cli.posture import posture
+from src.ui.cli.quality import quality
+from src.ui.cli.scripts import scripts
+from src.ui.cli.secrets import secrets
+from src.ui.cli.security import security
+from src.ui.cli.terraform import terraform
+from src.ui.cli.testing import testing
+from src.ui.cli.vault import vault
 
 
 @click.group()
@@ -454,27 +474,6 @@ def web(ctx: click.Context, host: str | None, port: int | None, mock: bool, timi
 
 # ── Register sub-command groups from src/ui/cli/ ──────────────────
 
-from src.ui.cli.vault import vault
-from src.ui.cli.content import content
-from src.ui.cli.pages import pages
-from src.ui.cli.git import git
-from src.ui.cli.backup import backup
-from src.ui.cli.secrets import secrets
-from src.ui.cli.docker import docker
-from src.ui.cli.ci import ci
-from src.ui.cli.packages import packages
-from src.ui.cli.infra import infra
-from src.ui.cli.quality import quality
-from src.ui.cli.metrics import metrics
-from src.ui.cli.security import security
-from src.ui.cli.docs import docs
-from src.ui.cli.testing import testing
-from src.ui.cli.k8s import k8s
-from src.ui.cli.terraform import terraform
-from src.ui.cli.dns import dns
-from src.ui.cli.audit import audit
-from src.ui.cli.scripts import scripts
-from src.ui.cli.posture import posture
 
 cli.add_command(vault)
 cli.add_command(content)

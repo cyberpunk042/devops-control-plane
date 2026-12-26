@@ -5,12 +5,12 @@ This stub preserves backward compatibility for existing importers.
 """
 
 from src.core.services.wsl_transport.tunnel_backends import (  # noqa: F401
-    WslTunnel,
-    SocatTunnel,
-    NetshTunnel,
-    SshTunnel,
-    MirroredConfig,
     TUNNEL_METHODS,
+    MirroredConfig,
+    NetshTunnel,
+    SocatTunnel,
+    SshTunnel,
+    WslTunnel,
     get_active_tunnel,
     start_tunnel,
     stop_tunnel,

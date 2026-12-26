@@ -9,8 +9,8 @@ exactly as before the refactor.
 
 from __future__ import annotations
 
-from .languages import LANGUAGE_TOOL_HANDLERS
 from .devops import DEVOPS_TOOL_HANDLERS
+from .languages import LANGUAGE_TOOL_HANDLERS
 from .security import SECURITY_TOOL_HANDLERS
 
 TOOL_FAILURE_HANDLERS: dict[str, list[dict]] = {

@@ -50,9 +50,9 @@ def refresh_server_path() -> None:
     # Remove duplicates from the rest of PATH
     seen = set(front)
     rest = []
-    for d in dirs:
-        if d not in seen:
-            seen.add(d)
-            rest.append(d)
+    for entry in dirs:
+        if entry not in seen:
+            seen.add(entry)
+            rest.append(entry)
 
     os.environ["PATH"] = os.pathsep.join(front + rest)

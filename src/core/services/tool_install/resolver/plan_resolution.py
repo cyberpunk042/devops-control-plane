@@ -11,9 +11,8 @@ from __future__ import annotations
 import logging
 import os
 import shutil
-from typing import Any
-
 import subprocess
+from typing import Any
 
 from src.core.services.tool_install.data.recipes import TOOL_RECIPES
 from src.core.services.tool_install.detection.condition import _evaluate_condition
@@ -21,8 +20,13 @@ from src.core.services.tool_install.detection.tool_version import (
     _is_linux_binary,
     get_tool_version,
 )
-from src.core.services.tool_install.domain.risk import _infer_risk, _plan_risk, _check_risk_escalation
+from src.core.services.tool_install.domain.risk import (
+    _check_risk_escalation,
+    _infer_risk,
+    _plan_risk,
+)
 from src.core.services.tool_install.domain.version_constraint import check_version_constraint
+from src.core.services.tool_install.resolver.choice_resolution import _apply_choices, _apply_inputs
 from src.core.services.tool_install.resolver.dependency_collection import _collect_deps
 from src.core.services.tool_install.resolver.method_selection import (
     _build_pkg_install_cmd,
@@ -82,7 +86,7 @@ def resolve_install_plan(
         if cli_verify:
             try:
                 subprocess.run(
-                    [cli] + list(cli_verify),
+                    [cli, *list(cli_verify)],
                     capture_output=True, timeout=10,
                 ).check_returncode()
                 cli_verified = True
@@ -526,7 +530,7 @@ def resolve_install_plan_with_choices(
         if cli_verify:
             try:
                 subprocess.run(
-                    [cli] + list(cli_verify),
+                    [cli, *list(cli_verify)],
                     capture_output=True, timeout=10,
                 ).check_returncode()
             except Exception:
@@ -557,14 +561,13 @@ def resolve_install_plan_with_choices(
 
         # Add verify step if present
         verify_cmd = resolved_recipe.get("verify")
-        if verify_cmd:
-            if isinstance(verify_cmd, list):
-                steps.append({
-                    "type": "verify",
-                    "label": f"Verify {recipe['label']}",
-                    "command": verify_cmd,
-                    "needs_sudo": False,
-                })
+        if verify_cmd and isinstance(verify_cmd, list):
+            steps.append({
+                "type": "verify",
+                "label": f"Verify {recipe['label']}",
+                "command": verify_cmd,
+                "needs_sudo": False,
+            })
 
         any_sudo = any(s.get("needs_sudo", False) for s in steps)
         has_sudo = system_profile.get(
@@ -598,16 +601,16 @@ def resolve_install_plan_with_choices(
             TOOL_RECIPES.pop(tool, None)
 
 
-# ── Data‑pack resolution ──────────────────────────────────────
+# ── Data-pack resolution ──────────────────────────────────────
 
 def _resolve_data_pack_plan(
     tool: str,
     recipe: dict,
     system_profile: dict,
 ) -> dict:
-    """Wrap a data‑pack recipe's pre‑built steps into a plan.
+    """Wrap a data-pack recipe's pre-built steps into a plan.
 
-    Data packs have a ``steps`` list with pre‑defined download/setup
+    Data packs have a ``steps`` list with pre-defined download/setup
     steps.  No method selection needed — the steps are ready to execute.
     """
     raw_steps = recipe.get("steps", [])

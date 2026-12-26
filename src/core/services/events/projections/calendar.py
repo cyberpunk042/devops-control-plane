@@ -9,8 +9,8 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from src.core.services.events.store import EventStore
 from src.core.services.events.projections.timeline import _should_suppress
+from src.core.services.events.store import EventStore
 
 
 class CalendarProjection:

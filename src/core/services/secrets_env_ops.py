@@ -4,8 +4,8 @@
 # paths keep working.  New code should import from the secrets package.
 
 from src.core.services.secrets.env_ops import (  # noqa: F401
-    list_environments,
-    create_environment,
     cleanup_environment,
+    create_environment,
+    list_environments,
     seed_environments,
 )

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
-
+from typing import Any
 
 # ── Enums ────────────────────────────────────────────────────────
 
@@ -63,7 +63,7 @@ class FixStrategy(Enum):
 class DetectionRule:
     """A single detection rule — matches an AST node type + attributes."""
     ast_type: str                          # AST node type name: "ImportFrom", "Match", etc.
-    match: dict[str, object] = field(default_factory=dict)
+    match: dict[str, Any] = field(default_factory=dict)
     context: str | None = None             # "any", "module_level", "annotation", "runtime",
                                            # "type_checking_block", "try_block", etc.
 
@@ -80,7 +80,7 @@ class Detection:
 class ExclusionRule:
     """A pattern to EXCLUDE from detection (false positive prevention)."""
     ast_type: str | None = None
-    match: dict[str, object] = field(default_factory=dict)
+    match: dict[str, Any] = field(default_factory=dict)
     context: str | None = None
     reason: str = ""
 
@@ -92,8 +92,8 @@ class ExclusionRule:
 class Transform:
     """A single code transformation to apply."""
     type: str                              # Transform type from the catalog (doc 15)
-    find: dict[str, object] = field(default_factory=dict)
-    replace: dict[str, object] = field(default_factory=dict)
+    find: dict[str, Any] = field(default_factory=dict)
+    replace: dict[str, Any] = field(default_factory=dict)
     scope: str | None = None               # "file", "imported_name", "expression"
     condition: str | None = None           # "not_already_present", etc.
 
@@ -256,9 +256,11 @@ class FeatureEntry:
             errors.append("introduced is required")
         if not self.detection.primary.ast_type:
             errors.append("detection.primary.ast_type is required")
-        if self.fix.strategy not in (FixStrategy.MANUAL, FixStrategy.NO_FIX_NEEDED):
-            if not self.fix.transforms:
-                errors.append("fix.transforms required for non-manual strategies")
+        if (
+            self.fix.strategy not in (FixStrategy.MANUAL, FixStrategy.NO_FIX_NEEDED)
+            and not self.fix.transforms
+        ):
+            errors.append("fix.transforms required for non-manual strategies")
         if not self.test.before:
             errors.append("test.before is required")
         if self.fix.strategy != FixStrategy.MANUAL and not self.test.after:

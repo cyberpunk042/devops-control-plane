@@ -14,8 +14,10 @@ Design:
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import subprocess
+import time as _time
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -83,8 +85,6 @@ def _run_main_git(
     )
 
 
-import time as _time
-
 # Rebase cooldown — prevents retrying the same failed rebase every 5 seconds.
 # When rebase fails (e.g., conflict), wait before retrying.
 _rebase_fail_ts: float = 0
@@ -106,6 +106,15 @@ def _safe_rebase(project_root: Path, *, label: str = "rebase") -> bool:
     # Skip if a recent rebase failed (cooldown active)
     if _rebase_fail_ts and (_time.time() - _rebase_fail_ts) < _REBASE_COOLDOWN:
         return False
+
+    # Nobody has pushed a ledger to this remote yet: there is nothing to
+    # rebase onto.  That is the normal first push, not a conflict.
+    r = _run_ledger_git(
+        "rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{LEDGER_BRANCH}",
+        project_root=project_root,
+    )
+    if r.returncode != 0:
+        return True
 
     # Stash uncommitted changes (modified tracked files only —
     # local traces now live outside the worktree in .state/traces/)
@@ -310,16 +319,14 @@ def ledger_sync_status(project_root: Path) -> dict:
 
     # Fetch latest (so rev-list is accurate) — only if auth is ready
     from src.core.services.git_auth import is_auth_ok
-    fetch_ok = False
     if is_auth_ok():
         try:
-            r = _run_ledger_git(
+            _run_ledger_git(
                 "fetch", "origin",
                 f"+refs/heads/{LEDGER_BRANCH}:refs/remotes/origin/{LEDGER_BRANCH}",
                 project_root=project_root,
                 timeout=30,
             )
-            fetch_ok = r.returncode == 0
         except (subprocess.TimeoutExpired, OSError) as e:
             logger.warning("Ledger sync-status fetch timed out: %s", e)
 
@@ -498,10 +505,9 @@ def _content_merge(project_root: Path) -> dict:
                 continue
             if "/.git/" in ("/" + rel):
                 continue
-            try:
+            # permission error, broken symlink, etc.
+            with contextlib.suppress(Exception):
                 files[rel] = fpath.read_bytes()
-            except Exception:
-                pass  # permission error, broken symlink, etc.
         return files
 
     # ── Helper: extract ids from JSONL content ───────────────────
@@ -1228,9 +1234,7 @@ def pull_ledger_branch(project_root: Path) -> bool:
             check_and_notify_github_outage(stderr)
             return False
 
-    if not _safe_rebase(project_root, label="fetch_and_rebase"):
-        return False
-    return True
+    return _safe_rebase(project_root, label="fetch_and_rebase")
 
 
 def fetch_run_tags(project_root: Path) -> bool:

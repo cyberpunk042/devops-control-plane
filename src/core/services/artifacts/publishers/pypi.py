@@ -10,8 +10,8 @@ import os
 import shutil
 import subprocess
 import time
+from collections.abc import Generator
 from pathlib import Path
-from typing import Generator
 
 from ..engine import ArtifactTarget
 from .base import (
@@ -134,6 +134,7 @@ class PyPIPublisher(ArtifactPublisher):
                 text=True,
                 bufsize=1,
             )
+            assert proc.stdout is not None  # stdout=PIPE
             for line in iter(proc.stdout.readline, ""):
                 # Mask token in output
                 safe_line = line.rstrip("\n").replace(token, "***")

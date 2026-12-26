@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -31,7 +31,8 @@ def load_os_lifecycle() -> dict[str, Any]:
     path = _DATA_DIR / "os_lifecycle.json"
     if not path.exists():
         return {}
-    return json.loads(path.read_text(encoding="utf-8"))
+    data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return data
 
 
 def load_tool_lifecycle() -> dict[str, Any]:
@@ -46,7 +47,8 @@ def load_tool_lifecycle() -> dict[str, Any]:
     path = _DATA_DIR / "tool_lifecycle.json"
     if not path.exists():
         return {}
-    return json.loads(path.read_text(encoding="utf-8"))
+    data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return data
 
 
 # ── EOL-based ranking ──────────────────────────────────────────
@@ -74,11 +76,11 @@ def rank_by_eol(eol_str: str | None) -> RankLevel:
 
     try:
         parts = eol_str.split("-")
-        eol_date = datetime(int(parts[0]), int(parts[1]), 1, tzinfo=timezone.utc)
+        eol_date = datetime(int(parts[0]), int(parts[1]), 1, tzinfo=UTC)
     except (ValueError, IndexError):
         return RankLevel.UNKNOWN
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     delta_months = (eol_date.year - now.year) * 12 + (eol_date.month - now.month)
 
     if delta_months > 24:

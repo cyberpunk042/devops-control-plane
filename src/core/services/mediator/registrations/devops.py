@@ -91,18 +91,18 @@ def register_devops(mediator: QueryMediator) -> None:
 
     # ── Deferred imports ──────────────────────────────────────────
     from src.core.services import (
+        ci_ops,
         dns_cdn_ops,
         docker_ops,
         docs_ops,
         env_ops,
+        git_ops,
         k8s_ops,
         package_ops,
         quality_ops,
         security_ops,
         testing_ops,
     )
-    from src.core.services import ci_ops
-    from src.core.services import git_ops
     from src.core.services.terraform import ops as terraform_ops
 
     # ── Security has a composite resolver ──────────────────────────

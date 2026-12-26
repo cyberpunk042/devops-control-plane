@@ -6,13 +6,12 @@ Tests verify the translation layer between wizard UI state and the flat
 resource list that generate_k8s_wizard consumes.
 """
 
-from src.core.services.k8s_wizard import (
+from src.core.services.k8s.wizard import (
+    _sanitize_state,
     _svc_env_to_resources,
     _svc_volumes_to_pvc_resources,
-    _sanitize_state,
     wizard_state_to_resources,
 )
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  _svc_env_to_resources
@@ -94,7 +93,7 @@ class TestSvcEnvToResources:
         The function should be resilient to malformed input from the
         wizard frontend (e.g., strings or nulls mixed into the list).
         """
-        resources, has_config, has_secrets = _svc_env_to_resources(
+        resources, has_config, _has_secrets = _svc_env_to_resources(
             "api",
             ["bad-string", None, 42, {"key": "GOOD", "type": "hardcoded", "value": "ok"}],
             "default", "k8s",
@@ -111,7 +110,7 @@ class TestSvcEnvToResources:
         The `key` field is required to generate a valid env var.
         Missing it should not crash the function.
         """
-        resources, has_config, has_secrets = _svc_env_to_resources(
+        resources, has_config, _has_secrets = _svc_env_to_resources(
             "api",
             [
                 {"type": "hardcoded", "value": "orphan"},  # no key
@@ -428,7 +427,6 @@ class TestWizardStateToResources:
             "_services": [self._simple_svc(kind="StatefulSet")],
             "namespace": "default",
         })
-        kinds = [r["kind"] for r in result]
         # Should have regular Service + headless Service
         services = [r for r in result if r["kind"] == "Service"]
         assert len(services) == 2

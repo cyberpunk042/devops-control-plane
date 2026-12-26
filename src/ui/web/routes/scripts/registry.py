@@ -185,12 +185,11 @@ def scripts_detect():
 
     Returns existing user scripts, available templates, and project status.
     """
+    from src.core.services.scripts.config import load_scripts_config
     from src.core.services.scripts.registry import (
-        discover_scripts,
         TEMPLATE_DIR,
         _scan_directory,
     )
-    from src.core.services.scripts.config import load_scripts_config
 
     root = _project_root()
     config = load_scripts_config(root)

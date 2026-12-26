@@ -5,7 +5,7 @@ from __future__ import annotations
 from flask import jsonify, request
 
 from src.core.services.security import ops as security_ops
-from src.ui.web.helpers import project_root as _project_root, get_stack_names as _get_stack_names
+from src.ui.web.helpers import get_stack_names as _get_stack_names, project_root as _project_root
 
 from . import security_bp2
 

@@ -12,6 +12,7 @@ Reuses the feature detection patterns from module_intel.compute_code_floor().
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import re
 from pathlib import Path
@@ -154,10 +155,8 @@ def handle_fix_compat_auto(ctx: UpgradeContext, mode: str) -> dict:
 
         # Always bust analysis cache after fix attempt so subsequent
         # steps (rescan, other fix steps) see fresh state
-        try:
+        with contextlib.suppress(Exception):
             _m.bust_path(f"compat.analysis.{ctx.module_name}", cascade=True)
-        except Exception:
-            pass
 
         # Collect backport packages introduced by fixes (for discover_missing_deps step)
         backport_pkgs: list[str] = []
@@ -424,7 +423,6 @@ def _scan_features(ctx: UpgradeContext, direction: str) -> dict:
         feature_groups = []
         for feature_name in sorted(by_feature.keys()):
             findings = by_feature[feature_name]
-            files = sorted(set(f.file for f in findings))
             feature_groups.append({
                 "feature": feature_name,
                 "feature_id": findings[0].feature_id,
@@ -546,7 +544,7 @@ def handle_modernize_type_hints(ctx: UpgradeContext, mode: str) -> dict:
         return {"ok": False, "error": f"Module directory not found: {ctx.module_path}"}
 
     # Patterns: old → new (for simple generics)
-    _TYPING_REPLACEMENTS = {
+    _typing_replacements = {
         "List": "list",
         "Dict": "dict",
         "Set": "set",
@@ -580,8 +578,8 @@ def handle_modernize_type_hints(ctx: UpgradeContext, mode: str) -> dict:
             imported_names = [n.strip() for n in imports_str.split(",")]
 
             for name in imported_names:
-                if name in _TYPING_REPLACEMENTS:
-                    replacement = _TYPING_REPLACEMENTS[name]
+                if name in _typing_replacements:
+                    replacement = _typing_replacements[name]
                     file_findings.append(f"typing.{name} → {replacement}")
 
                     # Replace usage: List[ → list[, Dict[ → dict[, etc.
@@ -606,8 +604,9 @@ def handle_modernize_type_hints(ctx: UpgradeContext, mode: str) -> dict:
                         new_content,
                     )
 
-        if file_findings:
-            line_no = content[:typing_import_re.search(content).start()].count("\n") + 1
+        first_import = typing_import_re.search(content)
+        if file_findings and first_import:
+            line_no = content[:first_import.start()].count("\n") + 1
             findings.append({
                 "file": rel_path,
                 "line": line_no,
@@ -617,7 +616,7 @@ def handle_modernize_type_hints(ctx: UpgradeContext, mode: str) -> dict:
             # Clean up typing import — remove modernized names
             if new_content != content:
                 # Remove names that are now builtins from typing import
-                for name in _TYPING_REPLACEMENTS:
+                for name in _typing_replacements:
                     # Remove "Name, " or ", Name" or standalone "Name"
                     new_content = re.sub(
                         rf"from\s+typing\s+import\s+{name}\s*\n",
@@ -693,7 +692,6 @@ def handle_update_ci_matrix(ctx: UpgradeContext, mode: str) -> dict:
     Execute: same as preview (read-only — CI config edits are too
     varied to automate safely, but we show exactly where to edit).
     """
-    module_dir = ctx.project_root / ctx.module_path
     project_root = ctx.project_root
 
     # CI config file locations (relative to project root)

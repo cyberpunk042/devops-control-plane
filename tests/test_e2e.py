@@ -8,6 +8,8 @@ Uses Click's CliRunner so everything runs in-process.
 from __future__ import annotations
 
 import json
+import shutil
+import sys
 import textwrap
 from pathlib import Path
 
@@ -59,38 +61,6 @@ def project_dir(tmp_path: Path) -> Path:
     gw_dir.mkdir(parents=True)
     (gw_dir / "docker-compose.yml").write_text("version: '3'\n")
 
-    # Stacks
-    for stack_name, files, caps in [
-        ("python", ["pyproject.toml", "requirements.txt"], [
-            ("test", "pytest"),
-            ("lint", "ruff check ."),
-        ]),
-        ("node", ["package.json"], [
-            ("test", "npm test"),
-            ("lint", "npm run lint"),
-        ]),
-        ("docker-compose", ["docker-compose.yml"], [
-            ("test", "docker compose run --rm test"),
-            ("lint", "echo no lint"),
-        ]),
-    ]:
-        stack_dir = tmp_path / "stacks" / stack_name
-        stack_dir.mkdir(parents=True)
-
-        lines = [
-            f"name: {stack_name}",
-            "detection:",
-            "  files_any_of:",
-        ]
-        for f in files:
-            lines.append(f"    - {f}")
-        lines.append("capabilities:")
-        for cap_name, cmd in caps:
-            lines.append(f"  - name: {cap_name}")
-            lines.append(f'    command: "{cmd}"')
-
-        (stack_dir / "stack.yml").write_text("\n".join(lines) + "\n")
-
     # State directory
     (tmp_path / ".state").mkdir(exist_ok=True)
 
@@ -138,7 +108,9 @@ class TestLifecycle:
         """Run test capability in mock mode."""
         result = invoke(runner, project_dir, ["run", "test", "--mock"])
         assert result.exit_code == 0
-        assert "3/3" in result.output  # 3 modules
+        # The built-in docker-compose stack has no "test" capability, so
+        # gateway is not part of the plan.
+        assert "2/2" in result.output
 
     def test_run_mock_json(self, runner: CliRunner, project_dir: Path):
         """Run with JSON output."""
@@ -146,7 +118,7 @@ class TestLifecycle:
         assert result.exit_code == 0
         data = json.loads(result.output)
         assert data["report"]["status"] == "ok"
-        assert data["report"]["succeeded"] == 3
+        assert data["report"]["succeeded"] == 2
 
     def test_run_dry_run(self, runner: CliRunner, project_dir: Path):
         """Dry run shows plan without executing."""
@@ -167,8 +139,9 @@ class TestLifecycle:
         result = invoke(runner, project_dir, ["status", "--json"])
         assert result.exit_code == 0
         data = json.loads(result.output)
-        assert data["last_operation"]["type"] == "test"
-        assert data["last_operation"]["status"] == "ok"
+        last_op = data["state"]["last_operation"]
+        assert last_op["automation"] == "test"
+        assert last_op["status"] == "ok"
 
     def test_run_then_audit(self, runner: CliRunner, project_dir: Path):
         """Verify audit log is written after run."""
@@ -202,7 +175,7 @@ class TestLifecycle:
         r = invoke(runner, project_dir, ["status", "--json"])
         assert r.exit_code == 0
         data = json.loads(r.output)
-        assert data["last_operation"]["type"] == "lint"
+        assert data["state"]["last_operation"]["automation"] == "lint"
 
         # 5. Health
         r = invoke(runner, project_dir, ["health", "--json"])
@@ -268,7 +241,24 @@ class TestErrorHandling:
 
 
 class TestManageScript:
-    """Test the manage.sh wrapper script structure."""
+    """Test the manage.sh wrapper script."""
+
+    @pytest.fixture
+    def script(self, tmp_path: Path) -> Path:
+        """manage.sh in a project whose .venv is the interpreter running the tests.
+
+        The script needs a ``.venv`` next to it, which this checkout may not have.
+        """
+        repo = Path(__file__).parent.parent
+        script = tmp_path / "manage.sh"
+        shutil.copy2(repo / "manage.sh", script)
+        shutil.copy2(repo / "project.yml", tmp_path)
+        (tmp_path / "src").symlink_to(repo / "src")
+        python = tmp_path / ".venv" / "bin" / "python"
+        python.parent.mkdir(parents=True)
+        python.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
+        python.chmod(0o755)
+        return script
 
     def test_script_exists(self):
         script = Path(__file__).parent.parent / "manage.sh"
@@ -287,11 +277,10 @@ class TestManageScript:
         first_line = script.read_text().split("\n")[0]
         assert first_line.startswith("#!/"), "manage.sh should have a shebang"
 
-    def test_script_direct_invocation(self):
+    def test_script_direct_invocation(self, script: Path):
         """Verify manage.sh passes args to the CLI."""
         import subprocess
 
-        script = Path(__file__).parent.parent / "manage.sh"
         result = subprocess.run(
             [str(script), "--help"],
             capture_output=True,
@@ -302,11 +291,10 @@ class TestManageScript:
         assert result.returncode == 0
         assert "DevOps Control Plane" in result.stdout
 
-    def test_script_status_command(self):
+    def test_script_status_command(self, script: Path):
         """Verify manage.sh can run status directly."""
         import subprocess
 
-        script = Path(__file__).parent.parent / "manage.sh"
         result = subprocess.run(
             [str(script), "status"],
             capture_output=True,
@@ -317,12 +305,12 @@ class TestManageScript:
         # Status might succeed or fail gracefully depending on project.yml
         # The important thing is no crash
         assert "Traceback" not in result.stderr
+        assert "Virtual environment not found" not in result.stderr
 
-    def test_script_no_tty_error(self):
+    def test_script_no_tty_error(self, script: Path):
         """Without TTY and no args, script shows helpful error."""
         import subprocess
 
-        script = Path(__file__).parent.parent / "manage.sh"
         result = subprocess.run(
             [str(script)],
             capture_output=True,

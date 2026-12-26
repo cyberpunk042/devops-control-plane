@@ -53,9 +53,9 @@ def cdp_test_launch_browser():
     """
     from src.core.services.chrome.launcher import (
         ChromeLaunchConfig,
-        ChromeNotInstalled,
-        ChromeNoDisplay,
-        ChromeStartupFailed,
+        ChromeNoDisplayError,
+        ChromeNotInstalledError,
+        ChromeStartupFailedError,
         get_launcher,
         require_chrome,
     )
@@ -82,13 +82,13 @@ def cdp_test_launch_browser():
 
     try:
         instance = launcher.launch(config)
-    except ChromeNotInstalled:
+    except ChromeNotInstalledError:
         return jsonify({
             "ok": False,
             "error": "Chrome binary not found",
             "install_plan": status.get("install_plan"),
         }), 503
-    except ChromeNoDisplay:
+    except ChromeNoDisplayError:
         return jsonify({
             "ok": False,
             "error": (
@@ -96,7 +96,7 @@ def cdp_test_launch_browser():
                 "a display (DISPLAY env var)."
             ),
         }), 503
-    except ChromeStartupFailed as exc:
+    except ChromeStartupFailedError as exc:
         return jsonify({
             "ok": False,
             "error": str(exc),

@@ -6,7 +6,6 @@ Pure data, no logic.
 
 from __future__ import annotations
 
-
 _COMPOSER_HANDLERS: list[dict] = [
             # ── Composer memory exhaustion ───────────────────────
             # `composer global require` loads the full dependency

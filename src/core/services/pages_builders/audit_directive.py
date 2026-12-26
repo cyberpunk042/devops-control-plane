@@ -24,14 +24,12 @@ Data sources:
 
 from __future__ import annotations
 
-import json
 import logging
 import os
 import re
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 
 log = logging.getLogger(__name__)
 
@@ -211,7 +209,7 @@ def _read_cached_card(project_root: Path, card_key: str) -> dict | None:
     Returns the data dict or None if not available.
     """
     # Map card keys to mediator paths
-    _CARD_TO_MEDIATOR = {
+    _card_to_mediator = {
         "testing": "devops.testing",
         "git": "devops.git",
         "audit:scores": "audit.scores",
@@ -227,7 +225,7 @@ def _read_cached_card(project_root: Path, card_key: str) -> dict | None:
     try:
         from src.core.services.mediator import get_mediator
         m = get_mediator()
-        mediator_path = _CARD_TO_MEDIATOR.get(card_key)
+        mediator_path = _card_to_mediator.get(card_key)
         if mediator_path is None:
             # Try generic devops.{key} mapping
             mediator_path = f"devops.{card_key}"
@@ -246,14 +244,15 @@ def _read_saved_card(project_root: Path, card_key: str) -> dict | None:
     Returns the data dict or None if not found.
     """
     try:
-        from src.core.services.ledger import list_saved_audits, get_saved_audit
+        from src.core.services.ledger import get_saved_audit, list_saved_audits
 
         saved = list_saved_audits(project_root, n=50)
         for entry in saved:
             if entry.get("card_key") == card_key:
                 snapshot = get_saved_audit(project_root, entry["snapshot_id"])
                 if snapshot and "data" in snapshot:
-                    return snapshot["data"]
+                    data: dict = snapshot["data"]
+                    return data
     except Exception as exc:
         log.debug("Failed to read saved audit for %s: %s", card_key, exc)
     return None
@@ -330,7 +329,7 @@ def _load_audit_data(project_root: Path, source: str) -> AuditDataBundle:
             ts = card_data["_meta"].get("computed_at", 0)
             if ts:
                 computed_at = datetime.fromtimestamp(
-                    ts, tz=timezone.utc,
+                    ts, tz=UTC,
                 ).strftime("%Y-%m-%d %H:%M UTC")
                 break
 
@@ -449,7 +448,8 @@ def _dotted_to_module_name(
         mod_path = mod.get("path", "")
         dotted_mod = mod_path.replace("/", ".")
         if dotted_path == dotted_mod or dotted_path.startswith(dotted_mod + "."):
-            return mod.get("name", mod_path.rsplit("/", 1)[-1])
+            name: str = mod.get("name", mod_path.rsplit("/", 1)[-1])
+            return name
     # Fallback: use last segment
     return dotted_path.rsplit(".", 1)[-1] if "." in dotted_path else dotted_path
 
@@ -492,7 +492,7 @@ def _dominant_language(files_involved: list[str]) -> str:
             counts[lang] = counts.get(lang, 0) + 1
     if not counts:
         return ""
-    return max(counts, key=counts.get)
+    return max(counts, key=lambda lang: counts[lang])
 
 
 
@@ -1093,7 +1093,6 @@ def _file_link(
           URL pointing to the admin SPA content vault tab.
     """
     import html as _html
-    import os as _os
     esc_display = _html.escape(display_name)
 
     if not file_path:
@@ -1118,7 +1117,6 @@ def _file_link(
         # The Dev/Live toggle sets data-peek-mode on <body>; CSS hides
         # the inactive variant.  __ADMIN_URL__ is replaced at build time
         # by _stage_scaffold (same pattern as usePeekLinks.ts).
-        import os as _admin_os
         line_anchor = f"#L{line}" if line else ""
 
         # GitHub link (live mode)
@@ -1277,7 +1275,8 @@ def render_html(
         # Quality Breakdown (subcategory averages)
         if data.subcategory_averages:
             # Find weakest subcategory
-            weakest = min(data.subcategory_averages, key=data.subcategory_averages.get)
+            averages = data.subcategory_averages
+            weakest = min(averages, key=lambda name: averages[name])
             s += '<div style="margin-top:0.5rem;font-size:0.8rem">\n'
             s += '<strong style="font-size:0.85rem">Quality Breakdown</strong>\n'
             s += '<table style="width:100%;font-size:0.8rem;margin-top:0.25rem;'
@@ -1347,7 +1346,7 @@ def render_html(
         s += '<div style="font-size:0.8rem;margin-top:0.3rem;'
         s += 'font-family:monospace;line-height:1.6">\n'
 
-        _FILE_TYPE_LABELS = {
+        _file_type_labels = {
             "source": "sources",
             "template": "templates",
             "style": "styles",
@@ -1365,7 +1364,7 @@ def render_html(
             is_last = i == total - 1
             prefix_char = "└── " if is_last else "├── "
             lang_label = lb["language"].capitalize()
-            ftype = _FILE_TYPE_LABELS.get(lb["file_type"], lb["file_type"])
+            ftype = _file_type_labels.get(lb["file_type"], lb["file_type"])
             files = lb["files"]
             lines = lb["lines"]
             s += (
@@ -1451,7 +1450,7 @@ def render_html(
     if data.findings:
         s = '<div style="margin-bottom:0.75rem">\n'
         n = len(data.findings)
-        s += f"<strong>Risk Findings</strong>"
+        s += "<strong>Risk Findings</strong>"
         s += (
             f' <span style="float:right;font-size:0.75rem;color:#888">'
             f"{n} total</span>\n"
@@ -1480,7 +1479,7 @@ def render_html(
     if data.project_wide_findings:
         s = '<div style="margin-bottom:0.75rem">\n'
         n = len(data.project_wide_findings)
-        s += f"<strong>Project-Wide Findings</strong>"
+        s += "<strong>Project-Wide Findings</strong>"
         s += (
             f' <span style="float:right;font-size:0.75rem;color:#888">'
             f"{n} finding{'s' if n != 1 else ''}</span>\n"

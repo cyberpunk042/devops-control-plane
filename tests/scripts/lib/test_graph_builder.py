@@ -1,6 +1,5 @@
 """Tests for graph_builder shared library module."""
 
-import pytest
 
 from src.core.data.script_templates.lib.code_analyzer import (
     ClassInfo,
@@ -13,17 +12,13 @@ from src.core.data.script_templates.lib.graph_builder import (
     GraphEdge,
     GraphNode,
     RelationType,
-    build_class_graph,
     _class_to_node,
-    _detect_composition,
-    _detect_dependencies,
     _parse_type_for_composition,
     _resolve_class_name,
-    _resolve_inheritance,
     _split_type_args,
     _strip_generics,
+    build_class_graph,
 )
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  Helpers
@@ -256,7 +251,7 @@ def test_parse_union_with_none():
 
 
 def test_parse_union_multiple():
-    inner, card, rel = _parse_type_for_composition("Foo | Bar")
+    _inner, _card, rel = _parse_type_for_composition("Foo | Bar")
     assert rel == RelationType.ASSOCIATES
 
 

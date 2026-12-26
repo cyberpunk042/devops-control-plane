@@ -10,7 +10,6 @@ from pathlib import Path
 
 from src.core.models.template import GeneratedFile
 
-
 _BASE_IGNORE = """\
 # ── Version control ─────────────────────────────────────────────
 .git

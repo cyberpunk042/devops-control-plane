@@ -31,7 +31,6 @@ from src.core.services.mediator.registrations.index import (
 )
 from src.core.services.mediator.tree import DataTree
 
-
 # ── Fixtures ────────────────────────────────────────────────────
 
 
@@ -471,7 +470,6 @@ class TestIncrementalSymbols:
         current: dict[str, list[IndexSymbolEntry]] = {}
         current = incremental_symbols(project, delta1, current)
         assert "main" in current
-        initial_names = set(current.keys())
 
         # Now add utils.py
         delta2 = ScanDelta(

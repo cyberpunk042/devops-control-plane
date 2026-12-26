@@ -23,6 +23,21 @@ class DetectionRule(BaseModel):
     content_contains: dict[str, str] = Field(default_factory=dict)
     # e.g. {"pyproject.toml": "fastapi"} — file must contain string
 
+    content_any_of: dict[str, str] = Field(default_factory=dict)
+    # e.g. {"pyproject.toml": "flask", "requirements.txt": "flask"} — at least
+    # one file must contain its string. Ignores case, as package names do.
+
+    fallback_files: list[str] = Field(default_factory=list)
+    # Files too generic to decide (a Makefile): used only when no stack matches
+
+    priority: int = 0
+    # When several stacks match, the highest wins. Not inherited by variants.
+
+    automatic: bool = True
+    # False for variants with no rule of their own (python-lib): files cannot
+    # tell them from their parent, so only project.yml can select them.
+    # Set by the loader.
+
 
 class AdapterRequirement(BaseModel):
     """A required tool adapter with optional version constraint."""

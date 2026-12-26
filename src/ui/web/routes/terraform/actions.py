@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from flask import jsonify, request
 
-from src.core.services.terraform import ops as terraform_ops
+from src.core.services import terraform as terraform_ops
 from src.core.services.events.tracked import tracked
 from src.ui.web.helpers import project_root as _project_root
 

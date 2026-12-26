@@ -15,8 +15,7 @@ from __future__ import annotations
 import logging
 import shutil
 import subprocess
-from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from ..context import UpgradeContext
@@ -108,7 +107,7 @@ def handle_setup_test_env(ctx: UpgradeContext, mode: str) -> dict:
             break
 
     if mode == "preview":
-        result = {
+        result: dict[str, Any] = {
             "ok": True,
             "can_apply": bool(target_path),
             "preview_type": "guide",
@@ -167,12 +166,12 @@ def handle_setup_test_env(ctx: UpgradeContext, mode: str) -> dict:
         if not venv_exists:
             logger.info("Creating venv: %s -m venv %s", target_path, venv_dir)
             venv_dir.parent.mkdir(parents=True, exist_ok=True)
-            result = subprocess.run(
+            proc = subprocess.run(
                 [target_path, "-m", "venv", str(venv_dir), "--clear"],
                 capture_output=True, text=True, timeout=60,
             )
-            if result.returncode != 0:
-                return {"ok": False, "error": f"Failed to create venv: {result.stderr}"}
+            if proc.returncode != 0:
+                return {"ok": False, "error": f"Failed to create venv: {proc.stderr}"}
 
         venv_pip = str(venv_dir / "bin" / "pip")
         venv_python = str(venv_dir / "bin" / "python")
@@ -187,30 +186,30 @@ def handle_setup_test_env(ctx: UpgradeContext, mode: str) -> dict:
         installed = []
         if req_file == "requirements.txt":
             req_path = module_dir / "requirements.txt"
-            result = subprocess.run(
+            proc = subprocess.run(
                 [venv_pip, "install", "-r", str(req_path)],
                 capture_output=True, text=True, timeout=300,
             )
-            if result.returncode != 0:
+            if proc.returncode != 0:
                 return {
                     "ok": False,
-                    "error": f"Failed to install deps: {result.stderr[-500:]}",
-                    "output": result.stdout[-500:],
+                    "error": f"Failed to install deps: {proc.stderr[-500:]}",
+                    "output": proc.stdout[-500:],
                 }
             installed.append(f"requirements.txt ({req_path})")
 
         elif req_file == "pyproject.toml":
-            result = subprocess.run(
+            proc = subprocess.run(
                 [venv_pip, "install", "-e", str(module_dir)],
                 capture_output=True, text=True, timeout=300,
             )
-            if result.returncode != 0:
+            if proc.returncode != 0:
                 return {
                     "ok": False,
-                    "error": f"Failed to install module: {result.stderr[-500:]}",
-                    "output": result.stdout[-500:],
+                    "error": f"Failed to install module: {proc.stderr[-500:]}",
+                    "output": proc.stdout[-500:],
                 }
-            installed.append(f"pyproject.toml (editable install)")
+            installed.append("pyproject.toml (editable install)")
 
         # Install pytest in the venv
         subprocess.run(
@@ -279,18 +278,17 @@ def handle_run_isolated_tests(ctx: UpgradeContext, mode: str) -> dict:
     # Check if compat fix steps are done before running tests
     try:
         from src.core.config.loader import load_project
-        proj = load_project(ctx.project_root)
-        for mod in (proj.get("modules") or []):
-            if mod.get("name") == ctx.module_name:
-                plan = mod.get("version_plan") or {}
-                for step in (plan.get("checklist") or []):
-                    aid = (step.get("automation_id") or "").split("__")[0]
-                    if aid == "fix_compat_auto" and not step.get("done"):
-                        return {
-                            "ok": False,
-                            "error": "Code fixes haven't been applied yet. Apply compat fixes first, then re-run tests.",
-                        }
-                break
+        proj = load_project(ctx.project_root / "project.yml")
+        mod = proj.get_module(ctx.module_name)
+        if mod and mod.version_plan:
+            for step in mod.version_plan.checklist:
+                # Step ids are "<automation_id>[__<feature hash>]:<suffix>"
+                aid = step.id.split(":")[0].split("__")[0]
+                if aid == "fix_compat_auto" and not step.done:
+                    return {
+                        "ok": False,
+                        "error": "Code fixes haven't been applied yet. Apply compat fixes first, then re-run tests.",
+                    }
     except Exception:
         pass  # best effort — don't block tests if project.yml read fails
 
@@ -329,10 +327,14 @@ def handle_run_isolated_tests(ctx: UpgradeContext, mode: str) -> dict:
         fm = re.search(r"(\d+) failed", output)
         em = re.search(r"(\d+) error", output)
         sm = re.search(r"(\d+) skipped", output)
-        if pm: passed = int(pm.group(1))
-        if fm: failed = int(fm.group(1))
-        if em: errors = int(em.group(1))
-        if sm: skipped = int(sm.group(1))
+        if pm:
+            passed = int(pm.group(1))
+        if fm:
+            failed = int(fm.group(1))
+        if em:
+            errors = int(em.group(1))
+        if sm:
+            skipped = int(sm.group(1))
         summary_match = pm or fm  # at least one must exist for a valid summary
 
         # Keep full output — don't truncate (frontend handles overflow with scroll)

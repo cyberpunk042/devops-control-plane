@@ -26,7 +26,6 @@ from typing import Literal
 from ..models import OpEvent
 from .base import BaseOutputParser
 
-
 # ── Compiled regexes ──────────────────────────────────────────
 
 # "added 47 packages in 12.3s"  /  "added 47 packages, removed 2 packages in 4s"

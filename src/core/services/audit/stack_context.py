@@ -20,9 +20,6 @@ Consumers: template_parser (Phase 8.1), quality rubrics (Phase 4)
 
 from __future__ import annotations
 
-from pathlib import Path
-
-
 # ═══════════════════════════════════════════════════════════════════
 #  Stack → expected file patterns
 # ═══════════════════════════════════════════════════════════════════

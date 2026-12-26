@@ -100,9 +100,8 @@ def _parse_k8s_yaml(path: Path) -> list[dict]:
     resources: list[dict] = []
     try:
         for doc in yaml.safe_load_all(content):
-            if doc and isinstance(doc, dict):
-                if "kind" in doc and "apiVersion" in doc:
-                    resources.append(doc)
+            if doc and isinstance(doc, dict) and "kind" in doc and "apiVersion" in doc:
+                resources.append(doc)
     except yaml.YAMLError:
         pass
 

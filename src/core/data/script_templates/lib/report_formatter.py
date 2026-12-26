@@ -14,19 +14,19 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from .code_analyzer import ClassInfo, ProjectAnalysis
 from .graph_builder import (
     ClassGraph,
+    GraphNode,
     RelationType,
     extract_hub_classes,
     extract_inheritance_trees,
     extract_package_dependencies,
 )
 from .mermaid_generator import MermaidConfig, render_class_diagram, render_component_diagram
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  Public functions
@@ -66,7 +66,7 @@ def format_markdown_report(
     sections: list[tuple[str, str]] = []  # (heading, content)
 
     # Header
-    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    timestamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
     header = f"# {title}\n\n> Generated: {timestamp}\n"
 
     # Statistics
@@ -120,7 +120,7 @@ def format_json_report(
     Returns:
         Pretty-printed JSON string.
     """
-    timestamp = datetime.now(timezone.utc).isoformat()
+    timestamp = datetime.now(UTC).isoformat()
 
     # Build class list
     classes: list[dict] = []
@@ -217,7 +217,7 @@ def format_smart_report(
     Returns:
         Complete Markdown document as a string.
     """
-    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    timestamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
     parts: list[str] = []
 
     # ── Header ──
@@ -353,9 +353,9 @@ def format_smart_report(
         hub_ids = {nid for nid, _ in hubs}
 
         for nid, _ in hubs:
-            node = graph.nodes.get(nid)
-            if node:
-                hub_graph.add_node(node)
+            hub = graph.nodes.get(nid)
+            if hub:
+                hub_graph.add_node(hub)
 
         # Add immediate neighbors
         for edge in graph.edges:
@@ -379,9 +379,9 @@ def format_smart_report(
         parts.append("| Class | Connections | Module |\n")
         parts.append("|-------|------------|--------|\n")
         for nid, count in hubs:
-            node = graph.nodes.get(nid)
-            label = node.label if node else nid.split(".")[-1]
-            pkg = node.package if node else ""
+            hub = graph.nodes.get(nid)
+            label = hub.label if hub else nid.split(".")[-1]
+            pkg = hub.package if hub else ""
             parts.append(f"| **{label}** | {count} | {pkg} |\n")
         parts.append("")
 
@@ -397,13 +397,13 @@ def format_smart_report(
         parts.append("| Class | Module | Kind | Fields | Methods |\n")
         parts.append("|-------|--------|------|--------|--------|\n")
         for oid in orphans:
-            node = graph.nodes.get(oid)
-            if not node:
+            orphan = graph.nodes.get(oid)
+            if not orphan:
                 continue
             parts.append(
-                f"| {node.label} | {node.package} | "
-                f"{node.kind} | {len(node.fields)} | "
-                f"{len(node.methods)} |\n"
+                f"| {orphan.label} | {orphan.package} | "
+                f"{orphan.kind} | {len(orphan.fields)} | "
+                f"{len(orphan.methods)} |\n"
             )
         parts.append("")
 

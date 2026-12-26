@@ -44,7 +44,7 @@ import json
 import logging
 import threading
 import time
-from dataclasses import asdict, dataclass, fields
+from dataclasses import dataclass, fields
 from pathlib import Path
 from typing import Any
 
@@ -132,7 +132,7 @@ def _rehydrate_shards(shards: dict[str, Any]) -> None:
     # scan shard: {path: {mtime, size, ext}} → {path: FileEntry}
     scan_data = shards.get("index.scan")
     if scan_data and isinstance(scan_data, dict):
-        rehydrated = {}
+        rehydrated: dict[str, Any] = {}
         for path, entry in scan_data.items():
             if isinstance(entry, dict):
                 try:
@@ -150,11 +150,11 @@ def _rehydrate_shards(shards: dict[str, Any]) -> None:
     # symbols shard: {name: [{name, file, line, kind}, ...]} → {name: [IndexSymbolEntry, ...]}
     symbols_data = shards.get("index.symbols")
     if symbols_data and isinstance(symbols_data, dict):
-        rehydrated = {}
+        symbols: dict[str, Any] = {}
         total_entries = 0
         for name, entries in symbols_data.items():
             if isinstance(entries, list):
-                converted = []
+                converted: list[Any] = []
                 for e in entries:
                     if isinstance(e, dict):
                         try:
@@ -164,14 +164,14 @@ def _rehydrate_shards(shards: dict[str, Any]) -> None:
                             converted.append(e)
                     else:
                         converted.append(e)
-                rehydrated[name] = converted
+                symbols[name] = converted
             else:
-                rehydrated[name] = entries
-        shards["index.symbols"] = rehydrated
+                symbols[name] = entries
+        shards["index.symbols"] = symbols
         logger.info(
             "[persistence] rehydrated %d symbol names (%d entries) "
             "to IndexSymbolEntry",
-            len(rehydrated), total_entries,
+            len(symbols), total_entries,
         )
 
 
@@ -306,7 +306,7 @@ def load_all_nodes(project_root: Path) -> tuple[dict[str, Any], bool]:
             logger.warning("[persistence] consolidated cache load failed: %s", exc)
 
     # ── Slow path: individual JSON shards ───────────────────
-    loaded: dict[str, Any] = {}
+    loaded = {}
 
     for json_file in sorted(sdir.glob("*.json")):
         if json_file.name in _SKIP_FILES:
@@ -316,7 +316,7 @@ def load_all_nodes(project_root: Path) -> tuple[dict[str, Any], bool]:
         mediator_path = LEGACY_SHARD_NAMES.get(stem, stem)
 
         try:
-            with open(json_file, "r", encoding="utf-8") as f:
+            with open(json_file, encoding="utf-8") as f:
                 data = json.load(f)
             loaded[mediator_path] = data
         except Exception as exc:
@@ -449,8 +449,8 @@ def hydrate_cache(
     if scan_data and isinstance(scan_data, dict):
         try:
             from src.core.services.mediator.registrations.index import (
-                derive_file_map,
                 derive_dir_map,
+                derive_file_map,
             )
 
             file_map = derive_file_map(scan_data)

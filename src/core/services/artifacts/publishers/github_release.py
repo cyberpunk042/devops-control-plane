@@ -10,10 +10,11 @@ from __future__ import annotations
 
 import json
 import time
+from collections.abc import Generator
 from pathlib import Path
-from typing import Generator
+from typing import TYPE_CHECKING
 
-from src.core.services.git.ops import run_gh, run_git
+from src.core.services.git.ops import run_gh
 
 from ..engine import ArtifactTarget
 from .base import (
@@ -27,6 +28,9 @@ from .base import (
     evt_stage_error,
     evt_stage_start,
 )
+
+if TYPE_CHECKING:
+    import subprocess
 
 
 class GitHubReleasePublisher(ArtifactPublisher):
@@ -61,7 +65,7 @@ class GitHubReleasePublisher(ArtifactPublisher):
         ]
         yield evt_pipeline_start(stage_list)
         pipeline_start = time.time()
-        stage_results = []
+        stage_results: list[dict] = []
 
         # ── Stage 1: Validate ──
         yield evt_stage_start("validate", "Validate")
@@ -269,7 +273,7 @@ class GitHubReleasePublisher(ArtifactPublisher):
 
 def run_git(
     *args: str, cwd: Path, timeout: int = 30
-) -> "subprocess.CompletedProcess[str]":
+) -> subprocess.CompletedProcess[str]:
     """Run a git command. Thin wrapper for subprocess."""
     import subprocess
     try:

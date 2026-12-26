@@ -16,4 +16,4 @@ from flask import Blueprint
 
 api_bp = Blueprint("api", __name__)
 
-from . import status, audit, stacks  # noqa: E402, F401
+from . import audit, stacks, status  # noqa: E402, F401

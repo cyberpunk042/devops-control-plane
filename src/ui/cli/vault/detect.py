@@ -6,7 +6,7 @@ import json
 
 import click
 
-from . import vault, _resolve_project_root
+from . import _resolve_project_root, vault
 
 
 @vault.command("detect")

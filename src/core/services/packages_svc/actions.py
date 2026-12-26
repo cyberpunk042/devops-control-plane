@@ -14,14 +14,15 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import shutil
 import sys
 from pathlib import Path
 
 from .ops import (
-    _run,
     _PACKAGE_MANAGERS,
     _detect_pm_for_dir,
+    _run,
 )
 
 logger = logging.getLogger(__name__)
@@ -428,6 +429,27 @@ def _npm_list(project_root: Path) -> dict:
 # ═══════════════════════════════════════════════════════════════════
 
 
+def _pip_target(project_root: Path) -> list[str]:
+    """What pip should install: the project itself, or its requirements.txt.
+
+    A pyproject.toml that only holds tool settings doesn't make a package: pip
+    would install an empty "UNKNOWN" one, skip the requirements and succeed.
+    """
+    if not (project_root / "requirements.txt").is_file():
+        return ["-e", "."]
+    if (project_root / "setup.py").is_file():
+        return ["-e", "."]
+    try:
+        pyproject = (project_root / "pyproject.toml").read_text(
+            encoding="utf-8", errors="ignore",
+        )
+    except OSError:
+        pyproject = ""
+    if re.search(r"^\[(project|build-system|tool\.poetry)", pyproject, re.MULTILINE):
+        return ["-e", "."]
+    return ["-r", "requirements.txt"]
+
+
 def package_install(project_root: Path, *, manager: str | None = None) -> dict:
     """Install dependencies.
 
@@ -444,7 +466,7 @@ def package_install(project_root: Path, *, manager: str | None = None) -> dict:
         return {"error": f"{manager} not available"}
 
     cmd_map = {
-        "pip": _pip_cmd("install", "-e", "."),
+        "pip": _pip_cmd("install", *_pip_target(project_root)),
         "npm": ["npm", "ci"],
         "go": ["go", "mod", "download"],
         "cargo": ["cargo", "fetch"],
@@ -493,17 +515,11 @@ def package_update(
         if package:
             cmd = _pip_cmd("install", "--upgrade", package)
         else:
-            cmd = _pip_cmd("install", "--upgrade", "-e", ".")
+            cmd = _pip_cmd("install", "--upgrade", *_pip_target(project_root))
     elif manager == "npm":
-        if package:
-            cmd = ["npm", "update", package]
-        else:
-            cmd = ["npm", "update"]
+        cmd = ["npm", "update", package] if package else ["npm", "update"]
     elif manager == "go":
-        if package:
-            cmd = ["go", "get", "-u", package]
-        else:
-            cmd = ["go", "get", "-u", "./..."]
+        cmd = ["go", "get", "-u", package] if package else ["go", "get", "-u", "./..."]
     elif manager == "cargo":
         cmd = ["cargo", "update"]
         if package:

@@ -12,12 +12,7 @@ Transforms are opt-in — called by builders that need them.
 
 from __future__ import annotations
 
-import re
-from pathlib import Path
-
-
 # ── Admonition Conversion ───────────────────────────────────────────
-
 # Input format: GitHub/MyST-style admonitions
 #   :::note
 #   Content here
@@ -30,6 +25,8 @@ from pathlib import Path
 # Hugo uses shortcodes:
 #   {{< admonition note >}} Content {{< /admonition >}}
 import logging
+import re
+from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
@@ -60,7 +57,7 @@ def admonitions_to_docusaurus(content: str) -> str:
     Content
     :::
     """
-    def _replace(m: re.Match) -> str:
+    def _replace(m: re.Match[str]) -> str:
         kind = m.group(1)
         title = m.group(2) or ""
         body = m.group(3)
@@ -88,7 +85,7 @@ def admonitions_to_mkdocs(content: str) -> str:
     !!! note
         Content
     """
-    def _replace(m: re.Match) -> str:
+    def _replace(m: re.Match[str]) -> str:
         kind = m.group(2)
         title = m.group(3).strip()
         body = m.group(4).strip()
@@ -143,7 +140,7 @@ def rewrite_links(
     """
     segment_prefix = f"{base_url.rstrip('/')}/{segment_path.strip('/')}/"
 
-    def _replace(m: re.Match) -> str:
+    def _replace(m: re.Match[str]) -> str:
         text = m.group(1)
         url = m.group(2)
 

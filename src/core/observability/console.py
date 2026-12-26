@@ -11,7 +11,6 @@ not diagnostics — use logging for that.
 from __future__ import annotations
 
 import sys
-import time
 from datetime import datetime
 
 

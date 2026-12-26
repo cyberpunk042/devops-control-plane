@@ -100,7 +100,7 @@ def _basic_line_metrics(
 def _c_style_line_metrics(source: str, lines: list[str]) -> tuple[int, int, int, int]:
     """Line metrics for C-style comment languages (JSON doesn't have comments)."""
     total = len(lines)
-    blank = sum(1 for l in lines if not l.strip())
+    blank = sum(1 for line in lines if not line.strip())
     # Block comments
     block_re = re.compile(r"/\*[\s\S]*?\*/")
     block_comments = block_re.findall(source)
@@ -214,7 +214,7 @@ def _analyze_json(
     array_count = source.count("[")
 
     total = len(lines)
-    blank = sum(1 for l in lines if not l.strip())
+    blank = sum(1 for line in lines if not line.strip())
     code = max(0, total - blank)
 
     metrics = FileMetrics(
@@ -404,7 +404,7 @@ def _analyze_makefile(
 ) -> tuple[list[ImportInfo], list[SymbolInfo], FileMetrics, dict]:
     targets = _RE_MAKE_TARGET.findall(source)
     phony_lines = _RE_MAKE_PHONY.findall(source)
-    phonies = set()
+    phonies: set[str] = set()
     for line in phony_lines:
         phonies.update(t.strip() for t in line.split())
     includes = _RE_MAKE_INCLUDE.findall(source)
@@ -521,8 +521,8 @@ def _analyze_sql(
     source: str, lines: list[str],
 ) -> tuple[list[ImportInfo], list[SymbolInfo], FileMetrics, dict]:
     total = len(lines)
-    blank = sum(1 for l in lines if not l.strip())
-    comment = sum(1 for l in lines if l.strip().startswith("--"))
+    blank = sum(1 for line in lines if not line.strip())
+    comment = sum(1 for line in lines if line.strip().startswith("--"))
     # Block comments
     block_re = re.compile(r"/\*[\s\S]*?\*/")
     blocks = block_re.findall(source)
@@ -642,13 +642,13 @@ def _analyze_markdown(
     todos = _RE_MD_TODO.findall(source)
 
     # Heading hierarchy
-    h_levels = {}
+    h_levels: dict[str, int] = {}
     for hashes, _ in headings:
         level = len(hashes)
         h_levels[f"h{level}"] = h_levels.get(f"h{level}", 0) + 1
 
     total = len(lines)
-    blank = sum(1 for l in lines if not l.strip())
+    blank = sum(1 for line in lines if not line.strip())
     code = max(0, total - blank)
 
     metrics = FileMetrics(
@@ -718,8 +718,8 @@ def _analyze_protobuf(
         ))
 
     total = len(lines)
-    blank = sum(1 for l in lines if not l.strip())
-    comment = sum(1 for l in lines if l.strip().startswith("//"))
+    blank = sum(1 for line in lines if not line.strip())
+    comment = sum(1 for line in lines if line.strip().startswith("//"))
     code = max(0, total - blank - comment)
 
     metrics = FileMetrics(

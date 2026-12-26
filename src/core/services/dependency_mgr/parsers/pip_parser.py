@@ -36,7 +36,6 @@ from typing import Literal
 from ..models import OpEvent
 from .base import BaseOutputParser
 
-
 # ── Compiled regexes ──────────────────────────────────────────
 
 # "Successfully installed flask-3.0.1 requests-2.31.0 ..."

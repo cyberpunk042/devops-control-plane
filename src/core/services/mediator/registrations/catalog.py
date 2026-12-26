@@ -92,8 +92,8 @@ def register_catalog(mediator: QueryMediator) -> None:
 
     def _resolve_pages():
         from src.core.services.pages.engine import (
-            get_segments as _get_segs,
             get_build_status as _build_status,
+            get_segments as _get_segs,
         )
         segments = _get_segs(root)
         return {

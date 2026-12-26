@@ -14,6 +14,7 @@ detail: >
 domain: service
 
 detection:
+  priority: -1  # package.json is often only tooling beside another language
   files_any_of:
     - package.json
   files_all_of: []

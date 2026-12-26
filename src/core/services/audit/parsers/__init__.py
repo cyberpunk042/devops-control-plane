@@ -194,7 +194,8 @@ class ParserRegistry:
             if file_count % 10 == 0:
                 try:
                     from src.core.services.mediator.work_queue import (
-                        current_yield_check, YIELD_SLEEP,
+                        YIELD_SLEEP,
+                        current_yield_check,
                     )
                     if current_yield_check():
                         import time as _time
@@ -265,15 +266,15 @@ registry = ParserRegistry()
 __all__ = [
     "BaseParser",
     "CFamilyParser",
-    "ConfigParser",
     "CSSParser",
+    "ConfigParser",
     "FallbackParser",
     "FileAnalysis",
     "FileMetrics",
     "GoParser",
     "ImportInfo",
-    "JavaScriptParser",
     "JVMParser",
+    "JavaScriptParser",
     "MultiLangParser",
     "ParserRegistry",
     "PythonParser",
@@ -289,15 +290,15 @@ __all__ = [
 #  Auto-registration: import parsers so their _register() runs
 # ═══════════════════════════════════════════════════════════════════
 
-from src.core.services.audit.parsers._fallback import FallbackParser  # noqa: E402, F811
-from src.core.services.audit.parsers.c_parser import CFamilyParser  # noqa: E402, F811
-from src.core.services.audit.parsers.config_parser import ConfigParser  # noqa: E402, F811
-from src.core.services.audit.parsers.css_parser import CSSParser  # noqa: E402, F811
-from src.core.services.audit.parsers.go_parser import GoParser  # noqa: E402, F811
-from src.core.services.audit.parsers.js_parser import JavaScriptParser  # noqa: E402, F811
-from src.core.services.audit.parsers.jvm_parser import JVMParser  # noqa: E402, F811
-from src.core.services.audit.parsers.multilang_parser import MultiLangParser  # noqa: E402, F811
-from src.core.services.audit.parsers.rust_parser import RustParser  # noqa: E402, F811
-from src.core.services.audit.parsers.template_parser import TemplateParser  # noqa: E402, F811
-from src.core.services.audit.parsers.python_parser import PythonParser  # noqa: E402, F811
+from src.core.services.audit.parsers._fallback import FallbackParser  # noqa: E402
+from src.core.services.audit.parsers.c_parser import CFamilyParser  # noqa: E402
+from src.core.services.audit.parsers.config_parser import ConfigParser  # noqa: E402
+from src.core.services.audit.parsers.css_parser import CSSParser  # noqa: E402
+from src.core.services.audit.parsers.go_parser import GoParser  # noqa: E402
+from src.core.services.audit.parsers.js_parser import JavaScriptParser  # noqa: E402
+from src.core.services.audit.parsers.jvm_parser import JVMParser  # noqa: E402
+from src.core.services.audit.parsers.multilang_parser import MultiLangParser  # noqa: E402
+from src.core.services.audit.parsers.python_parser import PythonParser  # noqa: E402
+from src.core.services.audit.parsers.rust_parser import RustParser  # noqa: E402
+from src.core.services.audit.parsers.template_parser import TemplateParser  # noqa: E402
 

@@ -9,8 +9,6 @@ from __future__ import annotations
 
 import logging
 import os
-import re
-import subprocess
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -44,8 +42,8 @@ def check_registry_reachable(
         or
         {"reachable": False, "url": "https://...", "error": "timeout"}
     """
-    import urllib.request
     import time
+    import urllib.request
 
     url = _REGISTRY_ENDPOINTS.get(registry, registry)
     start = time.monotonic()

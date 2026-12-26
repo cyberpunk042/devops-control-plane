@@ -19,7 +19,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-
 # ═════════════════════════════════════════════════════════════════
 #  Data models
 # ═════════════════════════════════════════════════════════════════
@@ -292,7 +291,8 @@ def _extract_name(pkg_node: dict) -> str:
     Label format is ``"name version"`` or ``"name"``.
     """
     label = pkg_node.get("label", "")
-    return label.split(" ")[0] if " " in label else label
+    name: str = label.split(" ")[0] if " " in label else label
+    return name
 
 
 _STATUS_SEVERITY = {

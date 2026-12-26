@@ -40,6 +40,9 @@ class UpgradeContext:
     direction: str = ""           # "upgrade" | "downgrade"
     floor_source: str = ""        # "module" | "stack" | "project"
 
+    # Restricts fix_compat_auto__<hash> steps to one feature
+    _feature_hash: str | None = None
+
     # Deep analysis
     deps_floor: str | None = None
     code_floor: str | None = None

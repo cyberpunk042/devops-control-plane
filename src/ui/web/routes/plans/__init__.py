@@ -15,5 +15,8 @@ from flask import Blueprint
 plans_bp = Blueprint("plans", __name__)
 
 # Import sub-modules so their routes register on the blueprint.
-from src.ui.web.routes.plans import crud as _crud  # noqa: F401, E402
-from src.ui.web.routes.plans import execution as _execution  # noqa: F401, E402
+
+from src.ui.web.routes.plans import (  # noqa: E402 — needs the blueprint above
+    crud as _crud,  # noqa: F401
+    execution as _execution,  # noqa: F401
+)

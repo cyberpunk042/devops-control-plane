@@ -10,13 +10,19 @@ import logging
 import shutil
 from typing import Any
 
+from src.core.services.audit_helpers import make_auditor
 from src.core.services.tool_install.data.recipes import TOOL_RECIPES
 from src.core.services.tool_install.data.undo_catalog import UNDO_COMMANDS
 from src.core.services.tool_install.detection.tool_version import get_tool_version
 from src.core.services.tool_install.execution.subprocess_runner import _run_subprocess
-from src.core.services.tool_install.resolver.method_selection import get_update_map
+from src.core.services.tool_install.resolver.method_selection import (
+    _pick_method_command,
+    get_update_map,
+)
 
 logger = logging.getLogger(__name__)
+
+_audit = make_auditor("audit")
 
 
 def update_tool(

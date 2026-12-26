@@ -9,14 +9,12 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 from pathlib import Path
 
 from src.core.services.audit.catalog import (
     LibraryInfo,
     categories_summary,
-    classify_batch,
-    lookup,
+    classify_deps,
 )
 from src.core.services.audit.l1_parsers import PARSERS as _PARSERS
 
@@ -178,8 +176,7 @@ def l1_dependencies(project_root: Path) -> dict:
     started = time.time()
 
     deps = _extract_all_deps(project_root)
-    names = [d["name"] for d in deps]
-    classified = classify_batch(names)
+    classified = classify_deps(deps)
 
     # Enrich deps with classification
     enriched = []
@@ -370,7 +367,7 @@ def l1_clients(project_root: Path) -> dict:
     started = time.time()
 
     deps = _extract_all_deps(project_root)
-    classified = classify_batch([d["name"] for d in deps])
+    classified = classify_deps(deps)
     clients = _identify_clients(classified)
 
     # Add database drivers too

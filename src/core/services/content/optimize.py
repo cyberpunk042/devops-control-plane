@@ -36,11 +36,11 @@ import gzip
 import io
 import logging
 from pathlib import Path
-from typing import Tuple
+
+from src.core.services.audit_helpers import make_auditor
 
 logger = logging.getLogger(__name__)
 
-from src.core.services.audit_helpers import make_auditor
 
 _audit = make_auditor("content")
 
@@ -78,13 +78,12 @@ COMPRESSIBLE_EXTENSIONS = {
 # (callers import from content_optimize — these proxy transparently)
 
 from .optimize_video import (  # noqa: E402, F401
-    optimize_video,
-    optimize_audio,
     cancel_active_optimization,
-    get_optimization_status,
     extend_optimization,
+    get_optimization_status,
+    optimize_audio,
+    optimize_video,
 )
-
 
 # ═════════════════════════════════════════════════════════════════
 #  Image optimization
@@ -98,7 +97,7 @@ def optimize_image(
     max_dimension: int = MAX_DIMENSION,
     quality: int = WEBP_QUALITY,
     target_format: str = TARGET_FORMAT,
-) -> Tuple[bytes, str, str]:
+) -> tuple[bytes, str, str]:
     """
     Optimize an image: resize + convert to WebP.
 
@@ -151,9 +150,8 @@ def optimize_image(
             img = bg
         elif fmt == "WEBP" and img.mode == "P":
             img = img.convert("RGBA")
-        elif fmt in ("JPEG", "WEBP") and img.mode == "RGBA":
-            if not _has_meaningful_alpha(img):
-                img = img.convert("RGB")
+        elif fmt in ("JPEG", "WEBP") and img.mode == "RGBA" and not _has_meaningful_alpha(img):
+            img = img.convert("RGB")
 
         # ── Encode ───────────────────────────────────────────
         buf = io.BytesIO()
@@ -202,7 +200,7 @@ def optimize_text(
     data: bytes,
     mime_type: str,
     original_name: str = "",
-) -> Tuple[bytes, str, str, bool]:
+) -> tuple[bytes, str, str, bool]:
     """Gzip compress text/document files."""
     original_size = len(data)
 
@@ -244,7 +242,7 @@ def optimize_media(
     data: bytes,
     mime_type: str,
     original_name: str = "",
-) -> Tuple[bytes, str, str, bool]:
+) -> tuple[bytes, str, str, bool]:
     """
     Universal optimization dispatcher — picks the best optimizer.
 
@@ -344,7 +342,7 @@ def _has_meaningful_alpha(img) -> bool:  # type: ignore[no-untyped-def]
         return False
     alpha = img.split()[-1]
     extrema = alpha.getextrema()
-    return extrema[0] < 255
+    return bool(extrema[0] < 255)
 
 
 def _mime_to_ext(mime_type: str) -> str:

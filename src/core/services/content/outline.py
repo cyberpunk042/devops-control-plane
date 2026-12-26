@@ -40,7 +40,7 @@ import re
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 from .crypto import classify_file
 
@@ -74,7 +74,7 @@ class OutlineStrategy:
     Subclasses must set ``extensions`` and implement ``extract()``.
     """
 
-    extensions: set[str] = set()
+    extensions: ClassVar[set[str]] = set()
 
     def extract(self, source: str, file_path: str) -> list[dict]:
         """Extract outline nodes from *source* text.
@@ -114,7 +114,7 @@ class MarkdownOutlineStrategy(OutlineStrategy):
     Skips headings inside fenced code blocks (``` or ~~~).
     """
 
-    extensions = {".md", ".mdx", ".markdown", ".rst"}
+    extensions: ClassVar[set[str]] = {".md", ".mdx", ".markdown", ".rst"}
 
     def extract(self, source: str, file_path: str) -> list[dict]:
         """Return a nested list of heading nodes."""
@@ -199,7 +199,7 @@ class PythonOutlineStrategy(OutlineStrategy):
     errors gracefully by returning an empty outline (not raising).
     """
 
-    extensions = {".py", ".pyw"}
+    extensions: ClassVar[set[str]] = {".py", ".pyw"}
 
     def extract(self, source: str, file_path: str) -> list[dict]:
         """Return outline nodes for Python source."""
@@ -259,7 +259,7 @@ class EncryptedOutlineStrategy(OutlineStrategy):
     show a lock icon.
     """
 
-    extensions = {".enc"}
+    extensions: ClassVar[set[str]] = {".enc"}
 
     def extract(self, source: str, file_path: str) -> list[dict]:
         """Always returns empty — encrypted content is opaque."""
@@ -296,7 +296,7 @@ class JavaScriptOutlineStrategy(OutlineStrategy):
     Decorator lines (``@decorator``) and ``/* ... */`` block comments are skipped.
     """
 
-    extensions = {".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"}
+    extensions: ClassVar[set[str]] = {".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"}
 
     def extract(self, source: str, file_path: str) -> list[dict]:
         lines = source.split("\n")
@@ -354,9 +354,8 @@ class JavaScriptOutlineStrategy(OutlineStrategy):
                         continue
 
             # Closing brace at column 0 → end of class
-            if current_class and stripped == "}":
-                if not line[0].isspace():
-                    current_class = None
+            if current_class and stripped == "}" and not line[0].isspace():
+                current_class = None
 
         return outline
 
@@ -379,7 +378,7 @@ class GoOutlineStrategy(OutlineStrategy):
     in a second pass and attaching them to the matching struct/interface node.
     """
 
-    extensions = {".go"}
+    extensions: ClassVar[set[str]] = {".go"}
 
     def extract(self, source: str, file_path: str) -> list[dict]:
         lines = source.split("\n")
@@ -460,7 +459,7 @@ class RustOutlineStrategy(OutlineStrategy):
     Functions inside ``impl`` blocks are detected by indentation heuristic.
     """
 
-    extensions = {".rs"}
+    extensions: ClassVar[set[str]] = {".rs"}
 
     def extract(self, source: str, file_path: str) -> list[dict]:
         lines = source.split("\n")
@@ -481,15 +480,15 @@ class RustOutlineStrategy(OutlineStrategy):
                 outline.append(current_impl)
                 continue
             m = _RS_IMPL.match(line)
-            if m and not stripped.startswith("impl ") or (
-                stripped.startswith("impl ") and "{" in line
+            # Only top-level impl (column 0)
+            if (
+                m and not line[0].isspace()
+                and (not stripped.startswith("impl ") or "{" in line)
             ):
-                # Only top-level impl (column 0)
-                if not line[0].isspace():
-                    name = f"impl {m.group(1)}"
-                    current_impl = _node(text=name, kind="class", line=lineno)
-                    outline.append(current_impl)
-                    continue
+                name = f"impl {m.group(1)}"
+                current_impl = _node(text=name, kind="class", line=lineno)
+                outline.append(current_impl)
+                continue
 
             # Struct
             m = _RS_STRUCT.match(line)
@@ -549,7 +548,7 @@ class HtmlOutlineStrategy(OutlineStrategy):
     ``_nest_by_level`` helper as the Markdown strategy.
     """
 
-    extensions = {".html", ".htm"}
+    extensions: ClassVar[set[str]] = {".html", ".htm"}
 
     def extract(self, source: str, file_path: str) -> list[dict]:
         lines = source.split("\n")
@@ -569,10 +568,10 @@ class HtmlOutlineStrategy(OutlineStrategy):
                     )})
 
             # Named sections
-            m = _HTML_SECTION_ID.search(line)
-            if m:
+            section = _HTML_SECTION_ID.search(line)
+            if section:
                 flat.append({"level": 2, "node": _node(
-                    text=m.group(1), kind="section", line=lineno, level=2,
+                    text=section.group(1), kind="section", line=lineno, level=2,
                 )})
 
         return _nest_by_level(flat)
@@ -596,7 +595,7 @@ class CssOutlineStrategy(OutlineStrategy):
     ``@media``, ``@keyframes``, ``@mixin``.
     """
 
-    extensions = {".css", ".scss", ".less", ".sass"}
+    extensions: ClassVar[set[str]] = {".css", ".scss", ".less", ".sass"}
 
     def extract(self, source: str, file_path: str) -> list[dict]:
         lines = source.split("\n")
@@ -642,7 +641,7 @@ class YamlOutlineStrategy(OutlineStrategy):
     noise from deeply-nested structures.
     """
 
-    extensions = {".yaml", ".yml"}
+    extensions: ClassVar[set[str]] = {".yaml", ".yml"}
 
     def extract(self, source: str, file_path: str) -> list[dict]:
         lines = source.split("\n")
@@ -679,7 +678,7 @@ class JsonOutlineStrategy(OutlineStrategy):
     line numbers for each key.  Arrays or unparseable JSON yield empty outlines.
     """
 
-    extensions = {".json"}
+    extensions: ClassVar[set[str]] = {".json"}
 
     def extract(self, source: str, file_path: str) -> list[dict]:
         try:
@@ -724,7 +723,7 @@ _TOML_TABLE = re.compile(r"^\[([^\]]+)\]")
 class TomlOutlineStrategy(OutlineStrategy):
     """Extract ``[table]`` and ``[[array-table]]`` headers from TOML."""
 
-    extensions = {".toml"}
+    extensions: ClassVar[set[str]] = {".toml"}
 
     def extract(self, source: str, file_path: str) -> list[dict]:
         lines = source.split("\n")
@@ -760,7 +759,7 @@ class ShellOutlineStrategy(OutlineStrategy):
     Supports both ``function name`` and ``name()`` syntax.
     """
 
-    extensions = {".sh", ".bash", ".zsh", ".fish"}
+    extensions: ClassVar[set[str]] = {".sh", ".bash", ".zsh", ".fish"}
 
     def extract(self, source: str, file_path: str) -> list[dict]:
         lines = source.split("\n")
@@ -817,7 +816,7 @@ _SQL_INDEX = re.compile(
 class SqlOutlineStrategy(OutlineStrategy):
     """Extract DDL statements (CREATE TABLE, VIEW, FUNCTION, etc.) from SQL."""
 
-    extensions = {".sql"}
+    extensions: ClassVar[set[str]] = {".sql"}
 
     def extract(self, source: str, file_path: str) -> list[dict]:
         lines = source.split("\n")
@@ -864,7 +863,7 @@ class FallbackOutlineStrategy(OutlineStrategy):
     glossary tree but has no internal structure to display.
     """
 
-    extensions = set()  # Catch-all — not registered by extension
+    extensions: ClassVar[set[str]] = set()  # Catch-all — not registered by extension
 
     def extract(self, source: str, file_path: str) -> list[dict]:
         """Return empty outline."""

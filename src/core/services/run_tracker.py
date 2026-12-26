@@ -11,19 +11,24 @@ Both ensure:
   - Run is recorded to local ephemeral storage (.state/runs.jsonl)
   - run_id is available for referencing
 
+The timeline does not read this file. Routes report to it through the event
+store (``events.tracked`` / ``events.emit``).
+
 Fail-safe: tracking failures never break the wrapped action.
 """
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import time
-from contextlib import contextmanager
+from collections.abc import Callable
+from contextlib import contextmanager, suppress
 from datetime import UTC, datetime
 from functools import wraps
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -106,10 +111,8 @@ def load_runs(project_root: Path, n: int = 50) -> list[dict]:
             line = line.strip()
             if not line:
                 continue
-            try:
+            with suppress(json.JSONDecodeError):
                 entries.append(json.loads(line))
-            except json.JSONDecodeError:
-                pass
     except OSError:
         return []
 
@@ -167,7 +170,7 @@ def tracked_run(
 
     The run dict is a mutable bag — set ``status``, ``summary``, or any
     other fields before the ``with`` block exits.  On exit the Run is
-    recorded to the ledger and an SSE event fires.
+    recorded to .state/runs.jsonl and an SSE event fires.
     """
     from src.core.services.ledger.models import Run
     from src.core.services.ledger.worktree import current_head_sha, current_user
@@ -223,7 +226,8 @@ def tracked_run(
         yield run_bag
     except Exception as exc:
         run_bag["status"] = "failed"
-        run_bag.setdefault("summary", str(exc))
+        given = run_bag.get("summary")
+        run_bag["summary"] = f"{given}: {exc}" if given else str(exc)
         raise
     finally:
         duration_ms = int((time.time() - t0) * 1000)
@@ -241,7 +245,7 @@ def tracked_run(
         if isinstance(bag_metadata, dict) and bag_metadata:
             run_model.metadata.update(bag_metadata)
 
-        # Store chain info in metadata (RunsAdapter reads these)
+        # Store chain info in metadata
         _chain_id = run_bag.get("_chain_id") or chain_id
         _chain_role = run_bag.get("_chain_role") or chain_role
         _chain_parent = run_bag.get("_chain_parent_ref") or chain_parent_ref
@@ -276,15 +280,6 @@ def tracked_run(
             "metadata": run_model.metadata or {},
         })
 
-        # Invalidate timeline source so SSE pushes the new run to the frontend
-        try:
-            from flask import current_app
-            mediator = current_app.config.get("MEDIATOR")
-            if mediator:
-                mediator.invalidate("timeline.source.runs")
-        except Exception:
-            pass
-
 
 # ═══════════════════════════════════════════════════════════════════════
 #  Decorator — run_tracked()
@@ -297,7 +292,6 @@ def run_tracked(
     *,
     summary_key: str = "summary",
     ok_key: str = "ok",
-    chain_domain: str | None = None,
 ):
     """Decorator for Flask route handlers that should create a Run.
 
@@ -315,7 +309,7 @@ def run_tracked(
       3. Calls the original handler
       4. Inspects the Flask response to extract result data
       5. Sets status from result (ok/failed)
-      6. Records to ledger
+      6. Records to .state/runs.jsonl
       7. Adds ``run_id`` to the response JSON
 
     Fail-safe: if Run tracking fails at any point, the original
@@ -333,20 +327,7 @@ def run_tracked(
                 # Can't get project root — skip tracking, run handler normally
                 return fn(*args, **kwargs)
 
-            # Resolve chain context if a domain is specified
-            _cid = None
-            _crole = "step"
-            if chain_domain:
-                try:
-                    from src.core.engine.chain_context import get_chain
-                    _cid = get_chain(chain_domain)
-                except Exception:
-                    pass
-
-            with tracked_run(
-                project_root, run_type, subtype,
-                chain_id=_cid, chain_role=_crole if _cid else None,
-            ) as run:
+            with tracked_run(project_root, run_type, subtype) as run:
                 # Call the original handler
                 response = fn(*args, **kwargs)
 
@@ -354,16 +335,14 @@ def run_tracked(
                 # Flask handlers return either:
                 #   jsonify(dict)           → Response object
                 #   jsonify(dict), 400      → (Response, int) tuple
-                try:
+                # metadata extraction failure is non-fatal
+                with contextlib.suppress(Exception):
                     _extract_run_metadata(response, run, summary_key, ok_key)
-                except Exception:
-                    pass  # metadata extraction failure is non-fatal
 
                 # Inject run_id into the response JSON
-                try:
+                # injection failure is non-fatal
+                with contextlib.suppress(Exception):
                     response = _inject_run_id(response, run["run_id"])
-                except Exception:
-                    pass  # injection failure is non-fatal
 
                 return response
 
@@ -423,7 +402,7 @@ def _safe_metadata_value(value: Any) -> Any:
         return value
     if isinstance(value, list):
         if len(value) > 20:
-            return value[:20] + [f"… +{len(value) - 20} more"]
+            return [*value[:20], f"… +{len(value) - 20} more"]
         return value
     return value
 
@@ -460,15 +439,13 @@ def _extract_run_metadata(
         data = {}
 
     # ── Step 1: Status ────────────────────────────────────────────
-    if status_code >= 400:
-        run["status"] = "failed"
-    elif ok_key in data and not data[ok_key]:
+    if status_code >= 400 or (ok_key in data and not data[ok_key]):
         run["status"] = "failed"
     else:
         run["status"] = "ok"
 
     # ── Step 2: Summary ───────────────────────────────────────────
-    if summary_key in data and data[summary_key]:
+    if data.get(summary_key):
         run["summary"] = str(data[summary_key])
     elif summary_key != "message" and "message" in data and data["message"]:
         run["summary"] = str(data["message"])

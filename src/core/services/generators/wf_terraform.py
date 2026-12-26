@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from src.core.models.template import GeneratedFile
 
-
 # Provider → environment variables needed for authentication
 _TERRAFORM_CREDENTIALS: dict[str, dict[str, str]] = {
     "aws": {

@@ -7,7 +7,6 @@ Pure data, no logic.
 
 from __future__ import annotations
 
-
 _PYTHON_HANDLERS: list[dict] = [
             # ── python3 command not found ─────────────────────────
             # Some minimal images (Alpine Docker, tiny VMs) don't have

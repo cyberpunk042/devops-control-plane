@@ -14,7 +14,6 @@ from pathlib import Path
 from src.core.services.tool_install.data.recipes import TOOL_RECIPES
 from src.core.services.tool_install.domain.download_helpers import _fmt_size
 
-
 # ── Data pack storage conventions ──
 
 DATA_DIRS: dict[str, str] = {

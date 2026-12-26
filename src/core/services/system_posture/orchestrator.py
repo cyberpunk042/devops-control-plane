@@ -55,7 +55,8 @@ def scan_posture(
     if force:
         return _compute()
 
-    return get_or_compute("full", _compute, force=force)
+    posture: SystemPosture = get_or_compute("full", _compute, force=force)
+    return posture
 
 
 def get_summary(*, force: bool = False) -> dict[str, Any]:
@@ -78,7 +79,8 @@ def get_summary(*, force: bool = False) -> dict[str, Any]:
         posture = scan_posture(force=force)
         return posture.to_summary_dict()
 
-    return get_or_compute("summary", _compute, force=force)
+    summary: dict[str, Any] = get_or_compute("summary", _compute, force=force)
+    return summary
 
 
 

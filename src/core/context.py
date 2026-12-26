@@ -20,10 +20,8 @@ Design notes:
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Optional
 
-
-_project_root: Optional[Path] = None
+_project_root: Path | None = None
 
 
 def set_project_root(root: Path) -> None:
@@ -32,6 +30,6 @@ def set_project_root(root: Path) -> None:
     _project_root = root
 
 
-def get_project_root() -> Optional[Path]:
+def get_project_root() -> Path | None:
     """Return the current project root, or None if not yet set."""
     return _project_root

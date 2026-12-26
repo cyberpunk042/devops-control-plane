@@ -2,19 +2,23 @@
 
 from __future__ import annotations
 
+import contextlib
 import fnmatch
 import logging
-import re
 from pathlib import Path
 
+from src.core.services.audit_helpers import make_auditor
+
 from .common import (
-    _SECRET_PATTERNS, _SKIP_DIRS, _SKIP_EXTENSIONS,
-    _EXPECTED_SECRET_FILES, _should_scan, _has_nosec,
+    _SECRET_PATTERNS,
+    _SKIP_DIRS,
+    _has_nosec,
+    _should_scan,
 )
 
 logger = logging.getLogger(__name__)
 
-from src.core.services.audit_helpers import make_auditor
+
 
 _audit = make_auditor("security")
 
@@ -59,7 +63,8 @@ def scan_secrets(
         if files_scanned % 10 == 0:
             try:
                 from src.core.services.mediator.work_queue import (
-                    current_yield_check, YIELD_SLEEP,
+                    YIELD_SLEEP,
+                    current_yield_check,
                 )
                 if current_yield_check():
                     import time as _time
@@ -77,10 +82,8 @@ def scan_secrets(
 
             # Inline false-positive suppression: # nosec or // nosec
             if _has_nosec(stripped):
-                for name, pattern, severity, description in _SECRET_PATTERNS:
-                    if pattern.search(line):
-                        suppressed += 1
-                        break
+                if any(pattern.search(line) for _, pattern, _, _ in _SECRET_PATTERNS):
+                    suppressed += 1
                 continue
 
             for name, pattern, severity, description in _SECRET_PATTERNS:
@@ -173,10 +176,8 @@ def detect_sensitive_files(project_root: Path) -> dict:
     gitignore_path = project_root / ".gitignore"
     gitignore_content = ""
     if gitignore_path.is_file():
-        try:
+        with contextlib.suppress(OSError):
             gitignore_content = gitignore_path.read_text(encoding="utf-8")
-        except OSError:
-            pass
 
     # Collect all project files once for pattern matching
     from src.core.services.mediator.registrations.index import get_scan_view
@@ -203,7 +204,8 @@ def detect_sensitive_files(project_root: Path) -> dict:
         if pattern_idx % 20 == 0 and pattern_idx > 0:
             try:
                 from src.core.services.mediator.work_queue import (
-                    current_yield_check, YIELD_SLEEP,
+                    YIELD_SLEEP,
+                    current_yield_check,
                 )
                 if current_yield_check():
                     import time as _time
@@ -317,11 +319,7 @@ def gitignore_analysis(project_root: Path, *, stack_names: list[str] | None = No
     covered = 0
     for pattern, category, reason in expected:
         # Check if pattern or close variant exists
-        if pattern in current_lines:
-            covered += 1
-        elif pattern.rstrip("/") in current_lines:
-            covered += 1
-        elif any(pattern.rstrip("/") in cl for cl in current_lines):
+        if pattern in current_lines or pattern.rstrip("/") in current_lines or any(pattern.rstrip("/") in cl for cl in current_lines):
             covered += 1
         else:
             missing.append({"pattern": pattern, "category": category, "reason": reason})

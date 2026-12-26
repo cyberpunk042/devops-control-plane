@@ -7,7 +7,6 @@ Pure data, no logic.
 
 from __future__ import annotations
 
-
 _GO_HANDLERS: list[dict] = [
             # ── GOPATH/GOBIN permission denied ──────────────────
             # Common when GOPATH dirs have wrong ownership (e.g.

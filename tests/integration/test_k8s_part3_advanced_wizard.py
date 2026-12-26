@@ -21,16 +21,11 @@ Covers:
   - Config delete for K8s
 """
 
-import json
-import textwrap
 from pathlib import Path
 from unittest.mock import patch
 
-import pytest
-
-
 _NO_KUBECTL = patch(
-    "src.core.services.k8s_detect._kubectl_available",
+    "src.core.services.k8s.detect._kubectl_available",
     return_value={"available": False, "version": None},
 )
 
@@ -45,7 +40,7 @@ class TestWorkloadKinds:
 
     def test_statefulset_kind(self):
         """kind=StatefulSet → StatefulSet resource, not Deployment."""
-        from src.core.services.k8s_wizard import wizard_state_to_resources
+        from src.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "_services": [
@@ -69,7 +64,7 @@ class TestWorkloadKinds:
 
     def test_statefulset_has_servicename(self):
         """StatefulSet must reference its headless Service via serviceName."""
-        from src.core.services.k8s_wizard import wizard_state_to_resources
+        from src.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "_services": [
@@ -93,7 +88,7 @@ class TestWorkloadKinds:
 
     def test_daemonset_kind(self):
         """kind=DaemonSet → DaemonSet resource, no replicas field."""
-        from src.core.services.k8s_wizard import wizard_state_to_resources
+        from src.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "_services": [
@@ -114,7 +109,7 @@ class TestWorkloadKinds:
 
     def test_job_kind(self):
         """kind=Job → Job resource."""
-        from src.core.services.k8s_wizard import wizard_state_to_resources
+        from src.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "_services": [
@@ -136,7 +131,7 @@ class TestWorkloadKinds:
 
     def test_cronjob_kind(self):
         """kind=CronJob → CronJob resource with schedule."""
-        from src.core.services.k8s_wizard import wizard_state_to_resources
+        from src.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "_services": [
@@ -159,7 +154,7 @@ class TestWorkloadKinds:
 
     def test_mixed_workload_kinds(self):
         """Multiple services with different kinds → correct resource types."""
-        from src.core.services.k8s_wizard import wizard_state_to_resources
+        from src.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "_services": [
@@ -182,7 +177,7 @@ class TestWorkloadKinds:
 
     def test_default_kind_is_deployment(self):
         """No kind specified → defaults to Deployment."""
-        from src.core.services.k8s_wizard import wizard_state_to_resources
+        from src.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "_services": [
@@ -205,8 +200,7 @@ class TestMultiContainerPods:
 
     def test_sidecar_container(self):
         """Service with sidecar → pod template has 2+ containers."""
-        from src.core.services.k8s_wizard import wizard_state_to_resources
-        from src.core.services.k8s_wizard_generate import generate_k8s_wizard
+        from src.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "_services": [
@@ -236,7 +230,7 @@ class TestMultiContainerPods:
 
     def test_init_container(self):
         """Service with init container → initContainers in pod template."""
-        from src.core.services.k8s_wizard import wizard_state_to_resources
+        from src.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "_services": [
@@ -265,7 +259,7 @@ class TestMultiContainerPods:
 
     def test_companion_container(self):
         """Service with companion → multiple containers in same pod."""
-        from src.core.services.k8s_wizard import wizard_state_to_resources
+        from src.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "_services": [
@@ -303,7 +297,7 @@ class TestServiceMeshAnnotations:
 
     def test_istio_annotations(self):
         """mesh=istio → Istio sidecar injection annotation."""
-        from src.core.services.k8s_pod_builder import _build_mesh_annotations
+        from src.core.services.k8s.pod_builder import _build_mesh_annotations
         annotations = _build_mesh_annotations({"provider": "istio", "port": 8080, "enabled": True})
         assert len(annotations) > 0
         # Istio uses sidecar.istio.io/inject or similar
@@ -312,7 +306,7 @@ class TestServiceMeshAnnotations:
 
     def test_linkerd_annotations(self):
         """mesh=linkerd → Linkerd injection annotation."""
-        from src.core.services.k8s_pod_builder import _build_mesh_annotations
+        from src.core.services.k8s.pod_builder import _build_mesh_annotations
         annotations = _build_mesh_annotations({"provider": "linkerd", "port": 8080, "enabled": True})
         assert len(annotations) > 0
         annotation_str = " ".join(f"{k}={v}" for k, v in annotations.items())
@@ -320,13 +314,13 @@ class TestServiceMeshAnnotations:
 
     def test_no_mesh_no_annotations(self):
         """No mesh provider → empty annotations."""
-        from src.core.services.k8s_pod_builder import _build_mesh_annotations
+        from src.core.services.k8s.pod_builder import _build_mesh_annotations
         annotations = _build_mesh_annotations({})
         assert annotations == {} or annotations is None or len(annotations) == 0
 
     def test_mesh_in_full_translation(self):
         """Service with mesh → translated resources carry mesh info."""
-        from src.core.services.k8s_wizard import wizard_state_to_resources
+        from src.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "_services": [
@@ -358,7 +352,7 @@ class TestComplexVolumes:
 
     def test_hostpath_volume(self):
         """hostPath volume → correct volume + mount."""
-        from src.core.services.k8s_pod_builder import _build_wizard_volume
+        from src.core.services.k8s.pod_builder import _build_wizard_volume
         vol = {
             "name": "logs",
             "mountPath": "/var/log/app",
@@ -372,7 +366,7 @@ class TestComplexVolumes:
 
     def test_configmap_volume(self):
         """configMap volume → correct volume spec."""
-        from src.core.services.k8s_pod_builder import _build_wizard_volume
+        from src.core.services.k8s.pod_builder import _build_wizard_volume
         vol = {
             "name": "config",
             "mountPath": "/etc/config",
@@ -386,7 +380,7 @@ class TestComplexVolumes:
 
     def test_secret_volume(self):
         """secret volume → correct volume spec."""
-        from src.core.services.k8s_pod_builder import _build_wizard_volume
+        from src.core.services.k8s.pod_builder import _build_wizard_volume
         vol = {
             "name": "certs",
             "mountPath": "/etc/certs",
@@ -400,7 +394,7 @@ class TestComplexVolumes:
 
     def test_readonly_volume(self):
         """readOnly flag → mount has readOnly=true."""
-        from src.core.services.k8s_pod_builder import _build_wizard_volume
+        from src.core.services.k8s.pod_builder import _build_wizard_volume
         vol = {
             "name": "config",
             "mountPath": "/etc/config",
@@ -408,12 +402,12 @@ class TestComplexVolumes:
             "configMapName": "app-config",
             "readOnly": True,
         }
-        volume, mount = _build_wizard_volume(vol, 0, "api")
+        _volume, mount = _build_wizard_volume(vol, 0, "api")
         assert mount.get("readOnly") is True
 
     def test_volume_claim_template_statefulset(self):
         """StatefulSet with VCTs → volumeClaimTemplates in resource spec."""
-        from src.core.services.k8s_wizard import wizard_state_to_resources
+        from src.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "_services": [
@@ -447,7 +441,7 @@ class TestComplexVolumes:
 
     def test_pvc_dynamic_generates_pvc_resource(self):
         """pvc-dynamic volume → PVC resource with storageClass and size."""
-        from src.core.services.k8s_wizard import wizard_state_to_resources
+        from src.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "_services": [
@@ -477,7 +471,7 @@ class TestComplexVolumes:
 
     def test_multiple_volumes_on_one_service(self):
         """Service with multiple volumes → all volumes and mounts present."""
-        from src.core.services.k8s_wizard import wizard_state_to_resources
+        from src.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "_services": [
@@ -515,7 +509,7 @@ class TestInfraServices:
 
     def test_infra_service_produces_deployment_and_service(self):
         """Infra service with isInfra=True → own Deployment + Service."""
-        from src.core.services.k8s_wizard import wizard_state_to_resources
+        from src.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "_services": [
@@ -549,7 +543,7 @@ class TestInfraServices:
 
     def test_infra_postgres_with_volume(self):
         """Postgres infra service with PVC volume → PVC resource created."""
-        from src.core.services.k8s_wizard import wizard_state_to_resources
+        from src.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "_services": [
@@ -581,7 +575,7 @@ class TestInfraServices:
 
     def test_infra_service_kind_override(self):
         """Infra service with kind=StatefulSet → StatefulSet resource."""
-        from src.core.services.k8s_wizard import wizard_state_to_resources
+        from src.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "_services": [
@@ -613,7 +607,7 @@ class TestAdvancedProbes:
 
     def test_probe_with_timing_params(self):
         """Probe with initialDelaySeconds, periodSeconds, failureThreshold."""
-        from src.core.services.k8s_pod_builder import _build_probe
+        from src.core.services.k8s.pod_builder import _build_probe
         probe = _build_probe({
             "type": "http",
             "path": "/health",
@@ -629,7 +623,7 @@ class TestAdvancedProbes:
 
     def test_startup_probe(self):
         """startupProbe config → translated correctly."""
-        from src.core.services.k8s_pod_builder import _build_probe
+        from src.core.services.k8s.pod_builder import _build_probe
         probe = _build_probe({
             "type": "http",
             "path": "/startup",
@@ -643,7 +637,7 @@ class TestAdvancedProbes:
 
     def test_liveness_and_readiness_in_service(self):
         """Service with both probes → both present in translated resource."""
-        from src.core.services.k8s_wizard import wizard_state_to_resources
+        from src.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "_services": [
@@ -687,7 +681,7 @@ class TestHPA:
 
     def test_hpa_creates_resource(self):
         """Service with autoscaling config → HPA resource created."""
-        from src.core.services.k8s_wizard import wizard_state_to_resources
+        from src.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "_services": [
@@ -713,7 +707,7 @@ class TestHPA:
 
     def test_hpa_references_correct_target(self):
         """HPA must reference the correct Deployment name."""
-        from src.core.services.k8s_wizard import wizard_state_to_resources
+        from src.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "_services": [
@@ -742,7 +736,7 @@ class TestHPA:
 
     def test_no_hpa_without_autoscaling(self):
         """No autoscaling config → no HPA resource."""
-        from src.core.services.k8s_wizard import wizard_state_to_resources
+        from src.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "_services": [
@@ -771,9 +765,9 @@ class TestAdvancedGeneration:
 
     def test_statefulset_yaml(self, tmp_path: Path):
         """StatefulSet → valid YAML with correct apiVersion."""
-        import yaml
-        from src.core.services.k8s_wizard import wizard_state_to_resources
-        from src.core.services.k8s_wizard_generate import generate_k8s_wizard
+
+        from src.core.services.k8s.wizard import wizard_state_to_resources
+        from src.core.services.k8s.wizard_generate import generate_k8s_wizard
 
         state = {
             "namespace": "default",
@@ -799,9 +793,9 @@ class TestAdvancedGeneration:
 
     def test_daemonset_yaml(self, tmp_path: Path):
         """DaemonSet → valid YAML."""
-        import yaml
-        from src.core.services.k8s_wizard import wizard_state_to_resources
-        from src.core.services.k8s_wizard_generate import generate_k8s_wizard
+
+        from src.core.services.k8s.wizard import wizard_state_to_resources
+        from src.core.services.k8s.wizard_generate import generate_k8s_wizard
 
         state = {
             "namespace": "default",
@@ -824,9 +818,9 @@ class TestAdvancedGeneration:
 
     def test_cronjob_yaml_has_schedule(self, tmp_path: Path):
         """CronJob → YAML includes schedule field."""
-        import yaml
-        from src.core.services.k8s_wizard import wizard_state_to_resources
-        from src.core.services.k8s_wizard_generate import generate_k8s_wizard
+
+        from src.core.services.k8s.wizard import wizard_state_to_resources
+        from src.core.services.k8s.wizard_generate import generate_k8s_wizard
 
         state = {
             "namespace": "default",
@@ -850,9 +844,9 @@ class TestAdvancedGeneration:
 
     def test_hpa_yaml(self, tmp_path: Path):
         """HPA → valid YAML with autoscaling apiVersion."""
-        import yaml
-        from src.core.services.k8s_wizard import wizard_state_to_resources
-        from src.core.services.k8s_wizard_generate import generate_k8s_wizard
+
+        from src.core.services.k8s.wizard import wizard_state_to_resources
+        from src.core.services.k8s.wizard_generate import generate_k8s_wizard
 
         state = {
             "namespace": "default",
@@ -965,8 +959,8 @@ class TestSetupK8sIntegration:
     @_NO_KUBECTL
     def test_setup_generated_files_pass_validation(self, _m, tmp_path: Path):
         """setup_k8s output must pass validate_manifests."""
+        from src.core.services.k8s.validate import validate_manifests
         from src.core.services.wizard_setup import setup_k8s
-        from src.core.services.k8s_validate import validate_manifests
 
         setup_k8s(tmp_path, {
             "namespace": "default",
@@ -982,8 +976,8 @@ class TestSetupK8sIntegration:
     @_NO_KUBECTL
     def test_setup_generated_files_detected(self, _m, tmp_path: Path):
         """setup_k8s output must be found by k8s_status."""
+        from src.core.services.k8s.detect import k8s_status
         from src.core.services.wizard_setup import setup_k8s
-        from src.core.services.k8s_detect import k8s_status
 
         setup_k8s(tmp_path, {
             "namespace": "default",
@@ -1047,7 +1041,7 @@ class TestDeleteK8sConfig:
 
     def test_setup_then_delete_round_trip(self, tmp_path: Path):
         """Setup K8s → delete → k8s_status shows nothing."""
-        from src.core.services.wizard_setup import setup_k8s, delete_generated_configs
+        from src.core.services.wizard_setup import delete_generated_configs, setup_k8s
 
         setup_k8s(tmp_path, {
             "namespace": "default",
@@ -1103,6 +1097,7 @@ class TestSkaffoldGeneration:
     def test_skaffold_yaml_is_valid(self, tmp_path: Path):
         """Generated skaffold.yaml must be valid YAML."""
         import yaml
+
         from src.core.services.wizard_setup import setup_k8s
         result = setup_k8s(tmp_path, {
             "namespace": "default",
@@ -1131,7 +1126,7 @@ class TestEnvVarWiring:
 
     def test_plain_vars_use_configmap_ref(self):
         """Plain env vars → envFrom or valueFrom referencing ConfigMap."""
-        from src.core.services.k8s_pod_builder import _build_env_vars
+        from src.core.services.k8s.pod_builder import _build_env_vars
         env = [
             {"name": "DB_HOST", "value": "db.local", "type": "plain"},
             {"name": "LOG_LEVEL", "value": "info", "type": "plain"},
@@ -1142,7 +1137,7 @@ class TestEnvVarWiring:
 
     def test_secret_vars_use_secret_ref(self):
         """Secret env vars → valueFrom referencing Secret."""
-        from src.core.services.k8s_pod_builder import _build_env_vars
+        from src.core.services.k8s.pod_builder import _build_env_vars
         env = [
             {"name": "DB_PASSWORD", "value": "secret123", "type": "secret"},
         ]
@@ -1157,7 +1152,7 @@ class TestEnvVarWiring:
 
     def test_mixed_env_vars(self):
         """Mix of plain and secret → both ConfigMap and Secret resources."""
-        from src.core.services.k8s_wizard import wizard_state_to_resources
+        from src.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "_services": [

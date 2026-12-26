@@ -7,7 +7,6 @@ Pure data, no logic.
 
 from __future__ import annotations
 
-
 _DATA_PACKS_RECIPES: dict[str, dict] = {
     #
     # Spec: domain-data-packs §Recipes.

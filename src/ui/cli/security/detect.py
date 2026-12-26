@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import json
-import sys
 
 import click
 
-from . import security, _resolve_project_root
+from . import _resolve_project_root, security
 
 
 @security.command("scan")

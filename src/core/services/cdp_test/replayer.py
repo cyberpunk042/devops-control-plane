@@ -23,17 +23,23 @@ Used by:
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import re
 import threading
 import time
 import uuid
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
 
 from src.core.services.cdp_test.models import (
     TestRunResult,
     TestSuite,
     _now_iso,
 )
+
+if TYPE_CHECKING:
+    from src.ui.web import cdp_client
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +53,7 @@ _run_lock = threading.Lock()
 class _ReplayRun:
     """Tracks a single active replay execution."""
 
-    __slots__ = ("run_id", "suite_id", "thread", "stop_event")
+    __slots__ = ("run_id", "stop_event", "suite_id", "thread")
 
     def __init__(self, run_id: str, suite_id: str):
         self.run_id = run_id
@@ -1385,8 +1391,9 @@ def _execute_screenshot_assertion(
 
         # Emit notification so the UI shows an install prompt
         try:
-            from src.core.services.notifications import create_notification
             from pathlib import Path
+
+            from src.core.services.notifications import create_notification
             # Use the first pip-installable dep as the primary recipe
             pip_dep = next((d for d in missing_deps if d["type"] == "pip"), missing_deps[0])
             create_notification(
@@ -1743,7 +1750,7 @@ def _execute_step(
     step: dict,
     variables: dict[str, str],
     *,
-    session: "cdp_client.CdpSession | None" = None,
+    session: cdp_client.CdpSession | None = None,
     ws_url: str = "",
     captures: dict[str, str] | None = None,
 ) -> dict:
@@ -1976,7 +1983,7 @@ def replay_suite(
     suite: TestSuite,
     target_id: str,
     variables: dict[str, str],
-    callback: callable,
+    callback: Callable[[str, dict], None],
     stop_event: threading.Event,
     *,
     run_id: str = "",
@@ -2014,7 +2021,7 @@ def replay_suite(
 
     # Create the result object — use provided run_id for consistency
     # with the ID returned to the frontend by start_replay().
-    result_kwargs = {
+    result_kwargs: dict[str, Any] = {
         "suite_id": suite.id,
         "suite_name": suite.name,
         "total_steps": len(suite.steps),
@@ -2041,7 +2048,7 @@ def replay_suite(
 
     # ── Verify and activate target tab ───────────────────────
     if not ws_url:
-        ws_url = _verify_target_tab(target_id, cdp_port=cdp_port)
+        ws_url = _verify_target_tab(target_id, cdp_port=cdp_port) or ""
     if not ws_url:
         run_result.status = "error"
         run_result.error = f"Target tab not found (id={target_id}). Was it closed?"
@@ -2067,12 +2074,12 @@ def replay_suite(
     # The 2.2s bridge connect happens while the user still sees
     # the DCP admin panel — no blank page staring.
     _t_session = time.monotonic()
-    session = cdp_client.CdpSession(ws_url)
+    session: cdp_client.CdpSession | None = cdp_client.CdpSession(ws_url)
     logger.info(
         "Replay: CdpSession() took %.0fms",
         (time.monotonic() - _t_session) * 1000,
     )
-    if session.connected:
+    if session and session.connected:
         logger.info("Replay using streaming CDP session (%s)", session._mode)
     else:
         logger.warning("Streaming session failed, falling back to one-shot mode")
@@ -2082,7 +2089,7 @@ def replay_suite(
     # Backdrop is injected into the background tab so when Chrome
     # brings it to the foreground, the user immediately sees
     # "Replay starting…" instead of a bare page.
-    _BACKDROP_JS = """
+    _backdrop_js = """
     (function() {
         var d = document.createElement('div');
         d.id = '__cdp_replay_backdrop';
@@ -2104,7 +2111,7 @@ def replay_suite(
     })()
     """
     if session and session.connected:
-        session.evaluate(_BACKDROP_JS, timeout=3.0)
+        session.evaluate(_backdrop_js, timeout=3.0)
 
     # ── NOW activate (focus) the target tab ──────────────────
     # User sees the tab switch with backdrop already visible.
@@ -2128,7 +2135,7 @@ def replay_suite(
     should_clear = clear_site_data if clear_site_data is not None else suite.clear_site_data
     if should_clear and session and session.connected:
         logger.info("Replay: clearing site data before execution")
-        _CLEAR_JS = """
+        _clear_js = """
         (async function() {
             try {
                 localStorage.clear();
@@ -2149,7 +2156,7 @@ def replay_suite(
             }
         })()
         """
-        session.evaluate(_CLEAR_JS, await_promise=True, timeout=5.0)
+        session.evaluate(_clear_js, await_promise=True, timeout=5.0)
         # Reload the page for a fresh session
         session.evaluate("(function(){ location.reload(); return JSON.stringify({ok:true}); })()", timeout=3.0)
         # Wait for page to reload and settle
@@ -2169,7 +2176,7 @@ def replay_suite(
             # Only include main-flow steps (not branch steps)
             if not _st.branch_id:
                 step_list.append(_st)
-            _cur = _st.next_step_id
+            _cur = _st.next_step_id or ""
         # Update total_steps to reflect the initial traversal
         run_result.total_steps = len(step_list)
     else:
@@ -2199,7 +2206,7 @@ def replay_suite(
         )
         # Layer 3: JS-level visibility override (prevents the web
         #          app itself from reacting to visibilitychange)
-        _VIS_OVERRIDE_JS = """(function() {
+        _vis_override_js = """(function() {
             Object.defineProperty(document, 'visibilityState', {
                 get: function() { return 'visible'; },
                 configurable: true,
@@ -2213,7 +2220,7 @@ def replay_suite(
             }, true);
             return JSON.stringify({ok: true});
         })()"""
-        session.evaluate(_VIS_OVERRIDE_JS, timeout=2.0)
+        session.evaluate(_vis_override_js, timeout=2.0)
         logger.info("Replay: background mode layers applied (1+3)")
 
     # Remove backdrop + scroll to top — single call, ONCE before loop
@@ -2226,13 +2233,13 @@ def replay_suite(
         })()""", timeout=3.0)
         time.sleep(0.3)  # Let backdrop fade + scroll settle
 
-    captures = {}  # Captured values keyed by step_id (for cross-step assertions)
+    captures: dict[str, Any] = {}  # Captured values keyed by step_id (for cross-step assertions)
 
     # ── Graph-mode detection ──────────────────────────────────
     # If the suite has a steps_dict and start_step_id, we're in
     # graph mode: follow next_step_id edges instead of sequence.
     _graph_mode = bool(suite.steps_dict and suite.start_step_id)
-    _step_lookup: dict[str, object] = {}  # step_id → TestStep
+    _step_lookup: dict[str, Any] = {}  # step_id → TestStep
     if _graph_mode:
         _step_lookup = suite.steps_dict
         logger.info("Replay: graph mode enabled (start=%s, %d steps in graph)",
@@ -2290,9 +2297,9 @@ def replay_suite(
         # throttles the page and elements may not be findable.
         # Skipped in background mode (layers handle it).
         if not keep_background and session and session.connected:
-            _VIS_JS = '(function(){ return JSON.stringify({ visible: document.visibilityState === "visible" }); })()'
+            _vis_js = '(function(){ return JSON.stringify({ visible: document.visibilityState === "visible" }); })()'
             try:
-                vis_result = session.evaluate(_VIS_JS, timeout=2.0)
+                vis_result = session.evaluate(_vis_js, timeout=2.0)
                 vis_val = vis_result.get("result", {}).get("result", {}).get("value", "{}") if vis_result else "{}"
                 import json as _json_mod
                 vis_parsed = _json_mod.loads(vis_val) if vis_val else {}
@@ -2310,7 +2317,7 @@ def replay_suite(
                     while not stop_event.is_set():
                         time.sleep(0.5)
                         try:
-                            vr = session.evaluate(_VIS_JS, timeout=2.0)
+                            vr = session.evaluate(_vis_js, timeout=2.0)
                             vv = vr.get("result", {}).get("result", {}).get("value", "{}") if vr else "{}"
                             vp = _json_mod.loads(vv) if vv else {}
                             if vp.get("visible", False):
@@ -2658,17 +2665,15 @@ def replay_suite(
     finally:
         # Always close the streaming session
         if session is not None:
-            try:
+            with contextlib.suppress(Exception):
                 session.close()
-            except Exception:
-                pass
 
     # ── Finalize result ──────────────────────────────────────
     run_result.finished_at = _now_iso()
     start_ts = run_result.started_at
     finish_ts = run_result.finished_at
     try:
-        from datetime import datetime, timezone
+        from datetime import datetime
         s = datetime.fromisoformat(start_ts)
         f = datetime.fromisoformat(finish_ts)
         run_result.duration_ms = int((f - s).total_seconds() * 1000)
@@ -2685,10 +2690,9 @@ def replay_suite(
 
     # ── Switch back to DCP admin tab ─────────────────────────
     if dcp_tab_id:
-        try:
+        # Non-critical
+        with contextlib.suppress(Exception):
             cdp_client.activate_target(dcp_tab_id)
-        except Exception:
-            pass  # Non-critical
 
     # ── Report completion ────────────────────────────────────
     callback("cdp_test:replay_done", {
@@ -2724,7 +2728,7 @@ def start_replay(
     suite: TestSuite,
     target_id: str,
     variables: dict[str, str] | None = None,
-    callback: callable | None = None,
+    callback: Callable[[str, dict], None] | None = None,
     *,
     ws_url: str = "",
     dcp_tab_id: str | None = None,
@@ -2768,8 +2772,9 @@ def start_replay(
     # Capture project_root from Flask context NOW (main thread has it;
     # the background thread does not have app context)
     try:
-        from flask import current_app
         from pathlib import Path
+
+        from flask import current_app
         project_root = Path(current_app.config["PROJECT_ROOT"])
     except Exception:
         project_root = None

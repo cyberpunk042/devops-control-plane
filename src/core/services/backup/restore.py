@@ -2,25 +2,28 @@
 
 from __future__ import annotations
 
+import contextlib
 import io
 import json
 import logging
-import os
-import shutil
 import tarfile
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
+from src.core.services.audit_helpers import make_auditor
+
 from .common import (
-    backup_dir_for, resolve_folder, read_manifest,
-    get_enc_key, encrypt_archive, decrypt_archive,
+    backup_dir_for,
+    decrypt_archive,
+    encrypt_archive,
+    get_enc_key,
+    resolve_folder,
 )
+from .extras import _cleanup_release_sidecar
 
 logger = logging.getLogger(__name__)
 
-
-from src.core.services.audit_helpers import make_auditor
 
 _audit = make_auditor("backup")
 
@@ -95,7 +98,7 @@ def restore_backup(
         if to_wipe:
             # Safety backup
             safety_dir = backup_dir_for(wipe_folder_path)
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
             safety_name = f"backup_{now.strftime('%Y%m%dT%H%M%S')}_pre_wipe.tar.gz"
             safety_path = safety_dir / safety_name
             try:
@@ -134,10 +137,8 @@ def restore_backup(
             ):
                 if d.name in _PROTECTED_DIRS:
                     continue
-                try:
+                with contextlib.suppress(OSError):
                     d.rmdir()
-                except OSError:
-                    pass
 
             logger.info("Pre-restore wipe: %d files deleted from %s", wiped_count, target_folder)
 
@@ -263,10 +264,8 @@ def restore_backup(
         return {"error": f"Restore failed: {e}"}
     finally:
         if is_encrypted and tar_path != file_path and tar_path.exists():
-            try:
+            with contextlib.suppress(OSError):
                 tar_path.unlink()
-            except OSError:
-                pass
 
 
 def import_backup(project_root: Path, backup_path: str) -> dict:
@@ -349,10 +348,8 @@ def import_backup(project_root: Path, backup_path: str) -> dict:
         return {"error": f"Import failed: {e}"}
     finally:
         if is_encrypted and tar_path != file_path and tar_path.exists():
-            try:
+            with contextlib.suppress(OSError):
                 tar_path.unlink()
-            except OSError:
-                pass
 
 
 def wipe_folder(
@@ -394,7 +391,7 @@ def wipe_folder(
     backup_info = None
     if create_backup_first:
         bak_dir = backup_dir_for(folder)
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         timestamp = now.strftime("%Y%m%dT%H%M%S")
         archive_name = f"backup_{timestamp}.tar.gz"
         archive_path = bak_dir / archive_name

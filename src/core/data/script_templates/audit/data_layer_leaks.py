@@ -32,12 +32,13 @@ description: Audits architectural layer boundaries for data leaks.
 """
 
 from __future__ import annotations
+
 import argparse
 import json
 import os
 import sys
 from collections import Counter, defaultdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 
@@ -76,7 +77,7 @@ def main() -> int:
         source_dir=source_dir,
     )
     result = analyzer.analyze(project_root, scope=scope)
-    result.timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    result.timestamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
 
     # Filter tiers if requested
     if tier_filter != "all":
@@ -213,11 +214,11 @@ def _render_raw_markdown(result) -> str:
     if result.inline_leaks:
         parts.append("| File | Function | Line | Type | Items | Class | Reason |")
         parts.append("|------|----------|------|------|-------|-------|--------|")
-        for l in sorted(result.inline_leaks, key=lambda x: (-x.item_count, x.file)):
+        for leak in sorted(result.inline_leaks, key=lambda x: (-x.item_count, x.file)):
             parts.append(
-                f"| `{l.file}` | {l.function_name}() | {l.lineno} | "
-                f"{l.data_type} | {l.item_count} | {l.classification} | "
-                f"{l.reason} |"
+                f"| `{leak.file}` | {leak.function_name}() | {leak.lineno} | "
+                f"{leak.data_type} | {leak.item_count} | {leak.classification} | "
+                f"{leak.reason} |"
             )
     else:
         parts.append("No inline data leaks found.\n")
@@ -397,9 +398,9 @@ def _render_smart_markdown(result) -> str:
         )
 
         # Split into real leaks vs noise
-        real = [l for l in result.inline_leaks if l.classification == "data_leak"]
-        responses = [l for l in result.inline_leaks if l.classification == "response"]
-        constructed = [l for l in result.inline_leaks if l.classification == "constructed"]
+        real = [leak for leak in result.inline_leaks if leak.classification == "data_leak"]
+        responses = [leak for leak in result.inline_leaks if leak.classification == "response"]
+        constructed = [leak for leak in result.inline_leaks if leak.classification == "constructed"]
 
         if real:
             parts.append("### 🔴 Real Data Leaks\n")
@@ -413,12 +414,12 @@ def _render_smart_markdown(result) -> str:
             parts.append(
                 "|------|----------|------|------|-------|-------------|-----|"
             )
-            for l in sorted(real, key=lambda x: -x.item_count):
-                assigned = f"`{l.assigned_to}`" if l.assigned_to else "—"
+            for leak in sorted(real, key=lambda x: -x.item_count):
+                assigned = f"`{leak.assigned_to}`" if leak.assigned_to else "—"
                 parts.append(
-                    f"| `{l.file}` | {l.function_name}() | {l.lineno} | "
-                    f"{l.data_type} | {l.item_count} | {assigned} | "
-                    f"{l.reason} |"
+                    f"| `{leak.file}` | {leak.function_name}() | {leak.lineno} | "
+                    f"{leak.data_type} | {leak.item_count} | {assigned} | "
+                    f"{leak.reason} |"
                 )
             parts.append("")
 
@@ -433,10 +434,10 @@ def _render_smart_markdown(result) -> str:
             parts.append(
                 "|------|----------|------|------|-------|-------------|"
             )
-            for l in sorted(responses, key=lambda x: -x.item_count):
+            for leak in sorted(responses, key=lambda x: -x.item_count):
                 parts.append(
-                    f"| `{l.file}` | {l.function_name}() | {l.lineno} | "
-                    f"{l.data_type} | {l.item_count} | {l.reason} |"
+                    f"| `{leak.file}` | {leak.function_name}() | {leak.lineno} | "
+                    f"{leak.data_type} | {leak.item_count} | {leak.reason} |"
                 )
             parts.append("")
 
@@ -451,10 +452,10 @@ def _render_smart_markdown(result) -> str:
             parts.append(
                 "|------|----------|------|------|-------|--------|"
             )
-            for l in sorted(constructed, key=lambda x: -x.item_count):
+            for leak in sorted(constructed, key=lambda x: -x.item_count):
                 parts.append(
-                    f"| `{l.file}` | {l.function_name}() | {l.lineno} | "
-                    f"{l.data_type} | {l.item_count} | {l.reason} |"
+                    f"| `{leak.file}` | {leak.function_name}() | {leak.lineno} | "
+                    f"{leak.data_type} | {leak.item_count} | {leak.reason} |"
                 )
             parts.append("")
 
@@ -502,9 +503,6 @@ def _render_smart_markdown(result) -> str:
         )
 
         for i, dup in enumerate(result.duplications, 1):
-            entries_desc = [
-                f"`{f}:{s}` ({c} items)" for f, s, c in dup.entries
-            ]
             parts.append(f"### Group {i}\n")
             parts.append("| File | Symbol | Items |")
             parts.append("|------|--------|-------|")
@@ -551,7 +549,7 @@ def _render_smart_markdown(result) -> str:
                 "> These are structural — every CLI module imports the "
                 "same config helper.\n"
             )
-            for key, vs in sorted(grouped, key=lambda x: -len(x[1])):
+            for _key, vs in sorted(grouped, key=lambda x: -len(x[1])):
                 mod = vs[0].import_module
                 names = ", ".join(vs[0].imported_names)
                 parts.append(
@@ -593,7 +591,7 @@ def _render_smart_markdown(result) -> str:
         )
 
         # Summary by pair
-        pairs = Counter()
+        pairs: Counter[tuple[str, str]] = Counter()
         for c in result.lateral_couplings:
             pairs[(c.source_package, c.target_package)] += 1
 
@@ -659,15 +657,15 @@ def _render_smart_markdown(result) -> str:
 
     # Top Tier 1 real leaks
     real_leaks = sorted(
-        [l for l in result.inline_leaks if l.classification == "data_leak"],
+        [leak for leak in result.inline_leaks if leak.classification == "data_leak"],
         key=lambda x: -x.item_count,
     )
-    for l in real_leaks[:5]:
+    for leak in real_leaks[:5]:
         checklist_items.append((
             "🔴",
-            f"Extract `{l.file}`:L{l.lineno} "
-            f"({l.data_type}, {l.item_count} items from {l.function_name}())",
-            f"→ move to core/data/",
+            f"Extract `{leak.file}`:L{leak.lineno} "
+            f"({leak.data_type}, {leak.item_count} items from {leak.function_name}())",
+            "→ move to core/data/",
         ))
 
     # Top Tier 2 definitions

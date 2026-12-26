@@ -10,46 +10,39 @@ Provides API endpoints for:
 
 from __future__ import annotations
 
-import json
+import contextlib
 import logging
 import os
-import re
 import shutil
 import subprocess
 from pathlib import Path
+from typing import Any
 
 from flask import Blueprint, jsonify, request
 
-tab_mesh_bp = Blueprint("tab_mesh", __name__)
-logger = logging.getLogger(__name__)
-
-
-# ── Chrome domain imports ─────────────────────────────────────
-# Detection functions extracted to src.core.services.chrome.detection
-
 from src.core.services.chrome.detection import (
-    is_wsl as _is_wsl,
-    get_windows_user as _get_windows_user,
     get_chrome_version as _get_chrome_version,
+    get_windows_user as _get_windows_user,
+    is_wsl as _is_wsl,
 )
 from src.core.services.chrome.profiles import (
     chrome_data_dir as _chrome_data_dir,
     chrome_data_dir_win as _chrome_data_dir_win,
     chrome_debug_data_dir_win as _chrome_debug_data_dir_win,
     read_chrome_profiles as _read_chrome_profiles,
-    clone_profile_to_debug_dir as _clone_profile_to_debug_dir,
 )
 from src.core.services.chrome.shortcuts import (
     CHROME_ICON_DEBUG,
     CHROME_ICON_NORMAL,
-    shortcut_locations as _shortcut_locations,
     backup_shortcut_locations as _backup_shortcut_locations,
-    wsl_to_win_path as _wsl_to_win_path,
-    read_shortcut as _read_shortcut,
-    modify_shortcut as _modify_shortcut,
-    modify_shortcut_elevated as _modify_shortcut_elevated,
     clone_shortcut as _clone_shortcut,
+    modify_shortcut as _modify_shortcut,
+    read_shortcut as _read_shortcut,
+    shortcut_locations as _shortcut_locations,
 )
+
+tab_mesh_bp = Blueprint("tab_mesh", __name__)
+logger = logging.getLogger(__name__)
 
 
 # ── Helpers ───────────────────────────────────────────────────
@@ -122,6 +115,7 @@ def chrome_status():
         # Chrome found — dismiss any stale missing notification
         try:
             from flask import current_app
+
             from src.core.services.notifications import dismiss_notification_by_type
             dismiss_notification_by_type(
                 Path(current_app.config["PROJECT_ROOT"]), "chrome_missing",
@@ -131,6 +125,7 @@ def chrome_status():
     else:
         # Create a notification with remediation guidance
         from flask import current_app
+
         from src.core.services.notifications import create_notification
 
         project_root = Path(current_app.config["PROJECT_ROOT"])
@@ -200,12 +195,7 @@ def restart_chrome():
     # The admin panel detects #chrome-signin on load and
     # auto-triggers the CDP-based email pre-fill flow.
     from urllib.parse import quote
-    if email:
-        landing_url = (
-            f"{return_url}#chrome-signin&email={quote(email)}"
-        )
-    else:
-        landing_url = return_url
+    landing_url = f"{return_url}#chrome-signin&email={quote(email)}" if email else return_url
 
     ps_content = (
         "Start-Sleep -Seconds 2\n"
@@ -266,11 +256,13 @@ def _check_wsl_interop_notifications() -> None:
         return
 
     from flask import current_app
-    from src.core.services.notifications import (
-        create_notification, dismiss_notification_by_type,
-    )
+
     from src.core.services.audit.l0_hw_detectors import _detect_wsl_interop
     from src.core.services.chrome.wsl_tunnel import get_active_tunnel
+    from src.core.services.notifications import (
+        create_notification,
+        dismiss_notification_by_type,
+    )
 
     try:
         project_root = Path(current_app.config["PROJECT_ROOT"])
@@ -445,7 +437,7 @@ def check_wsl_firewall_status(port: int = 9222) -> dict:
     """
     import socket as _socket
 
-    result = {
+    result: dict[str, Any] = {
         "rule_exists": False,
         "rule_enabled": False,
         "rule_port": port,
@@ -484,7 +476,7 @@ def check_wsl_firewall_status(port: int = 9222) -> dict:
                     fqdn, None, _socket.AF_INET, _socket.SOCK_STREAM,
                 )
                 if infos:
-                    host_ip = infos[0][4][0]
+                    host_ip = str(infos[0][4][0])
             except (_socket.gaierror, OSError):
                 pass
     except Exception:
@@ -515,9 +507,9 @@ def check_wsl_firewall_status(port: int = 9222) -> dict:
 def _check_wsl_firewall_rule() -> bool:
     """Legacy wrapper — returns True if firewall is OK."""
     status = check_wsl_firewall_status()
-    return status["port_reachable"] or (
+    return bool(status["port_reachable"] or (
         status["rule_exists"] and status["rule_enabled"]
-    )
+    ))
 
 # ── Tab lifecycle beacon endpoints ────────────────────────────
 # These receive navigator.sendBeacon() payloads when tabs close,
@@ -914,7 +906,6 @@ def cdp_remediate():
 
     data = request.get_json(silent=True) or {}
     shortcut_keys = data.get("shortcuts", [])
-    profile_dir = data.get("profile_dir", "Default")
     port = data.get("port", 9222)
     keep_backup = data.get("keep_backup", True)
 
@@ -1013,8 +1004,9 @@ def trigger_chrome_signin():
 
         { "success": true/false, "message": "...", "step": "..." }
     """
-    from src.ui.web import cdp_client
     import time
+
+    from src.ui.web import cdp_client
 
     data = request.get_json(silent=True) or {}
     email = data.get("email", "").strip()
@@ -1057,7 +1049,7 @@ def trigger_chrome_signin():
         "} else { 'no_input_found' }"
     )
 
-    for attempt in range(6):
+    for _attempt in range(6):
         time.sleep(0.5)
         result = cdp_client.evaluate_js(ws_url, fill_js, timeout=5.0)
         if result:
@@ -1091,6 +1083,7 @@ def suggest_cdp():
         { "created": true/false }
     """
     from flask import current_app
+
     from src.core.services.notifications import create_notification
 
     project_root = Path(current_app.config["PROJECT_ROOT"])
@@ -1128,8 +1121,8 @@ def wsl_test_hostname():
     Returns a detailed per-step result dict.
     """
     import socket
-    import urllib.request
     import urllib.error
+    import urllib.request
 
     port = request.json.get("port", 9222) if request.is_json else 9222
 
@@ -1167,7 +1160,7 @@ def wsl_test_hostname():
             fqdn, None, socket.AF_INET, socket.SOCK_STREAM,
         )
         if infos:
-            resolved_ip = infos[0][4][0]
+            resolved_ip = str(infos[0][4][0])
             result["steps"]["dns_resolve"]["ok"] = True
             result["steps"]["dns_resolve"]["ip"] = resolved_ip
         else:
@@ -1190,7 +1183,7 @@ def wsl_test_hostname():
                     "blocked by Windows firewall or Chrome is not running"
                 )
                 return jsonify(result)
-    except (socket.timeout, OSError) as exc:
+    except (TimeoutError, OSError) as exc:
         result["steps"]["tcp_connect"]["error"] = str(exc)[:100]
         return jsonify(result)
 
@@ -1313,8 +1306,8 @@ def wsl_validate():
 
     # ── Latency measurement ────────────────────────────────────
     import time as _time
-    import urllib.request
     import urllib.error
+    import urllib.request
 
     latency: dict = {}
 
@@ -1554,10 +1547,8 @@ def wsl_fix_firewall():
         )
 
         # Clean up
-        try:
+        with contextlib.suppress(OSError):
             os.remove(script_path_wsl)
-        except OSError:
-            pass
 
         if r.returncode == 0:
             # ── Step 4: Post-creation validation ───────────────
@@ -1652,10 +1643,8 @@ def wsl_remove_firewall():
             capture_output=True, text=True, timeout=30,
         )
 
-        try:
+        with contextlib.suppress(OSError):
             os.remove(script_path_wsl)
-        except OSError:
-            pass
 
         if r.returncode == 0:
             return jsonify({
@@ -1704,9 +1693,9 @@ def wsl_remove_portproxy():
     and evicts the router channel cache so the next status check
     re-probes and reflects the correct level.
     """
-    from src.core.services.wsl_transport.tunnel_backends import remove_all_portproxy_rules
     from src.core.services.chrome.wsl_tunnel import stop_tunnel
     from src.core.services.wsl_transport.router import get_router
+    from src.core.services.wsl_transport.tunnel_backends import remove_all_portproxy_rules
 
     try:
         ok = remove_all_portproxy_rules()
@@ -1785,7 +1774,7 @@ def check_tunnel_prerequisites(
     """
     import socket as _socket
 
-    result = {
+    result: dict[str, Any] = {
         "hostname_resolves": False,
         "hostname_ip": target_host,
         "firewall_ok": False,
@@ -1810,7 +1799,7 @@ def check_tunnel_prerequisites(
                         fqdn, None, _socket.AF_INET, _socket.SOCK_STREAM,
                     )
                     if infos:
-                        target_host = infos[0][4][0]
+                        target_host = str(infos[0][4][0])
                         result["hostname_resolves"] = True
                         result["hostname_ip"] = target_host
                 except (_socket.gaierror, OSError):
@@ -1867,12 +1856,12 @@ def wsl_channel_status():
     Combines detection, firewall, tunnel state, and available
     choices into a single response that the frontend can render.
     """
-    import socket as _socket
 
-    from src.core.services.chrome.detection import is_wsl
     from src.core.services.audit.l0_hw_detectors import _detect_wsl_interop
+    from src.core.services.chrome.detection import is_wsl
     from src.core.services.chrome.wsl_tunnel import (
-        TUNNEL_METHODS, get_active_tunnel,
+        TUNNEL_METHODS,
+        get_active_tunnel,
     )
 
     if not is_wsl():
@@ -1889,9 +1878,10 @@ def wsl_channel_status():
 
     # Auto-restart any dead ephemeral tunnel from previous session
     # (otherwise the panel only sees it after warm() runs)
+    from pathlib import Path
+
     from src.core.services.wsl_transport.router import get_router
     from src.ui.web.cdp_client import _warm_channel_lifecycle
-    from pathlib import Path
     router = get_router()
     project_root = Path(__file__).resolve().parents[5]
     _warm_channel_lifecycle(router, 9222, project_root)
@@ -2056,10 +2046,11 @@ def wsl_tunnel_state():
     Called after start/stop to update just the tunnel-related UI
     without re-scanning hostname, firewall, socat availability, etc.
     """
-    from src.core.services.wsl_transport.tunnel_backends import (
-        get_active_tunnel, TUNNEL_METHODS,
-    )
     from src.core.services.wsl_transport.router import get_router
+    from src.core.services.wsl_transport.tunnel_backends import (
+        TUNNEL_METHODS,
+        get_active_tunnel,
+    )
 
     tunnel = get_active_tunnel()
     tunnel_active = tunnel is not None and tunnel.is_running if tunnel else False
@@ -2146,6 +2137,7 @@ def wsl_start_tunnel():
     if not method:
         try:
             import json as _json
+
             from flask import current_app
             state_file = Path(current_app.config["PROJECT_ROOT"]) / ".state" / "wsl_channel.json"
             if state_file.exists():
@@ -2157,7 +2149,8 @@ def wsl_start_tunnel():
         method = "python_proxy"  # ultimate default
 
     from src.core.services.chrome.wsl_tunnel import (
-        TUNNEL_METHODS, start_tunnel,
+        TUNNEL_METHODS,
+        start_tunnel,
     )
 
     if method not in TUNNEL_METHODS:
@@ -2183,7 +2176,7 @@ def wsl_start_tunnel():
                     fqdn, None, _socket.AF_INET, _socket.SOCK_STREAM,
                 )
                 if infos:
-                    target_host = infos[0][4][0]
+                    target_host = str(infos[0][4][0])
             except (_socket.gaierror, OSError):
                 pass
     except Exception:
@@ -2198,7 +2191,7 @@ def wsl_start_tunnel():
     # User-initiated: ensure Windows routing (netsh portproxy) exists.
     # This is the ONLY place UAC should fire — on explicit user action.
     # tunnel.start() no longer calls this to prevent auto-restart UAC.
-    if method not in ("mirrored", "netsh"):
+    if target_host and method not in ("mirrored", "netsh"):
         from src.core.services.wsl_transport.tunnel_backends import (
             _ensure_windows_routing,
         )
@@ -2214,8 +2207,10 @@ def wsl_start_tunnel():
         # Dismiss stale gap notifications now that tunnel is active
         try:
             from flask import current_app
+
             from src.core.services.notifications import (
-                create_notification, dismiss_notification_by_type,
+                create_notification,
+                dismiss_notification_by_type,
             )
             project_root = Path(current_app.config["PROJECT_ROOT"])
             dismiss_notification_by_type(project_root, "wsl_channel_upgrade")
@@ -2294,7 +2289,7 @@ def wsl_setup_routing():
     import socket as _socket
 
     from src.core.services.wsl_transport.tunnel_backends import (
-        _test_target_reachable, _ensure_windows_routing,
+        _ensure_windows_routing,
     )
 
     # Resolve target host IP
@@ -2312,7 +2307,7 @@ def wsl_setup_routing():
                     fqdn, None, _socket.AF_INET, _socket.SOCK_STREAM,
                 )
                 if infos:
-                    target_host = infos[0][4][0]
+                    target_host = str(infos[0][4][0])
             except (_socket.gaierror, OSError):
                 pass
     except Exception:
@@ -2333,6 +2328,7 @@ def wsl_setup_routing():
         # Dismiss the setup notification
         try:
             from flask import current_app
+
             from src.core.services.notifications import dismiss_notification_by_type
             project_root = Path(current_app.config["PROJECT_ROOT"])
             dismiss_notification_by_type(project_root, "wsl_channel_setup")
@@ -2358,7 +2354,8 @@ def wsl_setup_routing():
 def wsl_stop_tunnel():
     """Stop the active WSL tunnel."""
     from src.core.services.chrome.wsl_tunnel import (
-        get_active_tunnel, stop_tunnel,
+        get_active_tunnel,
+        stop_tunnel,
     )
 
     tunnel = get_active_tunnel()
@@ -2585,10 +2582,8 @@ def _run_elevated_ps1(script_content: str) -> bool:
             capture_output=True, text=True, timeout=120,
         )
 
-        try:
+        with contextlib.suppress(OSError):
             os.remove(script_path_wsl)
-        except OSError:
-            pass
 
         return r.returncode == 0
 

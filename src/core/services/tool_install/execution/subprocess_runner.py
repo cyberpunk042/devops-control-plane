@@ -8,6 +8,7 @@ is centralised here.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import subprocess
@@ -63,7 +64,7 @@ def _run_subprocess(
                 "error": "This step requires sudo. Please enter your password.",
             }
         else:
-            cmd = ["sudo", "-S", "-k"] + cmd
+            cmd = ["sudo", "-S", "-k", *cmd]
 
     # ── Environment ──
     env = os.environ.copy()
@@ -157,7 +158,7 @@ def _run_subprocess_streaming(
             }
             return
         else:
-            cmd = ["sudo", "-S", "-k"] + cmd
+            cmd = ["sudo", "-S", "-k", *cmd]
 
     # ── Environment ──
     env = os.environ.copy()
@@ -224,10 +225,8 @@ def _run_subprocess_streaming(
         }
 
     except subprocess.TimeoutExpired:
-        try:
+        with contextlib.suppress(Exception):
             proc.kill()
-        except Exception:
-            pass
         yield {"done": True, "ok": False, "error": f"Command timed out ({timeout}s)"}
     except Exception as e:
         logger.exception("Streaming subprocess error: %s", cmd)

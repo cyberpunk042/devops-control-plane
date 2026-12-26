@@ -20,10 +20,9 @@ Covers:
 
 import textwrap
 from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  1. DETECTION — scan project, report what exists
@@ -53,7 +52,7 @@ class TestDockerDetection:
           Logging (1):  logging
           Lifecycle (3): stop_signal, stop_grace_period, pull_policy
         """
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
 
         # Create env file for env_file field
         (tmp_path / "app.env").write_text("SECRET_KEY=abc123\n")
@@ -363,7 +362,7 @@ class TestDockerDetection:
         Extension detection test — verifies .yaml is found and parsed
         identically to .yml. All 42 service fields must be present.
         """
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         (tmp_path / "docker-compose.yaml").write_text(
             "version: '3'\nservices:\n  api:\n    image: myapp:latest\n"
         )
@@ -395,13 +394,13 @@ class TestDockerDetection:
         )
 
     def test_finds_compose_yml(self, tmp_path: Path):
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         (tmp_path / "compose.yml").write_text("services:\n  web:\n    image: nginx\n")
         r = docker_status(tmp_path)
         assert r["compose_file"] is not None
 
     def test_finds_compose_yaml(self, tmp_path: Path):
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         (tmp_path / "compose.yaml").write_text("services:\n  web:\n    image: nginx\n")
         r = docker_status(tmp_path)
         assert r["compose_file"] is not None
@@ -410,7 +409,7 @@ class TestDockerDetection:
 
     def test_detects_dockerfile_at_root(self, tmp_path: Path):
         """Dockerfile present → detected AND parsed (base image, stages, ports)."""
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         (tmp_path / "Dockerfile").write_text(
             "FROM python:3.12-slim AS builder\n"
             "RUN pip install deps\n"
@@ -440,7 +439,7 @@ class TestDockerDetection:
 
     def test_detects_no_dockerfile(self, tmp_path: Path):
         """No Dockerfile → has_dockerfile False, details empty."""
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         r = docker_status(tmp_path)
         assert r["has_dockerfile"] is False
         assert r["dockerfiles"] == []
@@ -448,7 +447,7 @@ class TestDockerDetection:
 
     def test_detects_dockerfile_in_subdirectory(self, tmp_path: Path):
         """Dockerfile in subdirectory → detected with relative path, parsed."""
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         subdir = tmp_path / "services" / "api"
         subdir.mkdir(parents=True)
         (subdir / "Dockerfile").write_text(
@@ -468,7 +467,7 @@ class TestDockerDetection:
 
     def test_detects_dockerignore(self, tmp_path: Path):
         """.dockerignore present → detected, patterns parsed."""
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         (tmp_path / ".dockerignore").write_text(
             "node_modules\n"
             ".git\n"
@@ -495,7 +494,7 @@ class TestDockerDetection:
         (has_dockerfile=True) but dockerfile_details should have warnings
         and empty base_images.
         """
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         (tmp_path / "Dockerfile").write_text(
             "# No FROM here\n"
             "RUN echo hello\n"
@@ -521,7 +520,7 @@ class TestDockerDetection:
 
     def test_empty_dockerfile_detected_with_warnings(self, tmp_path: Path):
         """Empty Dockerfile → detected, warnings include 'empty'."""
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         (tmp_path / "Dockerfile").write_text("")
         r = docker_status(tmp_path)
         assert r["has_dockerfile"] is True
@@ -533,7 +532,7 @@ class TestDockerDetection:
 
     def test_malformed_compose_detected_with_warnings(self, tmp_path: Path):
         """Malformed compose file → detected, services empty, warning present."""
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         (tmp_path / "docker-compose.yml").write_text(
             "this: is: not: valid: yaml: [[\n"
         )
@@ -550,7 +549,7 @@ class TestDockerDetection:
 
     def test_empty_project_clean_result(self, tmp_path: Path):
         """Empty project → every file-detection key present and negative."""
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         r = docker_status(tmp_path)
         # Must be a dict with consistent shape regardless of CLI
         assert isinstance(r, dict)
@@ -580,7 +579,7 @@ class TestDockerDetection:
 
     def test_both_dockerfile_and_compose_detected(self, tmp_path: Path):
         """Both Dockerfile and compose → both detected, both fully parsed."""
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         (tmp_path / "Dockerfile").write_text(
             "FROM python:3.12-slim\n"
             "EXPOSE 8000\n"
@@ -721,34 +720,34 @@ class TestDockerServiceParsing:
         return f
 
     def test_counts_all_services(self, tmp_path: Path):
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         self._write_compose(tmp_path)
         r = docker_status(tmp_path)
         assert r["services_count"] == 4
 
     def test_service_names(self, tmp_path: Path):
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         self._write_compose(tmp_path)
         r = docker_status(tmp_path)
         names = [s["name"] for s in r["compose_service_details"]]
         assert set(names) == {"web", "api", "db", "redis"}
 
     def test_service_ports_parsed(self, tmp_path: Path):
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         self._write_compose(tmp_path)
         r = docker_status(tmp_path)
         web = next(s for s in r["compose_service_details"] if s["name"] == "web")
         assert len(web["ports"]) >= 2
 
     def test_service_volumes_parsed(self, tmp_path: Path):
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         self._write_compose(tmp_path)
         r = docker_status(tmp_path)
         web = next(s for s in r["compose_service_details"] if s["name"] == "web")
         assert len(web.get("volumes", [])) >= 2
 
     def test_service_environment_parsed(self, tmp_path: Path):
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         self._write_compose(tmp_path)
         r = docker_status(tmp_path)
         web = next(s for s in r["compose_service_details"] if s["name"] == "web")
@@ -756,7 +755,7 @@ class TestDockerServiceParsing:
         assert "NODE_ENV" in env or any("NODE_ENV" in str(e) for e in env)
 
     def test_service_depends_on_parsed(self, tmp_path: Path):
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         self._write_compose(tmp_path)
         r = docker_status(tmp_path)
         web = next(s for s in r["compose_service_details"] if s["name"] == "web")
@@ -765,35 +764,35 @@ class TestDockerServiceParsing:
         assert "db" in deps
 
     def test_service_build_context_parsed(self, tmp_path: Path):
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         self._write_compose(tmp_path)
         r = docker_status(tmp_path)
         web = next(s for s in r["compose_service_details"] if s["name"] == "web")
         assert web.get("build") is not None
 
     def test_service_image_parsed(self, tmp_path: Path):
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         self._write_compose(tmp_path)
         r = docker_status(tmp_path)
         db = next(s for s in r["compose_service_details"] if s["name"] == "db")
         assert "postgres" in db.get("image", "")
 
     def test_service_healthcheck_parsed(self, tmp_path: Path):
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         self._write_compose(tmp_path)
         r = docker_status(tmp_path)
         web = next(s for s in r["compose_service_details"] if s["name"] == "web")
         assert web.get("healthcheck") is not None
 
     def test_service_restart_policy_parsed(self, tmp_path: Path):
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         self._write_compose(tmp_path)
         r = docker_status(tmp_path)
         web = next(s for s in r["compose_service_details"] if s["name"] == "web")
         assert web.get("restart") in ("unless-stopped", "always", "no", "on-failure")
 
     def test_service_networks_parsed(self, tmp_path: Path):
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         self._write_compose(tmp_path)
         r = docker_status(tmp_path)
         web = next(s for s in r["compose_service_details"] if s["name"] == "web")
@@ -802,7 +801,7 @@ class TestDockerServiceParsing:
         assert "backend" in nets
 
     def test_service_labels_parsed(self, tmp_path: Path):
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         self._write_compose(tmp_path)
         r = docker_status(tmp_path)
         web = next(s for s in r["compose_service_details"] if s["name"] == "web")
@@ -813,7 +812,7 @@ class TestDockerServiceParsing:
 
     def test_env_dict_format(self, tmp_path: Path):
         """KEY: value format → parsed correctly."""
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         (tmp_path / "docker-compose.yml").write_text(textwrap.dedent("""\
             services:
               app:
@@ -829,7 +828,7 @@ class TestDockerServiceParsing:
 
     def test_env_list_format(self, tmp_path: Path):
         """KEY=value list format → parsed correctly."""
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         (tmp_path / "docker-compose.yml").write_text(textwrap.dedent("""\
             services:
               app:
@@ -846,7 +845,7 @@ class TestDockerServiceParsing:
     # ── Port formats ────────────────────────────────────────────
 
     def test_string_port_mapping(self, tmp_path: Path):
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         (tmp_path / "docker-compose.yml").write_text(textwrap.dedent("""\
             services:
               app:
@@ -860,7 +859,7 @@ class TestDockerServiceParsing:
 
     def test_long_port_mapping(self, tmp_path: Path):
         """Long-form port syntax → parsed."""
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         (tmp_path / "docker-compose.yml").write_text(textwrap.dedent("""\
             services:
               app:
@@ -877,7 +876,7 @@ class TestDockerServiceParsing:
     # ── Volume formats ──────────────────────────────────────────
 
     def test_bind_mount_volume(self, tmp_path: Path):
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         (tmp_path / "docker-compose.yml").write_text(textwrap.dedent("""\
             services:
               app:
@@ -890,7 +889,7 @@ class TestDockerServiceParsing:
         assert len(app.get("volumes", [])) >= 1
 
     def test_named_volume(self, tmp_path: Path):
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         (tmp_path / "docker-compose.yml").write_text(textwrap.dedent("""\
             services:
               app:
@@ -914,10 +913,10 @@ class TestDockerContainerManagement:
     """Container operations — all require Docker daemon.
     These define WHAT must work, mocking the daemon."""
 
-    @patch("src.core.services.docker_containers.run_docker")
+    @patch("src.core.services.docker.containers.run_docker")
     def test_list_containers(self, mock_run, tmp_path: Path):
         """List running containers → structured result with id, name, status, ports."""
-        from src.core.services.docker_containers import docker_containers
+        from src.core.services.docker.containers import docker_containers
 
         mock_run.return_value = MagicMock(
             returncode=0,
@@ -927,10 +926,10 @@ class TestDockerContainerManagement:
         assert result["available"] is True
         assert len(result["containers"]) >= 1
 
-    @patch("src.core.services.docker_containers.run_docker")
+    @patch("src.core.services.docker.containers.run_docker")
     def test_list_images(self, mock_run, tmp_path: Path):
         """List images → id, repo, tag, size."""
-        from src.core.services.docker_containers import docker_images
+        from src.core.services.docker.containers import docker_images
 
         mock_run.return_value = MagicMock(
             returncode=0,
@@ -940,10 +939,10 @@ class TestDockerContainerManagement:
         assert result["available"] is True
         assert len(result["images"]) >= 1
 
-    @patch("src.core.services.docker_containers.run_docker")
+    @patch("src.core.services.docker.containers.run_docker")
     def test_container_inspect(self, mock_run, tmp_path: Path):
         """Inspect container → full config, state, network."""
-        from src.core.services.docker_containers import docker_inspect
+        from src.core.services.docker.containers import docker_inspect
 
         mock_run.return_value = MagicMock(
             returncode=0,
@@ -952,10 +951,10 @@ class TestDockerContainerManagement:
         result = docker_inspect(tmp_path, "abc123")
         assert result["ok"] is True
 
-    @patch("src.core.services.docker_containers.run_compose")
+    @patch("src.core.services.docker.containers.run_compose")
     def test_container_logs(self, mock_run, tmp_path: Path):
         """Get container logs → log lines returned."""
-        from src.core.services.docker_containers import docker_logs
+        from src.core.services.docker.containers import docker_logs
 
         # docker_logs calls find_compose_file first, so we need a compose file
         (tmp_path / "docker-compose.yml").write_text("services:\n  web:\n    image: nginx\n")
@@ -967,10 +966,10 @@ class TestDockerContainerManagement:
         assert result["ok"] is True
         assert "logs" in result
 
-    @patch("src.core.services.docker_containers.run_docker")
+    @patch("src.core.services.docker.containers.run_docker")
     def test_container_stats(self, mock_run, tmp_path: Path):
         """Get container stats → CPU, memory, network I/O."""
-        from src.core.services.docker_containers import docker_stats
+        from src.core.services.docker.containers import docker_stats
 
         mock_run.return_value = MagicMock(
             returncode=0,
@@ -980,52 +979,52 @@ class TestDockerContainerManagement:
         assert result["available"] is True
 
     @pytest.mark.skip(reason="No container-level start — use docker_up (compose) instead")
-    @patch("src.core.services.docker_containers.run_docker")
+    @patch("src.core.services.docker.containers.run_docker")
     def test_container_start(self, mock_run, tmp_path: Path):
         pass
 
     @pytest.mark.skip(reason="No container-level stop — use docker_down (compose) instead")
-    @patch("src.core.services.docker_containers.run_docker")
+    @patch("src.core.services.docker.containers.run_docker")
     def test_container_stop(self, mock_run, tmp_path: Path):
         pass
 
     @pytest.mark.skip(reason="No container-level restart — use docker_restart (compose) instead")
-    @patch("src.core.services.docker_containers.run_docker")
+    @patch("src.core.services.docker.containers.run_docker")
     def test_container_restart(self, mock_run, tmp_path: Path):
         pass
 
-    @patch("src.core.services.docker_containers.run_docker")
+    @patch("src.core.services.docker.containers.run_docker")
     def test_container_remove(self, mock_run, tmp_path: Path):
-        from src.core.services.docker_containers import docker_rm
+        from src.core.services.docker.containers import docker_rm
         mock_run.return_value = MagicMock(returncode=0, stdout="abc123\n")
         result = docker_rm(tmp_path, "abc123")
         assert result["ok"] is True
 
-    @patch("src.core.services.docker_containers.run_docker")
+    @patch("src.core.services.docker.containers.run_docker")
     def test_image_pull(self, mock_run, tmp_path: Path):
-        from src.core.services.docker_containers import docker_pull
+        from src.core.services.docker.containers import docker_pull
         mock_run.return_value = MagicMock(returncode=0, stdout="Pull complete\n")
         result = docker_pull(tmp_path, "nginx:latest")
         assert result["ok"] is True
 
-    @patch("src.core.services.docker_containers.run_docker")
+    @patch("src.core.services.docker.containers.run_docker")
     def test_image_remove(self, mock_run, tmp_path: Path):
-        from src.core.services.docker_containers import docker_rmi
+        from src.core.services.docker.containers import docker_rmi
         mock_run.return_value = MagicMock(returncode=0, stdout="Deleted\n")
         result = docker_rmi(tmp_path, "sha256:abc")
         assert result["ok"] is True
 
-    @patch("src.core.services.docker_containers.run_docker")
+    @patch("src.core.services.docker.containers.run_docker")
     def test_prune_resources(self, mock_run, tmp_path: Path):
         """Prune unused containers, images, volumes."""
-        from src.core.services.docker_containers import docker_prune
+        from src.core.services.docker.containers import docker_prune
         mock_run.return_value = MagicMock(returncode=0, stdout="Deleted\n")
         result = docker_prune(tmp_path)
         assert result["ok"] is True
 
-    @patch("src.core.services.docker_containers.run_docker")
+    @patch("src.core.services.docker.containers.run_docker")
     def test_list_networks(self, mock_run, tmp_path: Path):
-        from src.core.services.docker_containers import docker_networks
+        from src.core.services.docker.containers import docker_networks
         mock_run.return_value = MagicMock(
             returncode=0,
             stdout='{"Name":"bridge","Driver":"bridge"}\n'
@@ -1033,9 +1032,9 @@ class TestDockerContainerManagement:
         result = docker_networks(tmp_path)
         assert result["available"] is True
 
-    @patch("src.core.services.docker_containers.run_docker")
+    @patch("src.core.services.docker.containers.run_docker")
     def test_list_volumes(self, mock_run, tmp_path: Path):
-        from src.core.services.docker_containers import docker_volumes
+        from src.core.services.docker.containers import docker_volumes
         mock_run.return_value = MagicMock(
             returncode=0,
             stdout='{"Name":"mydata","Driver":"local"}\n'
@@ -1061,42 +1060,42 @@ class TestDockerComposeOperations:
                   - "8080:80"
         """))
 
-    @patch("src.core.services.docker_containers.run_compose")
+    @patch("src.core.services.docker.containers.run_compose")
     def test_compose_build(self, mock_run, tmp_path: Path):
-        from src.core.services.docker_containers import docker_build
+        from src.core.services.docker.containers import docker_build
         self._write_compose(tmp_path)
         mock_run.return_value = MagicMock(returncode=0, stdout="Building...\n")
         result = docker_build(tmp_path)
         assert result["ok"] is True
 
-    @patch("src.core.services.docker_containers.run_compose")
+    @patch("src.core.services.docker.containers.run_compose")
     def test_compose_up(self, mock_run, tmp_path: Path):
-        from src.core.services.docker_containers import docker_up
+        from src.core.services.docker.containers import docker_up
         self._write_compose(tmp_path)
         mock_run.return_value = MagicMock(returncode=0, stdout="Started\n")
         result = docker_up(tmp_path)
         assert result["ok"] is True
 
-    @patch("src.core.services.docker_containers.run_compose")
+    @patch("src.core.services.docker.containers.run_compose")
     def test_compose_down(self, mock_run, tmp_path: Path):
-        from src.core.services.docker_containers import docker_down
+        from src.core.services.docker.containers import docker_down
         self._write_compose(tmp_path)
         mock_run.return_value = MagicMock(returncode=0, stdout="Stopped\n")
         result = docker_down(tmp_path)
         assert result["ok"] is True
 
-    @patch("src.core.services.docker_containers.run_compose")
+    @patch("src.core.services.docker.containers.run_compose")
     def test_compose_restart(self, mock_run, tmp_path: Path):
-        from src.core.services.docker_containers import docker_restart
+        from src.core.services.docker.containers import docker_restart
         self._write_compose(tmp_path)
         mock_run.return_value = MagicMock(returncode=0, stdout="Restarted\n")
         result = docker_restart(tmp_path)
         assert result["ok"] is True
 
-    @patch("src.core.services.docker_containers.run_compose")
+    @patch("src.core.services.docker.containers.run_compose")
     def test_compose_status(self, mock_run, tmp_path: Path):
         """Compose status → running/stopped per service."""
-        from src.core.services.docker_containers import docker_compose_status
+        from src.core.services.docker.containers import docker_compose_status
         self._write_compose(tmp_path)
         mock_run.return_value = MagicMock(
             returncode=0,
@@ -1140,16 +1139,16 @@ class TestDockerFileGeneration:
         r = generate_dockerfile(tmp_path, "python")
         lines = r.content.splitlines()
         # requirements/pyproject copied before full COPY .
-        req_idx = next((i for i, l in enumerate(lines) if "requirements" in l or "pyproject" in l), -1)
-        copy_all_idx = next((i for i, l in enumerate(lines) if l.strip() == "COPY . ."), -1)
+        req_idx = next((i for i, line in enumerate(lines) if "requirements" in line or "pyproject" in line), -1)
+        copy_all_idx = next((i for i, line in enumerate(lines) if line.strip() == "COPY . ."), -1)
         assert req_idx < copy_all_idx, "Dependencies should be copied before source code"
 
     # ── Dockerignore per stack ──────────────────────────────────
 
     def test_dockerignore_all_stacks(self, tmp_path: Path):
         """Every stack produces a .dockerignore with relevant patterns."""
-        from src.core.services.generators.dockerignore import generate_dockerignore
         from src.core.services.generators.dockerfile import supported_stacks
+        from src.core.services.generators.dockerignore import generate_dockerignore
         for stack in supported_stacks():
             r = generate_dockerignore(tmp_path, [stack])
             assert ".git" in r.content, f"Missing .git for {stack}"
@@ -1182,7 +1181,7 @@ class TestDockerFileGeneration:
 
     def test_compose_from_wizard_services(self, tmp_path: Path):
         """Wizard-defined services → compose with user-specified config."""
-        from src.core.services.docker_generate import generate_compose_from_wizard
+        from src.core.services.docker.generate import generate_compose_from_wizard
         services = [
             {
                 "name": "api",
@@ -1214,8 +1213,8 @@ class TestDockerFileGeneration:
 
     def test_write_generated_file(self, tmp_path: Path):
         """write_generated_file writes content to disk."""
-        from src.core.services.docker_generate import write_generated_file
         from src.core.models.template import GeneratedFile
+        from src.core.services.docker.generate import write_generated_file
 
         gf = GeneratedFile(
             path="Dockerfile",
@@ -1230,8 +1229,8 @@ class TestDockerFileGeneration:
 
     def test_write_generated_file_no_overwrite(self, tmp_path: Path):
         """Existing file + overwrite=False → not overwritten."""
-        from src.core.services.docker_generate import write_generated_file
         from src.core.models.template import GeneratedFile
+        from src.core.services.docker.generate import write_generated_file
 
         (tmp_path / "Dockerfile").write_text("ORIGINAL\n")
         gf = GeneratedFile(path="Dockerfile", content="REPLACED\n", overwrite=False)
@@ -1240,8 +1239,8 @@ class TestDockerFileGeneration:
 
     def test_write_generated_file_overwrite(self, tmp_path: Path):
         """Existing file + overwrite=True → overwritten."""
-        from src.core.services.docker_generate import write_generated_file
         from src.core.models.template import GeneratedFile
+        from src.core.services.docker.generate import write_generated_file
 
         (tmp_path / "Dockerfile").write_text("ORIGINAL\n")
         gf = GeneratedFile(path="Dockerfile", content="REPLACED\n", overwrite=True)
@@ -1311,8 +1310,8 @@ class TestDockerWizardSetup:
 class TestDockerRoundTrip:
     def test_generated_compose_detected(self, tmp_path: Path):
         """Generate compose → write → detect → same services found."""
+        from src.core.services.docker.detect import docker_status
         from src.core.services.generators.compose import generate_compose
-        from src.core.services.docker_detect import docker_status
 
         compose = generate_compose(tmp_path, [
             {"name": "api", "path": "api", "stack_name": "python"},
@@ -1329,8 +1328,8 @@ class TestDockerRoundTrip:
 
     def test_wizard_setup_then_detect(self, tmp_path: Path):
         """Wizard setup → detect → consistent results."""
+        from src.core.services.docker.detect import docker_status
         from src.core.services.wizard_setup import setup_docker
-        from src.core.services.docker_detect import docker_status
 
         setup_docker(
             tmp_path,
@@ -1350,16 +1349,16 @@ class TestDockerRoundTrip:
 class TestDockerErrorHandling:
     def test_detect_unreadable_compose(self, tmp_path: Path):
         """Corrupt compose file → error, not crash."""
-        from src.core.services.docker_detect import docker_status
+        from src.core.services.docker.detect import docker_status
         (tmp_path / "docker-compose.yml").write_text("{{invalid yaml")
         result = docker_status(tmp_path)
         assert isinstance(result, dict)
         # Must not raise
 
-    @patch("src.core.services.docker_containers.run_docker")
+    @patch("src.core.services.docker.containers.run_docker")
     def test_daemon_not_available(self, mock_run, tmp_path: Path):
         """Docker daemon unreachable → exception propagates (not caught)."""
-        from src.core.services.docker_containers import docker_containers
+        from src.core.services.docker.containers import docker_containers
         mock_run.side_effect = FileNotFoundError("docker not found")
         # docker_containers does not catch FileNotFoundError — it propagates
         with pytest.raises(FileNotFoundError):

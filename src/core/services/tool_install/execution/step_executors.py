@@ -7,26 +7,34 @@ All use ``_run_subprocess`` for actual command execution.
 
 from __future__ import annotations
 
-import json
+import contextlib
 import logging
 import os
-import re
 import shutil
-import subprocess
 import time
 from pathlib import Path
 from typing import Any
 
-from src.core.services.tool_install.data.recipes import TOOL_RECIPES
-from src.core.services.tool_install.data.undo_catalog import UNDO_COMMANDS
+from src.core.services.tool_install.data.profile_maps import _PROFILE_MAP
+from src.core.services.tool_install.detection.service_status import _detect_init_system
 from src.core.services.tool_install.detection.system_deps import check_system_deps
-from src.core.services.tool_install.detection.tool_version import get_tool_version
+from src.core.services.tool_install.domain.download_helpers import _fmt_size
+from src.core.services.tool_install.domain.input_validation import (
+    _check_unsubstituted,
+    _validate_input,
+    _validate_output,
+)
+from src.core.services.tool_install.execution.config import _render_template, _shell_config_line
+from src.core.services.tool_install.execution.download import (
+    _resolve_github_release_url,
+    _verify_checksum,
+)
 from src.core.services.tool_install.execution.script_verify import (
-    is_curl_pipe_command,
-    extract_script_url,
-    download_and_verify_script,
-    rewrite_curl_pipe_to_safe,
     cleanup_script,
+    download_and_verify_script,
+    extract_script_url,
+    is_curl_pipe_command,
+    rewrite_curl_pipe_to_safe,
 )
 from src.core.services.tool_install.execution.subprocess_runner import _run_subprocess
 from src.core.services.tool_install.resolver.method_selection import _build_pkg_install_cmd
@@ -356,10 +364,9 @@ def _execute_download_step(
                             )
 
         # Verify checksum if provided
-        if checksum:
-            if not _verify_checksum(dest, checksum):
-                dest.unlink(missing_ok=True)
-                return {"ok": False, "error": "Checksum mismatch — download corrupted"}
+        if checksum and not _verify_checksum(dest, checksum):
+            dest.unlink(missing_ok=True)
+            return {"ok": False, "error": "Checksum mismatch — download corrupted"}
 
         # Record download timestamp for freshness tracking
         stamp_dir = Path("~/.cache/devops-cp/data-stamps").expanduser()
@@ -432,7 +439,7 @@ def _execute_service_step(
             "status":  ["service", service, "status"],
         }
     else:
-        return {"ok": False, "error": f"No init system detected for service management"}
+        return {"ok": False, "error": "No init system detected for service management"}
 
     cmd = cmd_map.get(action)
     if not cmd:
@@ -601,9 +608,8 @@ def _execute_config_step(
         # 1. Collect defaults for missing inputs
         for inp in input_defs:
             inp_id = inp.get("id", "")
-            if inp_id and inp_id not in input_values:
-                if "default" in inp:
-                    input_values[inp_id] = inp["default"]
+            if inp_id and inp_id not in input_values and "default" in inp:
+                input_values[inp_id] = inp["default"]
 
         # 2. Validate all inputs
         errors: list[str] = []
@@ -667,8 +673,8 @@ def _execute_github_release_step(
     Returns:
         ``{"ok": True, "version": "...", "path": "..."}``
     """
-    import urllib.request
     import tarfile
+    import urllib.request
     import zipfile
 
     repo = step.get("repo", "")
@@ -712,24 +718,22 @@ def _execute_github_release_step(
         req = urllib.request.Request(
             url, headers={"User-Agent": "devops-cp/1.0"},
         )
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            with open(tmp_file, "wb") as f:
-                while True:
-                    chunk = resp.read(8192)
-                    if not chunk:
-                        break
-                    f.write(chunk)
+        with urllib.request.urlopen(req, timeout=60) as resp, open(tmp_file, "wb") as f:
+            while True:
+                chunk = resp.read(8192)
+                if not chunk:
+                    break
+                f.write(chunk)
     except Exception as exc:
         return {"ok": False, "error": f"Download failed: {exc}"}
 
     # Checksum verify
     checksum = step.get("checksum", "")
-    if checksum:
-        if not _verify_checksum(tmp_file, checksum):
-            return {
-                "ok": False,
-                "error": f"Checksum mismatch for {asset_name}",
-            }
+    if checksum and not _verify_checksum(tmp_file, checksum):
+        return {
+            "ok": False,
+            "error": f"Checksum mismatch for {asset_name}",
+        }
 
     # Extract or copy
     extract_dir = tmp_dir / "extracted"
@@ -902,10 +906,8 @@ def _execute_shell_config_step(
     if os.path.isfile(target_path):
         import shutil as _shutil
         backup = f"{target_path}.backup.{int(time.time())}"
-        try:
+        with contextlib.suppress(OSError):
             _shutil.copy2(target_path, backup)
-        except OSError:
-            pass
 
     # Ensure parent directories exist
     os.makedirs(os.path.dirname(target_path), exist_ok=True)
@@ -915,7 +917,7 @@ def _execute_shell_config_step(
         with open(target_path, "a") as f:
             if existing_content and not existing_content.endswith("\n"):
                 f.write("\n")
-            f.write(f"\n# Added by devops-control-plane\n")
+            f.write("\n# Added by devops-control-plane\n")
             for ln in new_lines:
                 f.write(f"{ln}\n")
     except OSError as exc:

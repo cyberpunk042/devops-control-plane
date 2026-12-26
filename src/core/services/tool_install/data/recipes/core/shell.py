@@ -7,7 +7,6 @@ Pure data, no logic.
 
 from __future__ import annotations
 
-
 _SHELL_RECIPES: dict[str, dict] = {
     "expect": {
         "label": "Expect",

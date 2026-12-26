@@ -117,15 +117,15 @@ security_posture(root)
 ### Stack Detection Helper
 
 Both `gitignore` and `generate gitignore` use `_detect_stack_names()`
-which imports `detect_stacks` from `env_ops`. This is a cross-domain
-dependency: security needs to know what languages/frameworks the
+which runs the module detection pipeline (`detect_modules`). This is a
+cross-domain dependency: security needs to know what languages/frameworks the
 project uses to determine which patterns should be in `.gitignore`.
 
 ```python
 def _detect_stack_names(project_root):
-    from src.core.services.env_ops import detect_stacks
-    stacks = detect_stacks(project_root)
-    return [s["name"] for s in stacks if s.get("name")]
+    project = load_project(project_root / "project.yml")
+    detection = detect_modules(project, project_root, discover_stacks())
+    return sorted({m.effective_stack for m in detection.modules if m.effective_stack})
 ```
 
 Falls back to empty list on any exception (tolerant detection).
@@ -308,7 +308,7 @@ cli/security/
 | Symbol | Kind | What It Does |
 |--------|------|-------------|
 | `_resolve_project_root(ctx)` | helper | Reads `config_path` from context, falls back to `find_project_file()` |
-| `_detect_stack_names(root)` | helper | Detects project stacks via `env_ops.detect_stacks` (tolerant) |
+| `_detect_stack_names(root)` | helper | Detects project stacks via `detect_modules` (tolerant) |
 | `security()` | Click group | Top-level `security` group |
 | `from . import detect, observe, generate` | import | Registers sub-modules |
 
@@ -379,7 +379,7 @@ its own icon (🚨, ⚠️, ℹ️) and color (red, red, yellow).
 __init__.py
 ├── click                     ← click.group
 ├── core.config.loader        ← find_project_file (lazy)
-├── core.services.env_ops     ← detect_stacks (lazy, cross-domain)
+├── core.services.detection   ← detect_modules (lazy, cross-domain)
 └── Imports: detect, observe, generate
 
 detect.py
@@ -439,7 +439,7 @@ default — it covers `__pycache__`, `.venv`, `.egg-info`, etc.
 
 ### Why `_detect_stack_names` catches all exceptions
 
-Stack detection depends on `env_ops.detect_stacks` which can fail
+Stack detection depends on `detect_modules` which can fail
 if the environment detection pipeline has issues. Since stack names
 are supplementary (not critical) to security commands, silently
 falling back to an empty list is better than crashing.

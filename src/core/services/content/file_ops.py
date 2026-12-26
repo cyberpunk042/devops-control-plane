@@ -9,17 +9,17 @@ from __future__ import annotations
 import json
 import logging
 import shutil
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+from src.core.services.audit_helpers import make_auditor
 
 logger = logging.getLogger(__name__)
 
 
 # ── Audit helper ────────────────────────────────────────────────
 
-
-from src.core.services.audit_helpers import make_auditor
 
 _audit = make_auditor("content")
 
@@ -192,7 +192,6 @@ def upload_content_file(
     Returns:
         {"success": True, "name": ..., ...} or {"error": ...}.
     """
-    import mimetypes
 
     from .optimize import classify_storage, optimize_media
 
@@ -220,10 +219,7 @@ def upload_content_file(
 
     # Keep original filename when format didn't change
     original_ext = Path(safe_name).suffix.lower()
-    if opt_ext == original_ext:
-        final_name = safe_name
-    else:
-        final_name = Path(safe_name).stem + opt_ext
+    final_name = safe_name if opt_ext == original_ext else Path(safe_name).stem + opt_ext
 
     # Storage tier
     tier = classify_storage(final_size)
@@ -316,7 +312,7 @@ def upload_content_file(
         meta = {
             "file_id": file_id,
             "asset_name": dest.name,
-            "uploaded_at": datetime.now(timezone.utc).isoformat(),
+            "uploaded_at": datetime.now(UTC).isoformat(),
             "status": "uploading",
         }
         meta_path.write_text(json.dumps(meta, indent=2))
@@ -429,7 +425,6 @@ def save_content_file(
     """
     import difflib
 
-    from .crypto import DEFAULT_CONTENT_DIRS
 
     if not rel_path:
         return {"error": "Missing 'path'"}
@@ -462,8 +457,8 @@ def save_content_file(
         fromfile=f"a/{rel_path}", tofile=f"b/{rel_path}",
         lineterm="",
     ))
-    added = sum(1 for l in diff_lines if l.startswith("+") and not l.startswith("+++"))
-    removed = sum(1 for l in diff_lines if l.startswith("-") and not l.startswith("---"))
+    added = sum(1 for line in diff_lines if line.startswith("+") and not line.startswith("+++"))
+    removed = sum(1 for line in diff_lines if line.startswith("-") and not line.startswith("---"))
     diff_text = "\n".join(diff_lines[:50])
     if len(diff_lines) > 50:
         diff_text += f"\n... ({len(diff_lines) - 50} more lines)"
@@ -634,15 +629,13 @@ def move_content_file(
 
 from .crypto import _EXT_MIME, _guess_mime  # noqa: F401, E402
 
-
 # ═══════════════════════════════════════════════════════════════════
 # Re-exports — backward compatibility
 # ═══════════════════════════════════════════════════════════════════
-
 from .file_advanced import (  # noqa: F401, E402
-    restore_large_files_from_release,
-    list_all_project_folders,
     check_release_sidecar,
+    list_all_project_folders,
+    restore_large_files_from_release,
     save_encrypted_content,
 )
 

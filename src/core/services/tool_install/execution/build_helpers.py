@@ -10,17 +10,16 @@ from __future__ import annotations
 import logging
 import os
 import platform
-import re
 import shutil
 import struct
+import subprocess
 from pathlib import Path
 from typing import Any
 
-from src.core.services.tool_install.data.constants import BUILD_TIMEOUT_TIERS, _IARCH_MAP
-from src.core.services.tool_install.detection.hardware import (
-    detect_build_toolchain,
-    _read_available_ram_mb,
-    _read_disk_free_mb,
+from src.core.services.tool_install.data.constants import _IARCH_MAP, BUILD_TIMEOUT_TIERS
+from src.core.services.tool_install.domain.error_analysis import (
+    _analyse_build_failure,
+    _parse_build_progress,
 )
 from src.core.services.tool_install.execution.subprocess_runner import _run_subprocess
 
@@ -255,7 +254,7 @@ def _autotools_plan(
     variables.update(recipe.get("input_values", {}))
 
     # Configure step
-    configure_cmd = ["./configure", f"--prefix={prefix}"] + configure_args
+    configure_cmd = ["./configure", f"--prefix={prefix}", *configure_args]
     configure_cmd = _substitute_build_vars(configure_cmd, variables)
 
     steps: list[dict] = [
@@ -322,11 +321,7 @@ def _cmake_plan(
     variables.update(recipe.get("input_values", {}))
 
     # Configure step — cmake generates the build system
-    configure_cmd = [
-        "cmake", "-B", "build",
-        f"-DCMAKE_BUILD_TYPE={build_type}",
-        f"-DCMAKE_INSTALL_PREFIX={prefix}",
-    ] + cmake_args
+    configure_cmd = ["cmake", "-B", "build", f"-DCMAKE_BUILD_TYPE={build_type}", f"-DCMAKE_INSTALL_PREFIX={prefix}", *cmake_args]
     configure_cmd = _substitute_build_vars(configure_cmd, variables)
 
     steps: list[dict] = [

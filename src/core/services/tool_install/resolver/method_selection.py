@@ -11,9 +11,6 @@ import logging
 import platform
 import shlex
 import shutil
-from typing import Any
-
-from src.core.services.tool_install.data.recipes import TOOL_RECIPES
 
 logger = logging.getLogger(__name__)
 
@@ -29,19 +26,19 @@ def _build_pkg_install_cmd(packages: list[str], pm: str) -> list[str]:
         Command list suitable for subprocess.run().
     """
     if pm == "apt":
-        return ["apt-get", "install", "-y"] + packages
+        return ["apt-get", "install", "-y", *packages]
     if pm == "dnf":
-        return ["dnf", "install", "-y"] + packages
+        return ["dnf", "install", "-y", *packages]
     if pm == "yum":
-        return ["yum", "install", "-y"] + packages
+        return ["yum", "install", "-y", *packages]
     if pm == "zypper":
-        return ["zypper", "install", "-y"] + packages
+        return ["zypper", "install", "-y", *packages]
     if pm == "apk":
-        return ["apk", "add"] + packages
+        return ["apk", "add", *packages]
     if pm == "pacman":
-        return ["pacman", "-S", "--noconfirm"] + packages
+        return ["pacman", "-S", "--noconfirm", *packages]
     if pm == "brew":
-        return ["brew", "install"] + packages
+        return ["brew", "install", *packages]
     # Unknown pm — return a no-op that explains the problem
     logger.error("No install command for package manager: %s", pm)
     return ["echo", f"ERROR: no install command for package manager '{pm}'"]
@@ -94,7 +91,7 @@ def _pick_install_method(
         elif method != primary_pm:
             # It's a PM key that doesn't match our system — skip
             continue
-        return method
+        return str(method)
 
     # 2. System's primary pm
     if primary_pm in install:
@@ -123,7 +120,7 @@ def _pick_install_method(
         if method.startswith("_"):
             continue
         if shutil.which(method):
-            return method
+            return str(method)
 
     return None
 
@@ -140,9 +137,7 @@ def _is_batchable(method: str, primary_pm: str, cmd: list[str] | None = None) ->
     if method != primary_pm:
         return False
     # bash -c commands are complex multi-step installs — never batchable
-    if cmd and len(cmd) >= 2 and cmd[0] == "bash" and cmd[1] == "-c":
-        return False
-    return True
+    return not (cmd and len(cmd) >= 2 and cmd[0] == "bash" and cmd[1] == "-c")
 
 
 def _extract_packages_from_cmd(cmd: list[str], pm: str) -> list[str]:
@@ -315,7 +310,7 @@ def get_update_map(recipe: dict) -> dict[str, list[str]]:
         Method→command dict.  May be empty if no methods are derivable
         and no explicit update exists.
     """
-    explicit = recipe.get("update")
+    explicit: dict[str, list[str]] = recipe.get("update") or {}
     if explicit:
         return explicit
 

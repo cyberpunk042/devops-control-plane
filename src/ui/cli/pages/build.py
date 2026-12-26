@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import sys
 
 import click
 
-from . import pages, _resolve_project_root
+from . import _resolve_project_root, pages
 
 
 @pages.command()
@@ -25,19 +26,19 @@ def build(ctx: click.Context, name: str, as_json: bool) -> None:
         result = build_segment(project_root, name)
 
         if as_json:
-            click.echo(json.dumps(result, indent=2, default=str))
+            click.echo(json.dumps(dataclasses.asdict(result), indent=2, default=str))
             return
 
-        if result.get("success"):
+        if result.ok:
             click.secho(f"✅ Build succeeded: {name}", fg="green", bold=True)
-            if result.get("output_dir"):
-                click.echo(f"   Output: {result['output_dir']}")
-            if result.get("duration"):
-                click.echo(f"   Duration: {result['duration']:.1f}s")
+            if result.output_dir:
+                click.echo(f"   Output: {result.output_dir}")
+            if result.duration_ms:
+                click.echo(f"   Duration: {result.duration_ms / 1000:.1f}s")
         else:
             click.secho(f"❌ Build failed: {name}", fg="red", bold=True)
-            if result.get("error"):
-                click.echo(f"   Error: {result['error']}")
+            if result.error:
+                click.echo(f"   Error: {result.error}")
             sys.exit(1)
     except Exception as e:
         click.secho(f"❌ Build failed: {e}", fg="red")
@@ -58,9 +59,15 @@ def merge(ctx: click.Context, as_json: bool) -> None:
         if as_json:
             click.echo(json.dumps(result, indent=2, default=str))
         else:
-            click.secho("✅ Segments merged", fg="green", bold=True)
-            if result.get("output_dir"):
-                click.echo(f"   Output: {result['output_dir']}")
+            if result["segments_merged"]:
+                click.secho("✅ Segments merged", fg="green", bold=True)
+                click.echo(f"   Output: {result['merged_dir']}")
+            else:
+                click.secho("❌ Nothing to merge", fg="red", bold=True)
+            for error in result["errors"]:
+                click.secho(f"   ⚠️  {error}", fg="yellow")
+            if not result["segments_merged"]:
+                sys.exit(1)
     except Exception as e:
         click.secho(f"❌ Merge failed: {e}", fg="red")
         sys.exit(1)
@@ -81,12 +88,12 @@ def deploy(ctx: click.Context, as_json: bool) -> None:
         if as_json:
             click.echo(json.dumps(result, indent=2, default=str))
         else:
-            if result.get("success"):
+            if result.get("ok"):
                 click.secho("✅ Deployed to gh-pages", fg="green", bold=True)
-                if result.get("url"):
-                    click.echo(f"   URL: {result['url']}")
+                if result.get("output"):
+                    click.echo(result["output"])
             else:
-                click.secho(f"❌ Deployment failed", fg="red", bold=True)
+                click.secho("❌ Deployment failed", fg="red", bold=True)
                 if result.get("error"):
                     click.echo(f"   Error: {result['error']}")
                 sys.exit(1)
@@ -109,11 +116,12 @@ def generate_ci(ctx: click.Context, as_json: bool) -> None:
         if as_json:
             click.echo(json.dumps(result, indent=2, default=str))
         else:
-            if result.get("path"):
+            if result.get("ok"):
                 click.secho("✅ CI workflow generated", fg="green", bold=True)
                 click.echo(f"   Path: {result['path']}")
             else:
-                click.secho("ℹ️  No workflow changes needed", fg="yellow")
+                click.secho(f"❌ {result.get('error', 'Workflow generation failed')}", fg="red")
+                sys.exit(1)
     except Exception as e:
         click.secho(f"❌ {e}", fg="red")
         sys.exit(1)
@@ -124,23 +132,25 @@ def generate_ci(ctx: click.Context, as_json: bool) -> None:
 @click.pass_context
 def build_status(ctx: click.Context, as_json: bool) -> None:
     """Show build status for all segments."""
-    from src.core.services.pages_engine import get_build_status
+    from src.core.services.pages_engine import get_build_status, get_segments
 
     project_root = _resolve_project_root(ctx)
-    result = get_build_status(project_root)
+    # A successful build leaves a build.json; anything else is not built yet.
+    result: dict[str, dict] = {}
+    for segment in get_segments(project_root):
+        meta = get_build_status(project_root, segment.name)
+        result[segment.name] = {"state": "built", **meta} if meta else {"state": "pending"}
 
     if as_json:
         click.echo(json.dumps(result, indent=2, default=str))
         return
 
     if not result:
-        click.secho("No build history.", fg="yellow")
+        click.secho("No page segments configured.", fg="yellow")
         return
 
     click.secho("📊 Build Status:", fg="cyan", bold=True)
     for name, status in result.items():
-        state = status.get("state", "unknown")
-        icons = {"built": "✅", "failed": "❌", "building": "⏳", "pending": "⬜"}
-        icon = icons.get(state, "❓")
-        click.echo(f"   {icon} {name}: {state}")
+        icon = "✅" if status["state"] == "built" else "⬜"
+        click.echo(f"   {icon} {name}: {status['state']}")
     click.echo()

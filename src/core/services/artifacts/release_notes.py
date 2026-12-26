@@ -52,10 +52,8 @@ def generate_release_notes(
     if since_tag is None:
         since_tag = _find_last_tag(project_root)
 
-    if since_tag:
-        log_range = f"{since_tag}..HEAD"
-    else:
-        log_range = "HEAD~50..HEAD"  # Last 50 commits if no tags
+    # Last 50 commits if no tags
+    log_range = f"{since_tag}..HEAD" if since_tag else "HEAD~50..HEAD"
 
     # Get commits
     commits = _get_commits(project_root, log_range)

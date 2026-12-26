@@ -14,7 +14,6 @@ different OS profiles (Debian, Fedora, Alpine, macOS, Arch).
 from __future__ import annotations
 
 import copy
-import re
 from typing import Any
 
 from src.core.services.tool_install.data.remediation_handlers import (
@@ -25,7 +24,6 @@ from src.core.services.tool_install.data.remediation_handlers import (
 from src.core.services.tool_install.domain.remediation_planning import (
     build_remediation_response,
 )
-
 
 # ═════════════════════════════════════════════════════════════════
 # System presets — fake _detect_os() shapes for each target
@@ -412,7 +410,6 @@ def _build_synthetic_recipe(system_preset_id: str) -> dict:
     """
     preset = SYSTEM_PRESETS.get(system_preset_id, {})
     pkg_mgr = preset.get("package_manager", {}).get("primary", "apt")
-    family = preset.get("distro", {}).get("family", "debian")
 
     # Common install methods every recipe could have
     install = {
@@ -451,12 +448,14 @@ def _synthesize_stderr(handler: dict) -> str:
     Uses the ``example_stderr`` field added in D1.1.
     Falls back to the raw pattern string if no example exists.
     """
-    return handler.get("example_stderr", handler.get("pattern", "error"))
+    example_stderr: str = handler.get("example_stderr", handler.get("pattern", "error"))
+    return example_stderr
 
 
 def _synthesize_exit_code(handler: dict) -> int:
     """Return the exit code for the handler."""
-    return handler.get("example_exit_code", handler.get("exit_code", 1))
+    example_exit_code: int = handler.get("example_exit_code", handler.get("exit_code", 1))
+    return example_exit_code
 
 
 # ═════════════════════════════════════════════════════════════════

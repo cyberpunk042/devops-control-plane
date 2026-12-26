@@ -11,7 +11,6 @@ from pathlib import Path
 
 from src.core.models.template import GeneratedFile
 
-
 # ── Stack → Dockerfile mappings ─────────────────────────────────
 
 

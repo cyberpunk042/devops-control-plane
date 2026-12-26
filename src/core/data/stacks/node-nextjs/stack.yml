@@ -13,6 +13,7 @@ detail: >
 domain: service
 
 detection:
+  priority: 1  # its marker file is stronger than a word in a dependency list
   files_any_of:
     - next.config.js
     - next.config.mjs

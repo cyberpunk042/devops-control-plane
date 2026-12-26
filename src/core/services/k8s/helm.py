@@ -7,10 +7,10 @@ import logging
 import subprocess
 from pathlib import Path
 
+from src.core.services.audit_helpers import make_auditor
 
 logger = logging.getLogger(__name__)
 
-from src.core.services.audit_helpers import make_auditor
 
 _audit = make_auditor("k8s")
 

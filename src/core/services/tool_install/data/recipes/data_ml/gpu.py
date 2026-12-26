@@ -7,7 +7,6 @@ Pure data, no logic.
 
 from __future__ import annotations
 
-
 _GPU_RECIPES: dict[str, dict] = {
     #
     # Spec: Phase 6 §Driver option matrix, domain-gpu.

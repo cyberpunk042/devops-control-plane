@@ -19,10 +19,14 @@ import re
 import shutil
 from pathlib import Path
 
+from src.core.data import (
+    classify_key,
+    get_registry as _registry,
+)
+from src.core.services.audit_helpers import make_auditor
+
 logger = logging.getLogger(__name__)
 
-
-from src.core.services.audit_helpers import make_auditor
 
 _audit = make_auditor("vault")
 
@@ -34,17 +38,6 @@ _audit = make_auditor("vault")
 _ACTIVE_MARKER = ".env.active"
 
 
-# ═══════════════════════════════════════════════════════════════════
-#  Helpers
-# ═══════════════════════════════════════════════════════════════════
-
-
-# Re-export from the data layer — single source of truth.
-from src.core.data import classify_key  # noqa: E402
-from src.core.data import get_registry as _registry  # noqa: E402
-
-
-
 # Module-level alias so existing ``ENV_TEMPLATE_SECTIONS`` references
 # keep working.  It's now a thin wrapper around the registry.
 ENV_TEMPLATE_SECTIONS: list[dict] = []  # populated on first use
@@ -52,7 +45,7 @@ ENV_TEMPLATE_SECTIONS: list[dict] = []  # populated on first use
 
 def _ensure_templates() -> list[dict]:
     """Return env template sections, loading from registry on first call."""
-    global ENV_TEMPLATE_SECTIONS  # noqa: PLW0603
+    global ENV_TEMPLATE_SECTIONS
     if not ENV_TEMPLATE_SECTIONS:
         ENV_TEMPLATE_SECTIONS = _registry().env_templates
     return ENV_TEMPLATE_SECTIONS
@@ -434,11 +427,11 @@ def create_env(
 
 from src.core.services.vault.env_crud import (  # noqa: F401, E402
     add_keys,
-    update_key,
     delete_key,
     get_raw_value,
     move_key,
     rename_section,
-    toggle_local_only,
     set_meta,
+    toggle_local_only,
+    update_key,
 )

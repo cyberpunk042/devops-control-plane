@@ -9,10 +9,10 @@ busting) lives here so routes stay thin.
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import logging
 import os
-import subprocess
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -48,7 +48,8 @@ def get_enc_key() -> str:
     from src.core.services.secrets_ops import fresh_env as svc_fresh_env
 
     env = svc_fresh_env(project_root())
-    return env.get("CONTENT_VAULT_ENC_KEY", "").strip()
+    enc_key: str = env.get("CONTENT_VAULT_ENC_KEY", "").strip()
+    return enc_key
 
 
 def get_stack_names() -> list[str]:
@@ -96,11 +97,10 @@ def bust_tool_caches() -> None:
             if path.startswith("detect."):
                 m.put(path, cascade=True)
         # Bust catalog + detect.wizard nodes
-        for bust_path in ("catalog.tools", "catalog.builders", "detect.wizard"):
-            try:
-                m.bust(bust_path)
-            except KeyError:
-                pass  # node may not exist yet
+        for path in ("catalog.tools", "catalog.builders", "detect.wizard"):
+            # node may not exist yet
+            with contextlib.suppress(KeyError):
+                m.bust_path(path)
     except Exception as exc:
         logger.warning("Failed to bust tool caches: %s", exc)
 

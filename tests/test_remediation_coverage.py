@@ -28,10 +28,17 @@ Exit codes:
 
 from __future__ import annotations
 
-import sys
 import shutil
-from typing import Any
+import sys
 
+from src.core.services.dev_scenarios import (
+    SYSTEM_PRESETS,
+    generate_all_scenarios,
+)
+from src.core.services.tool_install.data.recipe_schema import (
+    _validate_handler_list,
+    validate_all_recipes,
+)
 from src.core.services.tool_install.data.recipes import TOOL_RECIPES
 from src.core.services.tool_install.data.remediation_handlers import (
     BOOTSTRAP_HANDLERS,
@@ -41,24 +48,14 @@ from src.core.services.tool_install.data.remediation_handlers import (
 from src.core.services.tool_install.data.tool_failure_handlers import (
     TOOL_FAILURE_HANDLERS,
 )
+from src.core.services.tool_install.domain.remediation_planning import (
+    _check_dep_availability,
+    build_remediation_response,
+)
 from src.core.services.tool_install.resolver.dynamic_dep_resolver import (
     PACKAGE_GROUPS,
     resolve_package_group,
 )
-from src.core.services.tool_install.domain.remediation_planning import (
-    _check_dep_availability,
-    _compute_availability,
-    build_remediation_response,
-)
-from src.core.services.tool_install.data.recipe_schema import (
-    _validate_handler_list,
-    validate_all_recipes,
-)
-from src.core.services.dev_scenarios import (
-    SYSTEM_PRESETS,
-    generate_all_scenarios,
-)
-
 
 # ═══════════════════════════════════════════════════════════════════
 # Expected tool registry — tools that SHOULD have recipes
@@ -170,7 +167,7 @@ def check_dep_coverage(verbose: bool = False) -> list[str]:
     all_deps: set[str] = set()
 
     # Collect all deps from all handler layers
-    for method, handlers in METHOD_FAMILY_HANDLERS.items():
+    for _method, handlers in METHOD_FAMILY_HANDLERS.items():
         for handler in handlers:
             for opt in handler.get("options", []):
                 dep = opt.get("dep", "")
@@ -184,7 +181,7 @@ def check_dep_coverage(verbose: bool = False) -> list[str]:
                 all_deps.add(dep)
 
     for dep in sorted(all_deps):
-        state, reason, deps, impossible = _check_dep_availability(dep)
+        state, _reason, _deps, impossible = _check_dep_availability(dep)
         if state == "impossible":
             issues.append(
                 f"dep/{dep}: impossible — {impossible}"
@@ -600,7 +597,7 @@ def _get_all_families_for_tool(recipe: dict, tool_id: str = "") -> list[str]:
             families.append(method)
     # install_via: secondary family lookup (mirrors handler_matching.py L2b)
     install_via = recipe.get("install_via", {})
-    for method, via_family in install_via.items():
+    for via_family in install_via.values():
         if via_family in METHOD_FAMILY_HANDLERS and via_family not in families:
             families.append(via_family)
     # If the tool itself IS a method family, include it

@@ -13,9 +13,10 @@ and format results with labels, details, and icons.
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from pathlib import Path
 
-from src.core.services.chat.refs_parse import _relative_time, _VALID_TYPES
+from src.core.services.chat.refs_parse import _VALID_TYPES, _relative_time
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +49,7 @@ def autocomplete(prefix: str, project_root: Path) -> list[dict | str]:
     if ref_type not in _VALID_TYPES:
         return []
 
-    _autocompleters: dict = {
+    _autocompleters: dict[str, Callable[[str, Path], list[dict]]] = {
         "run": _autocomplete_runs,
         "thread": _autocomplete_threads,
         "trace": _autocomplete_traces,
@@ -66,7 +67,7 @@ def autocomplete(prefix: str, project_root: Path) -> list[dict | str]:
     ac = _autocompleters.get(ref_type)
     if ac is None:
         return []
-    return ac(partial_id, project_root)
+    return [*ac(partial_id, project_root)]
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -177,7 +178,7 @@ def _autocomplete_threads(partial_id: str, project_root: Path) -> list[dict]:
         if t.created_at:
             detail_parts.append(_relative_time(t.created_at))
         if t.anchor_run:
-            detail_parts.append(f"\U0001f517 run")
+            detail_parts.append("\U0001f517 run")
         detail = " \u00b7 ".join(detail_parts)
 
         results.append({
@@ -362,8 +363,8 @@ def _autocomplete_audits(partial_id: str, project_root: Path) -> list[dict]:
 
     Audits and audit logs are separate data types with separate caps.
     """
-    _MAX_AUDIT = 30   # saved + unsaved budget
-    _MAX_LOG = 20     # audit log budget
+    _max_audit = 30   # saved + unsaved budget
+    _max_log = 20     # audit log budget
     results: list[dict] = []
     audit_count = 0
     log_count = 0
@@ -407,7 +408,7 @@ def _autocomplete_audits(partial_id: str, project_root: Path) -> list[dict]:
             })
             seen_ids.add(sid)
             audit_count += 1
-            if audit_count >= _MAX_AUDIT:
+            if audit_count >= _max_audit:
                 break
     except Exception as e:
         logger.debug("Ledger audit autocomplete failed: %s", e)
@@ -448,7 +449,7 @@ def _autocomplete_audits(partial_id: str, project_root: Path) -> list[dict]:
             })
             seen_ids.add(sid)
             audit_count += 1
-            if audit_count >= _MAX_AUDIT:
+            if audit_count >= _max_audit:
                 break
     except Exception as e:
         logger.debug("Pending audit autocomplete failed: %s", e)
@@ -508,7 +509,7 @@ def _autocomplete_audits(partial_id: str, project_root: Path) -> list[dict]:
         })
         seen_ids.add(act_id)
         log_count += 1
-        if log_count >= _MAX_LOG:
+        if log_count >= _max_log:
             break
 
     return results
@@ -673,11 +674,10 @@ def _content_vault_files(
     Walks content vault dirs and returns rich dicts for files
     matching the given categories (or all if None).
     """
+    from src.core.services.content.crypto import classify_file
     from src.core.services.content.listing import (
-        DEFAULT_CONTENT_DIRS,
         detect_content_folders,
     )
-    from src.core.services.content.crypto import classify_file
 
     folders = detect_content_folders(project_root)
     if not folders:

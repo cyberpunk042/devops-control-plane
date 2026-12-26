@@ -6,8 +6,8 @@ so they get ``project_root``, ``resolve_safe_path``, and ``get_enc_key``
 without reaching two packages up.
 """
 
-from src.ui.web.helpers import (       # noqa: F401 — re-exports
+from src.ui.web.helpers import (  # noqa: F401 — re-exports
+    get_enc_key,
     project_root,
     resolve_safe_path,
-    get_enc_key,
 )

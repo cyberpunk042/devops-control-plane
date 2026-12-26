@@ -78,7 +78,7 @@ from __future__ import annotations
 import logging
 import os
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -171,7 +171,7 @@ class ScanView:
         ``FileEntry(mtime, size, ext)``.
     """
 
-    __slots__ = ("_scan", "_by_ext", "_by_name", "_by_dir", "_dir_set")
+    __slots__ = ("_by_dir", "_by_ext", "_by_name", "_dir_set", "_scan")
 
     def __init__(self, scan: dict[str, FileEntry]) -> None:
         self._scan = scan
@@ -199,10 +199,7 @@ class ScanView:
             by_name.setdefault(fname, []).append(rel_path)
 
             # Parent directory index
-            if sep_idx >= 0:
-                parent = rel_path[:sep_idx]
-            else:
-                parent = "."
+            parent = rel_path[:sep_idx] if sep_idx >= 0 else "."
             by_dir.setdefault(parent, []).append(rel_path)
 
             # Directory set — all ancestor dirs
@@ -368,7 +365,8 @@ def get_scan_view() -> ScanView | None:
         m = get_mediator()
         result = m.peek("index.view")
         if result is not None:
-            return result["data"]
+            data: ScanView = result["data"]
+            return data
     except (RuntimeError, KeyError, Exception):
         pass
     return None
@@ -628,7 +626,8 @@ def incremental_symbols(
         if idx % 10 == 0 and idx > 0:
             try:
                 from src.core.services.mediator.work_queue import (
-                    current_yield_check, YIELD_SLEEP,
+                    YIELD_SLEEP,
+                    current_yield_check,
                 )
                 if current_yield_check():
                     time.sleep(YIELD_SLEEP)
@@ -639,13 +638,13 @@ def incremental_symbols(
         if not abs_path.is_file():
             continue
         try:
-            analysis = registry.parse_file(abs_path, project_root)
-            if analysis is None:
+            parsed = registry.parse_file(abs_path, project_root)
+            if parsed is None:
                 continue
-            for sym in analysis.symbols:
+            for sym in parsed.symbols:
                 entry = IndexSymbolEntry(
                     name=sym.name,
-                    file=analysis.path,
+                    file=parsed.path,
                     line=sym.lineno,
                     kind=sym.kind,
                 )
@@ -1221,7 +1220,8 @@ def register_index(mediator: QueryMediator) -> None:
         _state["symbol_acc"] = incremental_symbols(
             root, delta, _state["symbol_acc"],
         )
-        return _state["symbol_acc"]
+        symbol_acc: dict[str, list[IndexSymbolEntry]] = _state["symbol_acc"]
+        return symbol_acc
 
     tree.register(TreeRegistration(
         path="index.symbols",
@@ -1239,7 +1239,8 @@ def register_index(mediator: QueryMediator) -> None:
         _state["peek_acc"] = incremental_peek(
             root, delta, symbols, scan, _state["peek_acc"],
         )
-        return _state["peek_acc"]
+        peek_acc: dict[str, dict[str, list[dict]]] = _state["peek_acc"]
+        return peek_acc
 
     tree.register(TreeRegistration(
         path="index.peek",

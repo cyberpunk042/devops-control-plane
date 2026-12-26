@@ -14,6 +14,7 @@ Adding a new domain
 
 from __future__ import annotations
 
+import contextlib
 import logging
 
 from src.core.services.mediator.core import QueryMediator
@@ -38,18 +39,17 @@ def register_all(mediator: QueryMediator, *, _debug_checkpoint=None) -> None:
     """
     _cp = _debug_checkpoint or (lambda label: None)
 
-    from .index import register_index
-    from .posture import register_posture
+    from .audit import register_audit
+    from .catalog import register_catalog
+    from .compat import register_compat
+    from .dependencies import register_dependencies
     from .detect import register_detect
     from .devops import register_devops
     from .github import register_github
-    from .audit import register_audit
-    from .catalog import register_catalog
-
-    from .compat import register_compat
+    from .index import register_index
+    from .posture import register_posture
     from .tabmesh import register_tabmesh
     from .timeline import register_timeline
-    from .dependencies import register_dependencies
     _cp("  ↳ domain imports")
 
     register_index(mediator)
@@ -103,13 +103,11 @@ def register_all(mediator: QueryMediator, *, _debug_checkpoint=None) -> None:
         if event_store.count() == 0:
             _seed_events_from_cache(mediator, event_store)
         # Recompute timeline.data now that events are loaded
-        try:
+        with contextlib.suppress(Exception):
             mediator.get("timeline.data", force=True)
-        except Exception:
-            pass
 
     try:
-        from src.core.services.mediator.work_queue import WorkItem, Priority
+        from src.core.services.mediator.work_queue import Priority, WorkItem
         wq = mediator._work_queue
         if wq is not None:
             wq.submit(WorkItem(
@@ -139,12 +137,13 @@ def _seed_events_from_cache(mediator, event_store) -> None:
     the full state immediately, not just after the first cycle.
     """
     import time
-    from src.core.services.events.models import Event
+
     from src.core.services.events.enrichment import (
         derive_event_type,
-        extract_summary,
         extract_result_summary,
+        extract_summary,
     )
+    from src.core.services.events.models import Event
 
     seed_corr = f"seed-{int(time.time())}"
     seeded = 0

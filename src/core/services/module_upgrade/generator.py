@@ -123,9 +123,11 @@ def generate_checklist(
         # Skip generate_module_toml when pyproject.toml already exists
         # (discover_missing_deps handles updating both requirements.txt and pyproject.toml)
         aid = template.get("automation_id", "")
-        if aid == "generate_module_toml":
-            if (ctx.project_root / ctx.module_path / "pyproject.toml").is_file():
-                continue
+        if (
+            aid == "generate_module_toml"
+            and (ctx.project_root / ctx.module_path / "pyproject.toml").is_file()
+        ):
+            continue
 
         step = _materialize_step(template, ctx)
         steps.append(step)
@@ -273,14 +275,13 @@ def _enrich_with_compat_analysis(
         # compat code steps → deps → config → venv → install → test → CI
         deps_steps = []
         config_steps = []
-        venv_steps = []
+        venv_steps: list[dict] = []
         test_steps = []
         ci_steps = []
         other_steps = []
 
         for step in infra_steps:
             aid = step.get("_automation_id", "")
-            cat = step.get("category", "")
 
             if aid.startswith("check_dep_compat") or aid.startswith("update_deps"):
                 deps_steps.append(step)
@@ -459,7 +460,8 @@ def _load_recipe(language: str) -> dict | None:
 
     try:
         with open(recipe_path, encoding="utf-8") as f:
-            return json.load(f)
+            data: dict = json.load(f)
+            return data
     except (OSError, json.JSONDecodeError) as exc:
         logger.error("Failed to load recipe '%s': %s", recipe_path, exc)
         return None
@@ -473,7 +475,8 @@ def _load_common_recipe() -> dict | None:
 
     try:
         with open(common_path, encoding="utf-8") as f:
-            return json.load(f)
+            data: dict = json.load(f)
+            return data
     except (OSError, json.JSONDecodeError) as exc:
         logger.error("Failed to load common recipe: %s", exc)
         return None
@@ -541,7 +544,6 @@ def _fallback_checklist(module_name: str, target: str) -> list[dict]:
     This ensures plan creation never fails — the user always gets
     some checklist to work with, even if the recipe is missing.
     """
-    suffix = uuid.uuid4().hex[:8]
     return [
         {
             "id": f"manual:{uuid.uuid4().hex[:8]}",

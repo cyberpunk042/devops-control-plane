@@ -8,9 +8,7 @@ cache:done / cache:error events on the EventBus.
 from __future__ import annotations
 
 from pathlib import Path
-from unittest.mock import MagicMock, patch, call
-
-import pytest
+from unittest.mock import MagicMock, patch
 
 from src.core.services.mediator.core import QueryMediator
 from src.core.services.mediator.subscribers.eventbus_bridge import (
@@ -18,7 +16,6 @@ from src.core.services.mediator.subscribers.eventbus_bridge import (
     register_eventbus_bridge,
 )
 from src.core.services.mediator.tree import DataTree, TreeRegistration
-
 
 # ── Callback tests ─────────────────────────────────────────────────
 

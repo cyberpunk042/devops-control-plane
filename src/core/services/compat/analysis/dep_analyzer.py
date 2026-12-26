@@ -71,9 +71,12 @@ class DependencyAnalysisResult:
         """Highest minimum Python version among all deps."""
         highest = ""
         for p in self.packages:
-            if p.min_version and not p.unknown:
-                if not highest or _compare_versions(p.min_version, highest) > 0:
-                    highest = p.min_version
+            if (
+                p.min_version
+                and not p.unknown
+                and (not highest or _compare_versions(p.min_version, highest) > 0)
+            ):
+                highest = p.min_version
         return highest
 
     def summary(self) -> dict:
@@ -245,7 +248,8 @@ class DependencyAnalyzer:
             req = urllib.request.Request(url, headers={"Accept": "application/json"})
             with urllib.request.urlopen(req, timeout=10) as resp:
                 if resp.status == 200:
-                    return json.loads(resp.read())
+                    data: dict = json.loads(resp.read())
+                    return data
         except Exception as exc:
             logger.debug("PyPI query failed for %s: %s", package, exc)
         return None

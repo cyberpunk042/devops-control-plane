@@ -12,6 +12,7 @@ detail: >
 domain: service
 
 detection:
+  priority: -4  # often sits beside the code it serves
   files_any_of:
     - buf.yaml
     - buf.gen.yaml

@@ -29,13 +29,14 @@ description: Generates a complete API catalog from Flask route definitions.
 """
 
 from __future__ import annotations
+
 import argparse
 import json
 import os
 import re
 import sys
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 
@@ -61,7 +62,7 @@ def main() -> int:
     print("🔍 Scanning API routes...")
     scanner = ApiRouteScanner(source_dir=source_dir)
     catalog = scanner.scan(project_root)
-    catalog.timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    catalog.timestamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
 
     # Apply scope filter
     if scope:
@@ -180,7 +181,7 @@ def render_markdown(catalog, *, title: str, version: str) -> str:
 
     # Method breakdown
     from collections import Counter
-    method_counts = Counter()
+    method_counts: Counter[str] = Counter()
     for r in catalog.routes:
         for m in r.methods:
             method_counts[m] += 1
@@ -311,12 +312,12 @@ def render_openapi(
     lines.append("info:")
     lines.append(f"  title: {_yaml_str(title)}")
     lines.append(f"  version: {_yaml_str(version)}")
-    lines.append(f"  description: >-")
-    lines.append(f"    Auto-generated API specification from Flask route definitions.")
+    lines.append("  description: >-")
+    lines.append("    Auto-generated API specification from Flask route definitions.")
     lines.append(f"    Generated: {catalog.timestamp}")
     lines.append("servers:")
     lines.append(f"  - url: {base_url}")
-    lines.append(f"    description: Local development")
+    lines.append("    description: Local development")
     lines.append("")
 
     # ── Tags ──
@@ -347,12 +348,12 @@ def render_openapi(
                 lines.append(f"      operationId: {r.function_name}")
                 lines.append(f"      summary: {_yaml_str(r.summary or r.function_name)}")
                 if r.tags:
-                    lines.append(f"      tags:")
+                    lines.append("      tags:")
                     for t in r.tags:
                         lines.append(f"        - {t}")
 
                 if r.description:
-                    lines.append(f"      description: >-")
+                    lines.append("      description: >-")
                     for desc_line in r.description.split("\n"):
                         lines.append(f"        {desc_line.strip()}")
 
@@ -363,9 +364,9 @@ def render_openapi(
                     for p in r.path_params:
                         oa_type = _flask_type_to_openapi(p.type)
                         lines.append(f"        - name: {p.name}")
-                        lines.append(f"          in: path")
-                        lines.append(f"          required: true")
-                        lines.append(f"          schema:")
+                        lines.append("          in: path")
+                        lines.append("          required: true")
+                        lines.append("          schema:")
                         lines.append(f"            type: {oa_type}")
 
                 # Request body
@@ -420,13 +421,13 @@ def render_openapi(
                     lines.append(f"        '{err.status_code}':")
                     desc = err.message or f"Error {err.status_code}"
                     lines.append(f"          description: {_yaml_str(desc)}")
-                    lines.append(f"          content:")
-                    lines.append(f"            application/json:")
-                    lines.append(f"              schema:")
-                    lines.append(f"                type: object")
-                    lines.append(f"                properties:")
-                    lines.append(f"                  error:")
-                    lines.append(f"                    type: string")
+                    lines.append("          content:")
+                    lines.append("            application/json:")
+                    lines.append("              schema:")
+                    lines.append("                type: object")
+                    lines.append("                properties:")
+                    lines.append("                  error:")
+                    lines.append("                    type: string")
 
                 lines.append("")
 
@@ -498,7 +499,7 @@ def _render_bruno_file(route, method: str, *, seq: int) -> str:
     # Meta block
     parts.append("meta {")
     parts.append(f"  name: {route.summary or route.function_name}")
-    parts.append(f"  type: http")
+    parts.append("  type: http")
     parts.append(f"  seq: {seq}")
     parts.append("}\n")
 
@@ -514,9 +515,9 @@ def _render_bruno_file(route, method: str, *, seq: int) -> str:
     parts.append(f"  url: {{{{baseUrl}}}}{url_path}")
 
     if route.request_fields and method_lower in ("post", "put", "patch", "delete"):
-        parts.append(f"  body: json")
+        parts.append("  body: json")
     else:
-        parts.append(f"  body: none")
+        parts.append("  body: none")
 
     parts.append("}\n")
 

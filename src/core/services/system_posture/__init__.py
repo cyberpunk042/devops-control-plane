@@ -24,7 +24,7 @@ from .orchestrator import (
 )
 
 __all__ = [
-    "scan_posture",
-    "get_summary",
     "cache_stats",
+    "get_summary",
+    "scan_posture",
 ]

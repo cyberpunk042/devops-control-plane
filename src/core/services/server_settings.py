@@ -25,6 +25,7 @@ Current settings:
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -84,7 +85,7 @@ def load_settings(project_root: Path) -> dict[str, Any]:
         merged = dict(defaults)
         merged.update(raw)
         return merged
-    except (json.JSONDecodeError, IOError):
+    except (OSError, json.JSONDecodeError):
         return defaults
 
 
@@ -299,7 +300,5 @@ def _rotate_log_on_startup(log_path: Path) -> None:
         reverse=True,
     )
     for old in archives[_MAX_ARCHIVED_LOGS:]:
-        try:
+        with contextlib.suppress(OSError):
             old.unlink()
-        except OSError:
-            pass

@@ -9,8 +9,9 @@ from __future__ import annotations
 
 import ast as _unused_ast  # noqa: F401 — just for type reference
 from abc import ABC, abstractmethod
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any, ClassVar
 
 
 class LanguageBackend(ABC):
@@ -70,6 +71,10 @@ class LanguageBackend(ABC):
         Returns:
             True if the node matches all constraints.
         """
+
+    def _get_parent_map(self, tree: Any) -> dict:
+        """Child→parent map of *tree*; empty when the backend needs none."""
+        return {}
 
     @abstractmethod
     def get_node_context(self, node: Any, tree: Any) -> str:
@@ -137,12 +142,11 @@ class LanguageBackend(ABC):
 class BackendRegistry:
     """Registry of available language backends."""
 
-    _backends: dict[str, type[LanguageBackend]] = {}
+    _backends: ClassVar[dict[str, type[LanguageBackend]]] = {}
 
     @classmethod
     def register(cls, backend_class: type[LanguageBackend]) -> None:
         """Register a backend class."""
-        lang_id = backend_class.language_id.fget(None)  # type: ignore[union-attr]
         # Instantiate to get language_id properly
         try:
             instance = backend_class()

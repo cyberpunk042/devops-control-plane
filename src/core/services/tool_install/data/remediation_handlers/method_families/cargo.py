@@ -6,7 +6,6 @@ Pure data, no logic.
 
 from __future__ import annotations
 
-
 _CARGO_HANDLERS: list[dict] = [
         {
             "pattern": r"requires rustc (\d+\.\d+(?:\.\d+)?)\s+or newer.*?"

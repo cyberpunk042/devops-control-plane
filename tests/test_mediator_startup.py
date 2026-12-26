@@ -17,7 +17,6 @@ from src.core.services.mediator.core import QueryMediator
 from src.core.services.mediator.registrations import register_all
 from src.core.services.mediator.tree import DataTree
 
-
 # ── Fixtures ───────────────────────────────────────────────────────
 
 
@@ -39,35 +38,39 @@ def mediator_startup() -> QueryMediator:
 
 
 class TestAllDomainsRegistered:
-    """After startup, all five domains should have their nodes."""
+    """After startup, every domain should have their nodes."""
 
     def test_total_node_count(
         self, mediator_startup: QueryMediator
     ) -> None:
-        """Should have 61 registered nodes (9 index + 14 detect + 14 devops + 6 posture + 3 github + 11 audit + 4 catalog)."""
+        """91 nodes: 10 index, 14 detect, 14 devops, 7 posture, 3 github, 11 audit,
+        4 catalog, 2 compat, 1 tabmesh, 7 dependency, 13 timeline + 5 sources."""
         paths = mediator_startup.tree.all_paths()
-        assert len(paths) == 62, (
-            f"Expected 61 nodes, got {len(paths)}: {sorted(paths)}"
+        assert len(paths) == 91, (
+            f"Expected 91 nodes, got {len(paths)}: {sorted(paths)}"
         )
 
-    def test_seven_domains_present(
+    def test_all_domains_present(
         self, mediator_startup: QueryMediator
     ) -> None:
-        """All seven top-level branches should exist."""
+        """All eleven top-level branches should exist."""
         top = mediator_startup.tree.children("")
         names = sorted(c.path for c in top)
-        assert names == ["audit", "catalog", "detect", "devops", "github", "index", "posture"], (
-            f"Expected 7 domains, got: {names}"
+        assert names == [
+            "audit", "catalog", "compat", "dependency", "detect", "devops",
+            "github", "index", "posture", "tabmesh", "timeline",
+        ], (
+            f"Expected 11 domains, got: {names}"
         )
 
     def test_index_nodes_present(
         self, mediator_startup: QueryMediator
     ) -> None:
-        """All 9 index nodes registered."""
+        """All 10 index nodes registered."""
         expected = {
             "index.scan", "index.delta", "index.files", "index.dirs",
             "index.paths", "index.classify", "index.symbols",
-            "index.peek", "index.stats",
+            "index.peek", "index.stats", "index.view",
         }
         paths = set(mediator_startup.tree.all_paths())
         missing = expected - paths
@@ -90,9 +93,9 @@ class TestAllDomainsRegistered:
     def test_posture_nodes_present(
         self, mediator_startup: QueryMediator
     ) -> None:
-        """All 6 posture nodes registered."""
+        """All 7 posture nodes registered."""
         posture = {p for p in mediator_startup.tree.all_paths() if p.startswith("posture.")}
-        assert len(posture) == 6
+        assert len(posture) == 7
 
     def test_github_nodes_present(
         self, mediator_startup: QueryMediator
@@ -223,9 +226,9 @@ class TestDiagAfterStartup:
     def test_diag_summary(
         self, mediator_startup: QueryMediator
     ) -> None:
-        """diag() should show 61 registered nodes."""
+        """diag() should show 91 registered nodes."""
         info = mediator_startup.diag()
-        assert info["tree"]["registered"] == 62
+        assert info["tree"]["registered"] == 91
 
     def test_diag_node_detail(
         self, mediator_startup: QueryMediator

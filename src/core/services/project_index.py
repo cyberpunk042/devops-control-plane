@@ -27,6 +27,7 @@ mtime, the cache is stale and a background rebuild is triggered.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -193,10 +194,8 @@ def _build_index_from_mediator(m) -> ProjectIndex:  # type: ignore[no-untyped-de
         idx.dir_map = {}
 
     # All paths
-    try:
+    with contextlib.suppress(Exception):
         idx.all_paths = m.get("index.paths")["data"] or set()
-    except Exception:
-        pass
 
     # File count
     idx.file_count = len(scan_data)
@@ -483,9 +482,8 @@ def _build_peek_cache(project_root: Path, index: ProjectIndex) -> None:
     t0 = time.perf_counter()
 
     from src.core.services.peek import (
-        scan_and_resolve_all,
-        build_symbol_index,
         SymbolEntry,
+        scan_and_resolve_all,
     )
 
     # Convert our IndexSymbolEntry map → peek's SymbolEntry map

@@ -19,12 +19,12 @@ Each generator yields dicts like:
 
 from __future__ import annotations
 
-import json
+import contextlib
 import logging
-import re
 import time
+from collections.abc import Generator
 from pathlib import Path
-from typing import TYPE_CHECKING, Generator
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from ..context import UpgradeContext
@@ -43,7 +43,7 @@ def wizard_dep_scan(ctx: UpgradeContext) -> Generator[dict, None, None]:
     target = ctx.target_floor
     module_dir = ctx.project_root / ctx.module_path
 
-    yield {"type": "wizard_start", "title": f"Checking dependency compatibility", "total_steps": 3}
+    yield {"type": "wizard_start", "title": "Checking dependency compatibility", "total_steps": 3}
 
     # ── Step 1: Scan dependencies ────────────────────────────────
     yield {"type": "step_start", "step": 0, "label": "Scanning dependencies"}
@@ -139,7 +139,7 @@ def wizard_dep_scan(ctx: UpgradeContext) -> Generator[dict, None, None]:
             if alts:
                 yield {"type": "log", "step": 2, "line": f"  Found {len(alts)} compatible version(s)"}
             elif alt_finder:
-                yield {"type": "log", "step": 2, "line": f"  No compatible versions found"}
+                yield {"type": "log", "step": 2, "line": "  No compatible versions found"}
 
         elapsed = int((time.time() - t0) * 1000)
         yield {"type": "step_done", "step": 2, "elapsed_ms": elapsed}
@@ -322,7 +322,7 @@ def wizard_batch(
     yield {"type": "wizard_start", "title": f"Running {total} automation steps", "total_steps": total}
 
     from . import get_handler_registry
-    from .executor import _get_plan_target, _mark_step_done
+    from .executor import _mark_step_done
 
     registry = get_handler_registry()
     completed = 0
@@ -331,7 +331,7 @@ def wizard_batch(
     # Set auto_fix on context so fix handlers know whether to modify files
     ctx.auto_fix = auto_fix
 
-    for idx, (step_id, label) in enumerate(zip(step_ids, step_labels)):
+    for idx, (step_id, label) in enumerate(zip(step_ids, step_labels, strict=False)):
         automation_id = step_id.split(":")[0] if ":" in step_id else ""
 
         yield {"type": "step_start", "step": idx, "label": label, "total": total}
@@ -347,9 +347,9 @@ def wizard_batch(
             break
 
         # Determine mode: steps that modify files use preview when auto_fix is OFF
-        _FIX_PREFIXES = ("fix_compat_auto", "add_future_annotations", "discover_missing_deps")
+        _fix_prefixes = ("fix_compat_auto", "add_future_annotations", "discover_missing_deps")
         base_aid = automation_id.split("__")[0] if "__" in automation_id else automation_id
-        is_fix_step = base_aid in _FIX_PREFIXES
+        is_fix_step = base_aid in _fix_prefixes
         mode = "execute"
         if is_fix_step and not auto_fix:
             mode = "preview"
@@ -468,10 +468,8 @@ def wizard_batch(
                     pkg = dep.get("package", "")
                     alts = []
                     if alt_finder and target_parts:
-                        try:
+                        with contextlib.suppress(Exception):
                             alts = alt_finder(pkg, target_parts, ctx.target_floor)[:5]
-                        except Exception:
-                            pass
                     if alts:
                         yield {"type": "log", "step": idx, "line": f"  📦 {pkg}: {len(alts)} compatible version(s) available"}
                     else:

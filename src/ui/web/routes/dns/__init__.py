@@ -13,7 +13,6 @@ Endpoints:
 
 from __future__ import annotations
 
-
 from flask import Blueprint, jsonify, request
 
 from src.core.services.dns import cdn_ops as dns_cdn_ops

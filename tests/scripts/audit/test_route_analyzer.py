@@ -14,7 +14,6 @@ from src.core.data.script_templates.audit.route_analyzer import (
     detect_framework,
 )
 
-
 # ═══════════════════════════════════════════════════════════════════
 #  RouteInfo
 # ═══════════════════════════════════════════════════════════════════

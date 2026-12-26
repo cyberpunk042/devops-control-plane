@@ -10,12 +10,12 @@ from __future__ import annotations
 import json
 import shutil
 import time
-from pathlib import Path
-
 import uuid
+from pathlib import Path
 
 from src.core.services.events.emit import emit_event
 from src.core.services.pages_builders import get_builder
+
 from .engine import (
     PAGES_WORKSPACE,
     ensure_gitignore,
@@ -107,8 +107,9 @@ def build_segment_stream(
     chain_id = f"pages-build:{uuid.uuid4().hex[:8]}"
 
     emit_event(
-        "pages.build.started", chain_id,
-        f"Build started: {name} ({segment.builder})",
+        "pages.build.started",
+        correlation_id=chain_id,
+        summary=f"Build started: {name} ({segment.builder})",
         detail={"segment": name, "builder": segment.builder,
                 "stages": len(stages_info)},
     )
@@ -153,8 +154,9 @@ def build_segment_stream(
 
         if status == "done":
             emit_event(
-                "pages.build.stage.done", chain_id,
-                f"Stage done: {si.label} ({stage_ms}ms)",
+                "pages.build.stage.done",
+                correlation_id=chain_id,
+                summary=f"Stage done: {si.label} ({stage_ms}ms)",
                 detail={"segment": name, "stage": si.name,
                         "label": si.label, "duration_ms": stage_ms},
                 duration_ms=stage_ms,
@@ -165,8 +167,9 @@ def build_segment_stream(
             }
         else:
             emit_event(
-                "pages.build.stage.failed", chain_id,
-                f"Stage failed: {si.label} — {error[:80]}",
+                "pages.build.stage.failed",
+                correlation_id=chain_id,
+                summary=f"Stage failed: {si.label} — {error[:80]}",
                 detail={"segment": name, "stage": si.name,
                         "label": si.label, "error": error[:200],
                         "duration_ms": stage_ms},
@@ -214,7 +217,8 @@ def build_segment_stream(
 
     emit_event(
         "pages.build.completed" if all_ok else "pages.build.failed",
-        chain_id, summary,
+        correlation_id=chain_id,
+        summary=summary,
         detail={
             "segment": name, "builder": segment.builder,
             "stages_completed": len(completed_stages),

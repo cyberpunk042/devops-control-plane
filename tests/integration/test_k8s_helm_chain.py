@@ -7,15 +7,16 @@ into Helm chart generation via generate_helm_chart().
 
 from __future__ import annotations
 
-import yaml
-import pytest
 from pathlib import Path
 
-from src.core.services.k8s_helm_generate import (
-    generate_helm_chart,
+import pytest
+import yaml
+
+from src.core.services.k8s.helm_generate import (
     _build_values_yaml,
-    _sanitize_chart_name,
     _chart_name,
+    _sanitize_chart_name,
+    generate_helm_chart,
 )
 
 pytestmark = pytest.mark.integration
@@ -128,7 +129,7 @@ class TestChartGeneration:
 
     def test_chart_yaml_created(self, tmp_path: Path):
         """Chart.yaml generated with correct fields."""
-        result = _gen({}, tmp_path)
+        _gen({}, tmp_path)
         chart_yaml = tmp_path / "charts" / "api" / "Chart.yaml"
         assert chart_yaml.exists()
         parsed = yaml.safe_load(chart_yaml.read_text())
@@ -139,7 +140,7 @@ class TestChartGeneration:
 
     def test_values_yaml_created(self, tmp_path: Path):
         """values.yaml generated and valid YAML."""
-        result = _gen({}, tmp_path)
+        _gen({}, tmp_path)
         values_file = tmp_path / "charts" / "api" / "values.yaml"
         assert values_file.exists()
         parsed = yaml.safe_load(values_file.read_text())
@@ -148,7 +149,7 @@ class TestChartGeneration:
 
     def test_templates_directory(self, tmp_path: Path):
         """templates/ contains deployment, service, helpers, notes."""
-        result = _gen({"_services": [_svc(port=8000)]}, tmp_path)
+        _gen({"_services": [_svc(port=8000)]}, tmp_path)
         tpl_dir = tmp_path / "charts" / "api" / "templates"
         assert tpl_dir.is_dir()
         assert (tpl_dir / "deployment.yaml").exists()
@@ -160,28 +161,28 @@ class TestChartGeneration:
     def test_configmap_only_when_literal_vars(self, tmp_path: Path):
         """configmap.yaml only generated when literal env vars exist."""
         # Without literal env vars
-        result = _gen({"_services": [_svc()]}, tmp_path)
+        _gen({"_services": [_svc()]}, tmp_path)
         tpl_dir = tmp_path / "charts" / "api" / "templates"
         assert not (tpl_dir / "configmap.yaml").exists()
 
     def test_configmap_with_literal_vars(self, tmp_path: Path):
         """configmap.yaml generated when literal env vars exist."""
         svc = _svc(env=[{"key": "FOO", "value": "bar", "type": "literal"}])
-        result = _gen({"_services": [svc]}, tmp_path)
+        _gen({"_services": [svc]}, tmp_path)
         tpl_dir = tmp_path / "charts" / "api" / "templates"
         assert (tpl_dir / "configmap.yaml").exists()
 
     def test_secret_only_when_secret_vars(self, tmp_path: Path):
         """secret.yaml only generated when secret env vars exist."""
         # Without secret env vars
-        result = _gen({"_services": [_svc()]}, tmp_path)
+        _gen({"_services": [_svc()]}, tmp_path)
         tpl_dir = tmp_path / "charts" / "api" / "templates"
         assert not (tpl_dir / "secret.yaml").exists()
 
     def test_secret_with_secret_vars(self, tmp_path: Path):
         """secret.yaml generated when secret env vars exist."""
         svc = _svc(env=[{"key": "DB_PASS", "type": "secret"}])
-        result = _gen({"_services": [svc]}, tmp_path)
+        _gen({"_services": [svc]}, tmp_path)
         tpl_dir = tmp_path / "charts" / "api" / "templates"
         assert (tpl_dir / "secret.yaml").exists()
 
@@ -192,7 +193,7 @@ class TestChartGeneration:
 
     def test_helmignore_created(self, tmp_path: Path):
         """`.helmignore` file generated."""
-        result = _gen({}, tmp_path)
+        _gen({}, tmp_path)
         helmignore = tmp_path / "charts" / "api" / ".helmignore"
         assert helmignore.exists()
         content = helmignore.read_text()
@@ -200,7 +201,7 @@ class TestChartGeneration:
 
     def test_per_env_values_files(self, tmp_path: Path):
         """Per-environment values-{env}.yaml files generated."""
-        result = _gen({
+        _gen({
             "environments": ["dev", "staging", "prod"],
         }, tmp_path)
         chart_dir = tmp_path / "charts" / "api"
@@ -282,7 +283,7 @@ class TestNamespaceInHelmReleases:
 
     def test_namespace_in_release(self):
         """Namespace → Helm release namespace field."""
-        from src.core.services.k8s_wizard_generate import _build_helm_releases
+        from src.core.services.k8s.wizard_generate import _build_helm_releases
         data = {
             "namespace": "production",
             "_services": [_svc()],
@@ -294,14 +295,14 @@ class TestNamespaceInHelmReleases:
 
     def test_no_namespace_no_field(self):
         """No namespace → no namespace field in release."""
-        from src.core.services.k8s_wizard_generate import _build_helm_releases
+        from src.core.services.k8s.wizard_generate import _build_helm_releases
         data = {"_services": [_svc()]}
         releases = _build_helm_releases(data)
         assert "namespace" not in releases[0]
 
     def test_helm_chart_path(self):
         """helmChartPath → release chartPath."""
-        from src.core.services.k8s_wizard_generate import _build_helm_releases
+        from src.core.services.k8s.wizard_generate import _build_helm_releases
         data = {
             "helmChartPath": "charts/api",
             "_services": [_svc()],
@@ -311,7 +312,7 @@ class TestNamespaceInHelmReleases:
 
     def test_values_files_flow(self):
         """helmValuesFiles → release valuesFiles."""
-        from src.core.services.k8s_wizard_generate import _build_helm_releases
+        from src.core.services.k8s.wizard_generate import _build_helm_releases
         data = {
             "helmValuesFiles": ["values.yaml", "values-prod.yaml"],
             "_services": [_svc()],

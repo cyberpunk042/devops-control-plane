@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Callable
 from pathlib import Path
-
 
 # ══════════════════════════════════════════════════════════════════
 #  Manifest parsers — extract dependency names + versions
@@ -221,7 +221,7 @@ def _parse_mix_exs(path: Path) -> list[dict]:
 
 
 # Routing table: file → parser
-PARSERS: dict[str, callable] = {
+PARSERS: dict[str, Callable[..., list[dict]]] = {
     "requirements.txt": _parse_requirements_txt,
     "requirements-dev.txt": lambda p: [
         {**d, "dev": True} for d in _parse_requirements_txt(p)

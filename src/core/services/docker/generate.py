@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 from pathlib import Path
 from typing import Any
 
+from src.core.services.audit_helpers import make_auditor
+
 logger = logging.getLogger(__name__)
 
-
-from src.core.services.audit_helpers import make_auditor
 
 _audit = make_auditor("docker")
 
@@ -265,8 +266,8 @@ def generate_compose_from_wizard(
                     tofile="b/docker-compose.yml",
                     lineterm="",
                 ))
-                added = sum(1 for l in diff_lines if l.startswith("+") and not l.startswith("+++"))
-                removed = sum(1 for l in diff_lines if l.startswith("-") and not l.startswith("---"))
+                added = sum(1 for line in diff_lines if line.startswith("+") and not line.startswith("+++"))
+                removed = sum(1 for line in diff_lines if line.startswith("-") and not line.startswith("---"))
                 diff_text = "\n".join(diff_lines[:50])
                 if len(diff_lines) > 50:
                     diff_text += f"\n... ({len(diff_lines) - 50} more lines)"
@@ -330,10 +331,8 @@ def write_generated_file(project_root: Path, file_data: dict) -> dict:
     # Capture old content for diff if overwriting
     old_content = ""
     if was_override:
-        try:
+        with contextlib.suppress(OSError):
             old_content = target.read_text(encoding="utf-8", errors="ignore")
-        except OSError:
-            pass
 
     target.write_text(content, encoding="utf-8")
     logger.info("Wrote generated file: %s", target)
@@ -352,8 +351,8 @@ def write_generated_file(project_root: Path, file_data: dict) -> dict:
             tofile=f"b/{rel_path}",
             lineterm="",
         ))
-        added = sum(1 for l in diff_lines if l.startswith("+") and not l.startswith("+++"))
-        removed = sum(1 for l in diff_lines if l.startswith("-") and not l.startswith("---"))
+        added = sum(1 for line in diff_lines if line.startswith("+") and not line.startswith("+++"))
+        removed = sum(1 for line in diff_lines if line.startswith("-") and not line.startswith("---"))
         diff_text = "\n".join(diff_lines[:50])
         if len(diff_lines) > 50:
             diff_text += f"\n... ({len(diff_lines) - 50} more lines)"

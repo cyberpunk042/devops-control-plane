@@ -38,17 +38,14 @@ mediator resolution cycle — sources are cached by the mediator.
 from __future__ import annotations
 
 import logging
-import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from src.core.services.mediator.core import QueryMediator
 from src.core.services.mediator.tree import TreeRegistration
 from src.core.services.timeline.models import (
-    Actor,
     ChainRole,
     EntryStatus,
-    Locality,
     Severity,
     Source,
     TimelineEntry,
@@ -146,7 +143,7 @@ def _build_calendar(entries: list[TimelineEntry]) -> list[dict[str, Any]]:
     """Build per-day counts for the Calendar navigator."""
     day_map: dict[str, dict] = {}
     for e in entries:
-        d = datetime.fromtimestamp(e.ts, tz=timezone.utc)
+        d = datetime.fromtimestamp(e.ts, tz=UTC)
         key = d.strftime("%Y-%m-%d")
         if key not in day_map:
             day_map[key] = {"date": key, "count": 0, "has_failure": False}
@@ -280,11 +277,11 @@ def register_timeline(mediator: QueryMediator) -> None:
         all_entry_dicts.sort(key=lambda d: d.get("ts", 0), reverse=True)
 
         # ── Build chains and calendar from event store ────────────
-        chains_data = []
-        calendar_data = []
+        chains_data: list[dict[str, Any]] = []
+        calendar_data: list[dict[str, Any]] = []
         if event_store and event_store.count() > 0:
-            from src.core.services.events.projections.chains import ChainProjection
             from src.core.services.events.projections.calendar import CalendarProjection
+            from src.core.services.events.projections.chains import ChainProjection
             chains_data = ChainProjection(event_store).build()
             calendar_data = CalendarProjection(event_store).build()
 
@@ -318,6 +315,7 @@ def register_timeline(mediator: QueryMediator) -> None:
         chains_data.sort(key=lambda c: c.get("last_ts", 0), reverse=True)
 
         # Build facets: start from event store, merge external adapters
+        facets: dict[str, Any]
         if event_store and event_store.count() > 0:
             from src.core.services.events.projections.domains import DomainProjection
             facets = DomainProjection(event_store).build()

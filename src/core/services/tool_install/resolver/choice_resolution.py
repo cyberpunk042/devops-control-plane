@@ -7,7 +7,6 @@ Resolves user choices and input values into concrete plan parameters.
 from __future__ import annotations
 
 import logging
-import re
 import shutil
 import subprocess
 import time
@@ -75,7 +74,7 @@ def _resolve_choice_option(
         for key, expected in hw.items():
             # Dot-path resolution into system_profile
             parts = key.split(".")
-            val = system_profile
+            val: Any = system_profile
             for p in parts:
                 if isinstance(val, dict):
                     val = val.get(p)
@@ -114,11 +113,7 @@ def _resolve_choice_option(
         for h in hw:
             gpu = system_profile.get("gpu", {})
             found = False
-            if "nvidia" in h.lower() and gpu.get("nvidia", {}).get("present"):
-                found = True
-            elif "amd" in h.lower() and gpu.get("amd", {}).get("present"):
-                found = True
-            elif "intel" in h.lower() and gpu.get("intel", {}).get("present"):
+            if ("nvidia" in h.lower() and gpu.get("nvidia", {}).get("present")) or ("amd" in h.lower() and gpu.get("amd", {}).get("present")) or ("intel" in h.lower() and gpu.get("intel", {}).get("present")):
                 found = True
             if not found:
                 failures.append({
@@ -208,11 +203,11 @@ def _input_condition_met(
             expected = cond.get("equals")
             actual = answers.get(choice_id)
             if expected is not None:
-                return actual == expected
+                return bool(actual == expected)
             # "not_equals"
             not_expected = cond.get("not_equals")
             if not_expected is not None:
-                return actual != not_expected
+                return bool(actual != not_expected)
             return actual is not None
 
         # Profile-dependent: {"profile": "has_systemd", "equals": True}
@@ -220,7 +215,7 @@ def _input_condition_met(
             key = cond["profile"]
             expected = cond.get("equals")
             parts = key.split(".")
-            val = system_profile
+            val: Any = system_profile
             for p in parts:
                 if isinstance(val, dict):
                     val = val.get(p)
@@ -228,7 +223,7 @@ def _input_condition_met(
                     val = None
                     break
             if expected is not None:
-                return val == expected
+                return bool(val == expected)
             return bool(val)
 
     return True
@@ -273,7 +268,7 @@ def resolve_choices(
         # Run the full verify command to check if deps are actually working
         try:
             subprocess.run(
-                [cli] + list(cli_verify),
+                [cli, *list(cli_verify)],
                 capture_output=True, timeout=10,
             ).check_returncode()
             return {
@@ -350,7 +345,6 @@ def resolve_choices(
             repo = version_choice.get("github_repo", "")
             cache_ttl = version_choice.get("cache_ttl", 3600)
             max_versions = version_choice.get("max_versions", 10)
-            asset_pattern = version_choice.get("asset_pattern", "")
 
             dynamic_options: list[dict] = []
             fetch_error: str | None = None
@@ -364,8 +358,8 @@ def resolve_choices(
                 else:
                     # Fetch from GitHub API
                     try:
-                        import urllib.request
                         import json as _json
+                        import urllib.request
 
                         api_url = f"https://api.github.com/repos/{repo}/releases"
                         req = urllib.request.Request(
@@ -548,8 +542,8 @@ def _apply_inputs(
 
     Returns a new recipe dict with templates substituted.
     """
-    import os
     import multiprocessing
+    import os
 
     # Build substitution map: user answers + built-in variables
     subs: dict[str, str] = {
@@ -568,7 +562,7 @@ def _apply_inputs(
 
     def _sub_list(lst: list) -> list:
         """Recursively substitute in a list (command args)."""
-        result = []
+        result: list = []
         for item in lst:
             if isinstance(item, str):
                 result.append(_sub_str(item))
@@ -582,7 +576,7 @@ def _apply_inputs(
 
     def _sub_dict(d: dict) -> dict:
         """Recursively substitute in a dict."""
-        result = {}
+        result: dict = {}
         for k, v in d.items():
             if isinstance(v, str):
                 result[k] = _sub_str(v)

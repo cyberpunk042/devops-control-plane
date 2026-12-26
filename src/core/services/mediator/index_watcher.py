@@ -40,9 +40,9 @@ import os
 import threading
 import time
 from pathlib import Path
-from src.core.services.mediator.core import _check_mtime
+from typing import TYPE_CHECKING, Any
 
-from typing import TYPE_CHECKING
+from src.core.services.mediator.core import _check_mtime
 
 if TYPE_CHECKING:
     from src.core.services.mediator.core import QueryMediator
@@ -55,7 +55,7 @@ POLL_INTERVAL_S = 5.0
 # ── Runtime-mutable watcher state ───────────────────────────────
 # Read by the poll loop each iteration so config changes take effect
 # without restarting the thread.
-watcher_state: dict[str, object] = {
+watcher_state: dict[str, Any] = {
     "poll_interval": POLL_INTERVAL_S,
     "smart_dispatch": True,
     "enabled": True,
@@ -78,7 +78,7 @@ _SKIP_DIRS = frozenset({
 
 def start_index_watcher(
     project_root: Path,
-    mediator: "QueryMediator",
+    mediator: QueryMediator,
     *,
     poll_interval: float = POLL_INTERVAL_S,
 ) -> threading.Thread:
@@ -151,7 +151,7 @@ def scan_dir_mtimes(project_root: Path) -> dict[str, float]:
 
 def _poll_loop(
     project_root: Path,
-    mediator: "QueryMediator",
+    mediator: QueryMediator,
     poll_interval: float,
 ) -> None:
     """Main poll loop — runs forever until process exits.
@@ -176,7 +176,7 @@ def _poll_loop(
     #   FAST — must run first, sequentially (~45ms total)
     #   SLOW — can run in parallel with detect/devops/posture
     #   Peek + symbols are gated by server setting (checked each cycle)
-    _FAST_INDEX = [
+    _fast_index = [
         "index.scan",      # root — scans filesystem (~25ms)
         "index.delta",     # depends on scan — diffs against prev (~5ms)
         "index.files",     # depends on scan — filename→paths map (~2ms)
@@ -184,10 +184,10 @@ def _poll_loop(
         "index.paths",     # depends on scan — flat path set (~1ms)
         "index.classify",  # depends on scan — language/framework detection (~10ms)
     ]
-    _SLOW_INDEX_ALWAYS = [
+    _slow_index_always = [
         "index.stats",     # depends on all index nodes (~1ms)
     ]
-    _SLOW_INDEX_PEEK = [
+    _slow_index_peek = [
         "index.symbols",   # depends on delta — symbol index (cold ~30s, warm <1ms)
         "index.peek",      # depends on delta+symbols+scan — peek cache (cold ~2s, warm <100ms)
     ]
@@ -196,10 +196,10 @@ def _poll_loop(
         """Return SLOW_INDEX list, excluding peek+symbols if disabled."""
         from src.core.services.server_settings import is_peek_symbols_enabled
         if is_peek_symbols_enabled(project_root):
-            return _SLOW_INDEX_PEEK + _SLOW_INDEX_ALWAYS
+            return _slow_index_peek + _slow_index_always
         else:
             logger.debug("[IndexWatcher] Peek & Symbols disabled — skipping index.symbols + index.peek")
-            return _SLOW_INDEX_ALWAYS
+            return _slow_index_always
 
 
 
@@ -324,12 +324,12 @@ def _poll_loop(
             # ── Phase 1: Fast index nodes (sequential, ~45ms) ──
             # Skipped on warm start — index nodes already cached from disk.
             import datetime as _dt
-            _cycle_id = f"cycle-{_dt.datetime.now(_dt.timezone.utc).strftime('%Y%m%d-%H%M%S')}"
+            _cycle_id = f"cycle-{_dt.datetime.now(_dt.UTC).strftime('%Y%m%d-%H%M%S')}"
             _cycle_start_t = time.time()
             _cycle_op = None
             if not _warm:
                 _slow_index = _get_slow_index()
-                _all_index = _FAST_INDEX + _slow_index
+                _all_index = _fast_index + _slow_index
 
                 # Start a tracked index cycle
                 from src.core.observability.console import console_cycle_start
@@ -379,7 +379,7 @@ def _poll_loop(
 
                 t0 = time.time()
                 fast_ok = 0
-                for i, path in enumerate(_FAST_INDEX):
+                for i, path in enumerate(_fast_index):
                     _publish_progress("index:node:start", {
                         "path": path,
                         "step": i + 1,
@@ -418,7 +418,7 @@ def _poll_loop(
                 fast_elapsed = time.time() - t0
                 logger.info(
                     "[IndexWatcher] fast index: %d/%d nodes in %.1fms",
-                    fast_ok, len(_FAST_INDEX), fast_elapsed * 1000,
+                    fast_ok, len(_fast_index), fast_elapsed * 1000,
                 )
 
              # ── Phase 2: Tiered background dispatch ──────────────────
@@ -446,15 +446,18 @@ def _poll_loop(
             # duplicate work.
             try:
                 from .config import (
-                    TIER_PATHS, AUDIT_L0L1, AUDIT_L2, INDEX_PASSIVE,
+                    AUDIT_L0L1,
+                    AUDIT_L2,
+                    INDEX_PASSIVE,
+                    TIER_PATHS,
                 )
                 from .work_queue import Priority
 
                 # ── Build tier path lists ────────────────────────────
-                _T1_PATHS = TIER_PATHS["T1:visible"]
-                _T2_PATHS = TIER_PATHS["T2:infra"]
-                _T3_PATHS = TIER_PATHS["T3:heavy"]
-                _T5_PATHS = TIER_PATHS["T5:aggregate"]
+                _t1_paths = TIER_PATHS["T1:visible"]
+                _t2_paths = TIER_PATHS["T2:infra"]
+                _t3_paths = TIER_PATHS["T3:heavy"]
+                _t5_paths = TIER_PATHS["T5:aggregate"]
 
                 all_paths = mediator.tree.all_paths()
                 posture_paths = [
@@ -469,16 +472,16 @@ def _poll_loop(
 
                 # T1: user-visible devops data (light, fast)
                 tier1_paths = (
-                    [p for p in all_paths if p in _T1_PATHS]
+                    [p for p in all_paths if p in _t1_paths]
                     + catalog_paths
                 )
                 # T2: infrastructure devops + github
                 tier2_paths = (
-                    [p for p in all_paths if p in _T2_PATHS]
+                    [p for p in all_paths if p in _t2_paths]
                     + github_paths
                 )
                 # T3: heavy scans
-                tier3_paths = [p for p in all_paths if p in _T3_PATHS]
+                tier3_paths = [p for p in all_paths if p in _t3_paths]
 
                 # T4: slow index nodes (background metadata)
                 # Excludes peek/symbols — those go to T7.
@@ -492,7 +495,7 @@ def _poll_loop(
                 else:
                     # Cold start: slow index nodes (exclude passive)
                     tier4_paths = [
-                        p for p in list(_get_slow_index()) + ["index.view"]
+                        p for p in [*list(_get_slow_index()), "index.view"]
                         if p not in INDEX_PASSIVE
                     ]
 
@@ -502,7 +505,7 @@ def _poll_loop(
                     if p.startswith("timeline.") and p != "timeline.data"
                 ]
                 tier5_paths = (
-                    [p for p in all_paths if p in _T5_PATHS]
+                    [p for p in all_paths if p in _t5_paths]
                     + posture_paths
                     + timeline_paths
                     + [p for p in all_paths if p in AUDIT_L0L1]
@@ -611,19 +614,26 @@ def _poll_loop(
                         remaining_tiers: list[tuple[str, list[str], int]],
                         _cid: str = _cycle_id,
                         _cstart: float = _cycle_start_t,
+                        _op: Any = _cycle_op,
+                        _total: list[int] = total_dispatched,
                     ) -> None:
-                        """Dispatch the first tier in the list, chain the rest."""
+                        """Dispatch the first tier in the list, chain the rest.
+
+                        Callbacks can outlive this pass of the watch loop, so
+                        everything per-cycle is bound here, not read from the
+                        loop (which may already be on the next cycle).
+                        """
                         if not remaining_tiers:
                             _publish_progress("index:tiers:done", {
-                                "total_dispatched": total_dispatched[0],
+                                "total_dispatched": _total[0],
                             })
                             # End the tracked cycle operation
                             try:
                                 tracker = mediator._tracker
-                                if tracker and _cycle_op:
+                                if tracker and _op:
                                     tracker.end(
-                                        _cycle_op, "ok",
-                                        f"Index cycle: {total_dispatched[0]} nodes",
+                                        _op, "ok",
+                                        f"Index cycle: {_total[0]} nodes",
                                     )
                             except Exception:
                                 pass
@@ -637,7 +647,7 @@ def _poll_loop(
                                         type="index.cycle.completed",
                                         correlation_id=_cid,
                                         source="watcher",
-                                        summary=f"Index cycle: {total_dispatched[0]} nodes dispatched",
+                                        summary=f"Index cycle: {_total[0]} nodes dispatched",
                                     ))
                             except Exception:
                                 pass
@@ -645,7 +655,7 @@ def _poll_loop(
                             try:
                                 from src.core.observability.console import console_cycle_done
                                 _cycle_elapsed = int((time.time() - _cstart) * 1000)
-                                console_cycle_done(_cid, total_dispatched[0], _cycle_elapsed)
+                                console_cycle_done(_cid, _total[0], _cycle_elapsed)
                             except Exception:
                                 pass
                             # Force recompute timeline.data so SSE pushes new events.
@@ -689,8 +699,8 @@ def _poll_loop(
                             # Resume tracker on this thread for the next tier dispatch
                             try:
                                 tracker = mediator._tracker
-                                if tracker and _cycle_op:
-                                    tracker.resume(_cycle_op)
+                                if tracker and _op:
+                                    tracker.resume(_op)
                             except Exception:
                                 pass
                             # Re-set correlation for event sourcing
@@ -716,9 +726,9 @@ def _poll_loop(
                                 tier_name, len(tier_paths),
                             )
                             # Dispatch next tier
-                            _make_tier_dispatcher(rest)
+                            _make_tier_dispatcher(rest, _cid, _cstart, _op, _total)
 
-                        total_dispatched[0] += len(tier_paths)
+                        _total[0] += len(tier_paths)
 
                         mediator.dispatch(
                             *tier_paths,
@@ -759,7 +769,7 @@ def _poll_loop(
                 logger.info(
                     "[IndexWatcher] cycle done: fast %d/%d in %.0fms, "
                     "%d nodes dispatched to background",
-                    fast_ok, len(_FAST_INDEX), fast_elapsed * 1000,
+                    fast_ok, len(_fast_index), fast_elapsed * 1000,
                     total_dispatched[0] if isinstance(total_dispatched, list) else 0,
                 )
 
@@ -813,9 +823,7 @@ def _publish_progress(event_type: str, data: dict) -> None:
 def _data_size(data: object) -> dict:
     """Extract size information from computed data for observability."""
     info: dict = {}
-    if isinstance(data, dict):
-        info["entries"] = len(data)
-    elif isinstance(data, (list, set, frozenset)):
+    if isinstance(data, (dict, list, set, frozenset)):
         info["entries"] = len(data)
     if hasattr(data, "empty"):
         info["empty"] = bool(data.empty)

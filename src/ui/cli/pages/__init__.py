@@ -12,7 +12,6 @@ Sub-modules:
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 import click
@@ -33,4 +32,4 @@ def pages() -> None:
     """GitHub Pages — build, deploy, and manage page segments."""
 
 
-from . import segments, build, info  # noqa: E402, F401
+from . import build, info, segments  # noqa: E402, F401

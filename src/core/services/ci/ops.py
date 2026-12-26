@@ -12,17 +12,16 @@ on static analysis and generation of CI configuration.
 
 from __future__ import annotations
 
+import contextlib
 import logging
-import re
 from pathlib import Path
-from typing import Any
 
 import yaml
 
+from src.core.services.audit_helpers import make_auditor
+
 logger = logging.getLogger(__name__)
 
-
-from src.core.services.audit_helpers import make_auditor
 
 _audit = make_auditor("ci")
 
@@ -124,8 +123,8 @@ def ci_status(project_root: Path) -> dict:
             if wf_dir.is_dir():
                 detected = True
                 exts = spec.get("extensions", [".yml", ".yaml"])
-                for f in wf_dir.iterdir():
-                    if f.is_file() and f.suffix in exts:
+                for entry in wf_dir.iterdir():
+                    if entry.is_file() and entry.suffix in exts:
                         workflow_count += 1
 
         if detected:
@@ -433,25 +432,19 @@ def _gather_ci_content(project_root: Path) -> str:
     if gha_dir.is_dir():
         for f in gha_dir.iterdir():
             if f.is_file() and f.suffix in (".yml", ".yaml"):
-                try:
+                with contextlib.suppress(OSError):
                     parts.append(f.read_text(encoding="utf-8"))
-                except OSError:
-                    pass
 
     for name in (".gitlab-ci.yml", ".gitlab-ci.yaml"):
         p = project_root / name
         if p.is_file():
-            try:
+            with contextlib.suppress(OSError):
                 parts.append(p.read_text(encoding="utf-8"))
-            except OSError:
-                pass
 
     jf = project_root / "Jenkinsfile"
     if jf.is_file():
-        try:
+        with contextlib.suppress(OSError):
             parts.append(jf.read_text(encoding="utf-8"))
-        except OSError:
-            pass
 
     return "\n".join(parts)
 

@@ -41,7 +41,8 @@ import queue
 import threading
 import time
 from collections import deque
-from typing import Any, Generator
+from collections.abc import Generator
+from typing import Any
 
 logger = logging.getLogger(__name__)
 

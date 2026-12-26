@@ -5,15 +5,16 @@ These are pure unit tests using tmp_path for filesystem isolation.
 No subprocess, no network.
 """
 
-import json
 from pathlib import Path
 
-from src.core.services.k8s_wizard import (
-    save_wizard_state,
+import pytest
+import yaml
+
+from src.core.services.k8s.wizard import (
     load_wizard_state,
+    save_wizard_state,
     wipe_wizard_state,
 )
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  save_wizard_state + load_wizard_state
@@ -55,19 +56,26 @@ class TestWizardStatePersistence:
         assert result["ok"] is False
         assert result["reason"] == "not_found"
 
-    def test_load_corrupt_json_invalid(self, tmp_path: Path):
-        """load on corrupt JSON → {ok: False, reason: "invalid"}.
+    def test_load_corrupt_project_yml_invalid(self, tmp_path: Path):
+        """load on corrupt YAML → {ok: False, reason: "invalid"}.
 
-        The file exists but is not valid JSON — perhaps manually edited
+        The file exists but does not parse — perhaps manually edited
         or corrupted by a disk error.
         """
-        state_dir = tmp_path / "k8s"
-        state_dir.mkdir()
-        (state_dir / ".wizard-state.json").write_text("{not valid json!!!", encoding="utf-8")
+        (tmp_path / "project.yml").write_text("name: [unclosed\n", encoding="utf-8")
 
         result = load_wizard_state(tmp_path)
         assert result["ok"] is False
         assert result["reason"] == "invalid"
+
+    def test_save_never_overwrites_corrupt_project_yml(self, tmp_path: Path):
+        """save on a corrupt project.yml raises and leaves the file untouched."""
+        project_yml = tmp_path / "project.yml"
+        project_yml.write_text("name: [unclosed\n", encoding="utf-8")
+
+        with pytest.raises(yaml.YAMLError):
+            save_wizard_state(tmp_path, self._valid_state())
+        assert project_yml.read_text(encoding="utf-8") == "name: [unclosed\n"
 
     def test_load_returns_state_merged_with_ok(self, tmp_path: Path):
         """load returns state fields merged with ok: True.
@@ -85,18 +93,24 @@ class TestWizardStatePersistence:
         assert loaded["skaffold"] is True
         assert "_services" in loaded
 
-    def test_save_creates_k8s_dir(self, tmp_path: Path):
-        """save creates k8s/ dir if it doesn't exist.
+    def test_save_writes_kubernetes_section(self, tmp_path: Path):
+        """save stores the state under project.yml's kubernetes: key.
 
-        First-time wizard save on a project with no k8s/ directory
-        should not crash — it creates the directory.
+        The rest of project.yml must survive, and no k8s/ directory is
+        created as a side effect.
         """
-        assert not (tmp_path / "k8s").exists()
+        (tmp_path / "project.yml").write_text(
+            "name: demo\nmodules:\n- name: api\n", encoding="utf-8",
+        )
 
         result = save_wizard_state(tmp_path, self._valid_state())
         assert result["ok"] is True
-        assert (tmp_path / "k8s").is_dir()
-        assert (tmp_path / "k8s" / ".wizard-state.json").is_file()
+
+        saved = yaml.safe_load((tmp_path / "project.yml").read_text(encoding="utf-8"))
+        assert saved["name"] == "demo"
+        assert saved["modules"] == [{"name": "api"}]
+        assert saved["kubernetes"]["_services"][0]["name"] == "api"
+        assert not (tmp_path / "k8s").exists()
 
     def test_save_empty_state_error(self, tmp_path: Path):
         """save with empty state → error.
@@ -108,25 +122,28 @@ class TestWizardStatePersistence:
         assert "error" in result
 
     def test_save_returns_correct_path(self, tmp_path: Path):
-        """save returns {ok: True, path: "k8s/.wizard-state.json"}.
+        """save returns {ok: True, path: "project.yml"}.
 
         The path is relative to project_root, not absolute.
         """
         result = save_wizard_state(tmp_path, self._valid_state())
         assert result["ok"] is True
-        assert result["path"] == "k8s/.wizard-state.json"
+        assert result["path"] == "project.yml"
 
-    def test_wipe_removes_file(self, tmp_path: Path):
-        """wipe removes the state file.
+    def test_wipe_removes_section(self, tmp_path: Path):
+        """wipe removes the kubernetes: section and nothing else.
 
         After wipe, load should return not_found.
         """
+        (tmp_path / "project.yml").write_text("name: demo\n", encoding="utf-8")
         save_wizard_state(tmp_path, self._valid_state())
-        assert (tmp_path / "k8s" / ".wizard-state.json").is_file()
+        assert load_wizard_state(tmp_path)["ok"] is True
 
         result = wipe_wizard_state(tmp_path)
         assert result["ok"] is True
-        assert not (tmp_path / "k8s" / ".wizard-state.json").exists()
+        assert load_wizard_state(tmp_path)["reason"] == "not_found"
+        saved = yaml.safe_load((tmp_path / "project.yml").read_text(encoding="utf-8"))
+        assert saved == {"name": "demo"}
 
     def test_wipe_nonexistent_ok(self, tmp_path: Path):
         """wipe on nonexistent file → ok (no crash).

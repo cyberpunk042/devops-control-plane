@@ -10,7 +10,7 @@ if TYPE_CHECKING:
     from .base import ArtifactPublisher
 
 
-_PUBLISHERS: dict[str, type["ArtifactPublisher"]] = {}
+_PUBLISHERS: dict[str, type[ArtifactPublisher]] = {}
 _INITIALIZED = False
 
 
@@ -22,15 +22,15 @@ def _register_defaults() -> None:
     _INITIALIZED = True
 
     from .github_release import GitHubReleasePublisher
-    from .pypi import PyPIPublisher
     from .npm_publisher import NpmPublisher
+    from .pypi import PyPIPublisher
 
     _PUBLISHERS["github-release"] = GitHubReleasePublisher
     _PUBLISHERS["pypi"] = PyPIPublisher
     _PUBLISHERS["npm"] = NpmPublisher
 
 
-def get_publisher(name: str) -> "ArtifactPublisher | None":
+def get_publisher(name: str) -> ArtifactPublisher | None:
     """Get a publisher instance by name."""
     _register_defaults()
 
@@ -46,5 +46,5 @@ def get_publisher(name: str) -> "ArtifactPublisher | None":
 def list_publishers() -> list[str]:
     """List registered publisher names."""
     _register_defaults()
-    return list(_PUBLISHERS.keys()) + ["testpypi"]
+    return [*list(_PUBLISHERS.keys()), "testpypi"]
 

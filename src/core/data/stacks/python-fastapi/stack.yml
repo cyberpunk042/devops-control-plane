@@ -14,15 +14,21 @@ domain: service
 detection:
   files_any_of: []
   files_all_of: []
-  content_contains:
+  content_any_of:
     pyproject.toml: "fastapi"
+    requirements.txt: "fastapi"
 
 # Inherits lint, format, test, types from parent
 # Overrides install, adds serve
 capabilities:
   - name: install
     adapter: shell
-    command: "pip install -e '.[dev]'"
+    # requirements.txt is for projects that are not packages themselves
+    command: >-
+      if [ -f requirements.txt ] && [ ! -f setup.py ]
+      && ! grep -qsE '^[[](project|build-system|tool.poetry)' pyproject.toml;
+      then pip install -r requirements.txt;
+      else pip install -e '.[dev]'; fi
     description: "Install with dev extras"
   - name: serve
     adapter: shell

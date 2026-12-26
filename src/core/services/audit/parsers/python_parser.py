@@ -57,7 +57,7 @@ def _get_stdlib_modules() -> set[str]:
                 "contextlib", "traceback", "warnings", "tempfile", "glob",
                 "fnmatch", "stat", "struct", "codecs", "pickle", "shelve",
                 "platform", "ctypes", "importlib", "pkgutil", "zipfile",
-                "tarfile", "gzip", "bz2", "lzma", "hashlib", "secrets",
+                "tarfile", "gzip", "bz2", "lzma", "secrets",
                 "uuid", "pdb", "cProfile", "timeit", "doctest", "types",
                 "weakref", "array", "queue", "heapq", "bisect", "operator",
                 "decimal", "fractions", "statistics", "signal", "mmap",
@@ -87,23 +87,28 @@ def _nesting_depth(node: ast.AST, current: int = 0) -> int:
     return max_depth
 
 
-def _has_docstring(node: ast.AST) -> bool:
-    """Check if a function/class node has a docstring."""
+def _docstring(node: ast.AST) -> str | None:
+    """The docstring of a function/class node as written, or None."""
     if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-        return False
+        return None
     if node.body and isinstance(node.body[0], ast.Expr):
         val = node.body[0].value
         if isinstance(val, ast.Constant) and isinstance(val.value, str):
-            return True
-    return False
+            return val.value
+    return None
+
+
+def _has_docstring(node: ast.AST) -> bool:
+    """Check if a function/class node has a docstring."""
+    return _docstring(node) is not None
 
 
 def _count_docstring_lines(node: ast.AST) -> int:
     """Count lines in a node's docstring."""
-    if not _has_docstring(node):
+    docstring = _docstring(node)
+    if docstring is None:
         return 0
-    val = node.body[0].value
-    return val.value.count("\n") + 1
+    return docstring.count("\n") + 1
 
 
 def _decorator_names(node: ast.AST) -> list[str]:
@@ -126,7 +131,7 @@ def _decorator_names(node: ast.AST) -> list[str]:
 def _attr_chain(node: ast.Attribute) -> str:
     """Reconstruct dotted name from Attribute node chain."""
     parts = []
-    current = node
+    current: ast.expr = node
     while isinstance(current, ast.Attribute):
         parts.append(current.attr)
         current = current.value
@@ -189,9 +194,9 @@ def _parse_python_file(
         # Still compute basic line metrics
         lines = source.splitlines()
         result.metrics.total_lines = len(lines)
-        result.metrics.blank_lines = sum(1 for l in lines if not l.strip())
+        result.metrics.blank_lines = sum(1 for line in lines if not line.strip())
         result.metrics.comment_lines = sum(
-            1 for l in lines if l.strip().startswith("#")
+            1 for line in lines if line.strip().startswith("#")
         )
         result.metrics.code_lines = (
             result.metrics.total_lines
@@ -281,8 +286,8 @@ def _parse_python_file(
 
     # ── Metrics ─────────────────────────────────────────────
     total = len(lines)
-    blank = sum(1 for l in lines if not l.strip())
-    comment = sum(1 for l in lines if l.strip().startswith("#"))
+    blank = sum(1 for line in lines if not line.strip())
+    comment = sum(1 for line in lines if line.strip().startswith("#"))
 
     # Count docstring lines across all functions/classes + module docstring
     ds_lines = 0
@@ -341,11 +346,15 @@ def _is_main_guard(node: ast.If) -> bool:
         test = node.test
         if isinstance(test, ast.Compare):
             left = test.left
-            if isinstance(left, ast.Name) and left.id == "__name__":
-                if test.ops and isinstance(test.ops[0], ast.Eq):
-                    comp = test.comparators[0]
-                    if isinstance(comp, ast.Constant) and comp.value == "__main__":
-                        return True
+            if (
+                isinstance(left, ast.Name)
+                and left.id == "__name__"
+                and test.ops
+                and isinstance(test.ops[0], ast.Eq)
+            ):
+                comp = test.comparators[0]
+                if isinstance(comp, ast.Constant) and comp.value == "__main__":
+                    return True
     except (AttributeError, IndexError):
         pass
     return False

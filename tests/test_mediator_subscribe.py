@@ -21,7 +21,6 @@ import pytest
 from src.core.services.mediator.core import QueryMediator
 from src.core.services.mediator.tree import DataTree, TreeRegistration
 
-
 # ── Fixtures ───────────────────────────────────────────────────────
 
 

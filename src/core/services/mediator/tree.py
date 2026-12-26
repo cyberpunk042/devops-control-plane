@@ -29,8 +29,9 @@ from __future__ import annotations
 
 import fnmatch
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -310,15 +311,16 @@ class DataTree:
                 if "*" in dep_pattern or "?" in dep_pattern:
                     # Glob pattern — match against all paths
                     for candidate_path, candidate_node in self._flat.items():
-                        if fnmatch.fnmatch(candidate_path, dep_pattern):
-                            if node.path not in candidate_node.dependents:
-                                candidate_node.dependents.append(node.path)
+                        if (
+                            fnmatch.fnmatch(candidate_path, dep_pattern)
+                            and node.path not in candidate_node.dependents
+                        ):
+                            candidate_node.dependents.append(node.path)
                 else:
                     # Exact path
                     dep_node = self._flat.get(dep_pattern)
-                    if dep_node is not None:
-                        if node.path not in dep_node.dependents:
-                            dep_node.dependents.append(node.path)
+                    if dep_node is not None and node.path not in dep_node.dependents:
+                        dep_node.dependents.append(node.path)
 
     # ── Glob matching ──────────────────────────────────────────
 

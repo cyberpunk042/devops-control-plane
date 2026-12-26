@@ -142,7 +142,6 @@ def get_capabilities(
         return {"error": "No project.yml found"}
 
     project = load_project(config_path)
-    root = project_root or config_path.parent.resolve()
     stacks = discover_stacks()
 
     capabilities: dict[str, dict] = {}

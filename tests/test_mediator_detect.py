@@ -12,7 +12,6 @@ from src.core.services.mediator.registrations.index import register_index
 from src.core.services.mediator.registrations.posture import register_posture
 from src.core.services.mediator.tree import DataTree
 
-
 # ── Fixtures ───────────────────────────────────────────────────────
 
 
@@ -209,9 +208,9 @@ class TestCombinedTree:
     def test_combined_total_nodes(
         self, mediator_full: QueryMediator
     ) -> None:
-        """Combined tree should have 29 registered nodes (6 posture + 9 index + 14 detect)."""
+        """Combined tree: 7 posture + 10 index + 14 detect = 31 registered nodes."""
         paths = mediator_full.tree.all_paths()
-        assert len(paths) == 30
+        assert len(paths) == 31
 
     def test_three_top_level_branches(
         self, mediator_full: QueryMediator
@@ -243,12 +242,12 @@ class TestCombinedTree:
 class TestDetectDiag:
     """Test diagnostics for detect nodes."""
 
-    def test_diag_summary_shows_twenty_eight(
+    def test_diag_summary_shows_total(
         self, mediator_full: QueryMediator
     ) -> None:
-        """diag() should show 29 registered nodes (6 posture + 9 index + 14 detect)."""
+        """diag() total: 7 posture + 10 index + 14 detect = 31 registered nodes."""
         info = mediator_full.diag()
-        assert info["tree"]["registered"] == 30
+        assert info["tree"]["registered"] == 31
 
     def test_diag_detect_branch(
         self, mediator_full: QueryMediator

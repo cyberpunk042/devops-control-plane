@@ -7,15 +7,10 @@ the full trace recording workflow.
 
 from __future__ import annotations
 
-import json
 import subprocess
-import time
 from pathlib import Path
 
-import pytest
-
 from src.core.services.trace.models import SessionTrace, TraceEvent
-
 
 # ═══════════════════════════════════════════════════════════════════════
 #  Helpers
@@ -442,6 +437,7 @@ class TestBusListeners:
     def test_add_and_receive(self):
         """Added listener receives published events."""
         import queue as q_mod
+
         from src.core.services.event_bus import bus
 
         listener = q_mod.Queue(maxsize=100)
@@ -458,6 +454,7 @@ class TestBusListeners:
     def test_remove_stops_delivery(self):
         """Removed listener stops receiving events."""
         import queue as q_mod
+
         from src.core.services.event_bus import bus
 
         listener = q_mod.Queue(maxsize=100)
@@ -470,6 +467,7 @@ class TestBusListeners:
     def test_duplicate_add_is_idempotent(self):
         """Adding the same listener twice doesn't duplicate it."""
         import queue as q_mod
+
         from src.core.services.event_bus import bus
 
         listener = q_mod.Queue(maxsize=100)
@@ -477,7 +475,6 @@ class TestBusListeners:
         bus.add_listener(listener)  # duplicate
 
         try:
-            initial_count = bus.subscriber_count
             bus.publish("test:dup", key="y")
             # Should only get ONE event, not two
             event = listener.get(timeout=1)
@@ -523,39 +520,15 @@ class TestAuditRefsField:
 # ═══════════════════════════════════════════════════════════════════════
 
 
-class TestTraceAutoPost:
-    """Tests for automatic chat message posting when a trace stops."""
+class TestTraceChatPost:
+    """Tests for posting a finished trace to chat.
 
-    def test_auto_post_creates_chat_message(self, tmp_path: Path):
-        """stop_recording with auto_post=True creates a chat message."""
-        from src.core.services.event_bus import bus
-        from src.core.services.trace.trace_recorder import start_recording, stop_recording
+    Stopping never posts by itself — sharing is an explicit second step.
+    """
 
-        repo = _init_test_repo(tmp_path / "repo")
-
-        tid = start_recording(repo, name="Deploy v1.2", classification="deployment")
-        bus.publish("cache:done", key="docker", duration_s=1.0)
-        trace = stop_recording(tid, auto_post=True)
-
-        assert trace is not None
-
-        # Check that a chat message was created in the general thread
+    def test_stop_does_not_post(self, tmp_path: Path):
+        """stop_recording on its own leaves the chat untouched."""
         from src.core.services.chat.chat_ops import list_threads
-
-        threads = list_threads(repo)
-        general = next((t for t in threads if t.title == "general"), None)
-        if general is not None:
-            from src.core.services.chat.chat_ops import list_messages
-            messages = list_messages(repo, thread_id=general.thread_id)
-            trace_msgs = [m for m in messages if m.source == "trace" and m.trace_id == tid]
-            assert len(trace_msgs) >= 1
-            msg = trace_msgs[0]
-            assert f"@trace:{tid}" in msg.text
-            assert msg.trace_id == tid
-            assert f"@trace:{tid}" in msg.refs
-
-    def test_auto_post_disabled(self, tmp_path: Path):
-        """stop_recording with auto_post=False does NOT create a chat message."""
         from src.core.services.event_bus import bus
         from src.core.services.trace.trace_recorder import start_recording, stop_recording
 
@@ -563,36 +536,41 @@ class TestTraceAutoPost:
 
         tid = start_recording(repo, name="Silent trace")
         bus.publish("cache:done", key="docker")
-        trace = stop_recording(tid, auto_post=False)
+        trace = stop_recording(tid)
 
         assert trace is not None
+        assert list_threads(repo) == []
 
-        # No chat messages should exist
-        from src.core.services.chat.chat_ops import list_threads
-        threads = list_threads(repo)
-        assert len(threads) == 0  # No thread was created
-
-    def test_auto_post_includes_trace_name(self, tmp_path: Path):
-        """Auto-posted message includes trace name and classification."""
+    def test_post_recorded_trace_to_general(self, tmp_path: Path):
+        """Without a thread_id the trace lands in General, linked and labelled."""
+        from src.core.services.chat.chat_ops import list_messages, list_threads
         from src.core.services.event_bus import bus
-        from src.core.services.trace.trace_recorder import start_recording, stop_recording
+        from src.core.services.trace.trace_recorder import (
+            post_trace_to_chat,
+            start_recording,
+            stop_recording,
+        )
 
         repo = _init_test_repo(tmp_path / "repo")
 
         tid = start_recording(repo, name="Config update", classification="config")
         bus.publish("vault:unlock", key="main")
-        trace = stop_recording(tid, auto_post=True)
+        trace = stop_recording(tid)
+        assert trace is not None
+        post_trace_to_chat(repo, trace)
 
-        from src.core.services.chat.chat_ops import list_threads, list_messages
-        threads = list_threads(repo)
-        general = next((t for t in threads if t.title == "General"), None)
-        assert general is not None
-
-        messages = list_messages(repo, thread_id=general.thread_id)
-        trace_msgs = [m for m in messages if m.trace_id == tid]
-        assert len(trace_msgs) >= 1
-        assert "Config update" in trace_msgs[0].text
-        assert "[config]" in trace_msgs[0].text
+        general = next(t for t in list_threads(repo) if t.title == "General")
+        messages = [
+            m for m in list_messages(repo, thread_id=general.thread_id)
+            if m.trace_id == tid
+        ]
+        assert len(messages) == 1
+        msg = messages[0]
+        assert msg.source == "trace"
+        assert f"@trace:{tid}" in msg.text
+        assert f"@trace:{tid}" in msg.refs
+        assert "Config update" in msg.text
+        assert "[config]" in msg.text
 
     def test_post_trace_to_chat_explicit(self, tmp_path: Path):
         """post_trace_to_chat can be called explicitly with a thread_id."""

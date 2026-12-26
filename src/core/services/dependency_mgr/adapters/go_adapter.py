@@ -124,7 +124,7 @@ class GoAdapter(EcosystemAdapter):
         self, directory: Path, packages: list[str] | None = None,
     ) -> list[str]:
         if packages:
-            return ["go", "get", "-u"] + packages
+            return ["go", "get", "-u", *packages]
         return ["go", "get", "-u", "./..."]
 
     def update_single_cmd(

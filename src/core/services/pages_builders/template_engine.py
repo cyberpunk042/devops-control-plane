@@ -19,7 +19,6 @@ import re
 from pathlib import Path
 from typing import Any
 
-
 # ── Template directory ──────────────────────────────────────────────
 
 TEMPLATES_DIR = Path(__file__).parent / "templates" / "docusaurus"
@@ -203,7 +202,7 @@ def process_template(
         changed = False
 
         # __IF_FEATURE_xxx__   (include if enabled)
-        def _replace_if(m: re.Match) -> str:
+        def _replace_if(m: re.Match[str]) -> str:
             nonlocal changed
             changed = True
             feat_key = m.group(1)
@@ -220,7 +219,7 @@ def process_template(
         )
 
         # __IF_NOT_FEATURE_xxx__   (include if disabled)
-        def _replace_if_not(m: re.Match) -> str:
+        def _replace_if_not(m: re.Match[str]) -> str:
             nonlocal changed
             changed = True
             feat_key = m.group(1)

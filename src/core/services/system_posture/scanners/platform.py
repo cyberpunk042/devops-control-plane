@@ -278,7 +278,8 @@ def _detect_glibc() -> str:
 
         libc = ctypes.CDLL("libc.so.6")
         libc.gnu_get_libc_version.restype = ctypes.c_char_p
-        return libc.gnu_get_libc_version().decode()
+        version: str = libc.gnu_get_libc_version().decode()
+        return version
     except Exception:
         return "unknown"
 

@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import hashlib
 import logging
-from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -53,7 +53,7 @@ class SnapshotManager:
             file_path=key,
             original_content=content,
             original_hash=hashlib.sha256(content.encode()).hexdigest()[:16],
-            taken_at=datetime.now(timezone.utc).isoformat(),
+            taken_at=datetime.now(UTC).isoformat(),
         )
 
         return key

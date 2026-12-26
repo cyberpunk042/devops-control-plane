@@ -16,7 +16,6 @@ from pathlib import Path
 
 from src.core.services.tool_install.data.cuda_matrix import _CUDA_DRIVER_COMPAT
 
-
 # ── GPU helpers ────────────────────────────────────────────
 
 def _extract_gpu_model(line: str) -> str:
@@ -203,10 +202,12 @@ def detect_gpu() -> dict:
         result["container_gpu"]["visible_devices"] = os.environ["NVIDIA_VISIBLE_DEVICES"]
         result["nvidia"]["present"] = True
     # Check for AMD/Intel render nodes
-    if os.path.exists("/dev/dri/renderD128"):
-        if not result["container_gpu"]["passthrough_detected"]:
-            result["container_gpu"]["passthrough_detected"] = True
-            result["container_gpu"]["method"] = "dri-render-node"
+    if (
+        os.path.exists("/dev/dri/renderD128")
+        and not result["container_gpu"]["passthrough_detected"]
+    ):
+        result["container_gpu"]["passthrough_detected"] = True
+        result["container_gpu"]["method"] = "dri-render-node"
 
     return result
 

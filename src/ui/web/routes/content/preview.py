@@ -19,18 +19,22 @@ from pathlib import Path
 
 from flask import jsonify, request
 
+from src.core.services.content.crypto import (
+    CODE_EXTS,
+    CONFIG_EXTS,
+    DATA_EXTS,
+    DOC_EXTS,
+    SCRIPT_EXTS,
+    _guess_mime,
+    decrypt_file_to_memory,
+)
 from src.core.services.events.tracked import tracked
 
 from . import content_bp
-from .helpers import project_root as _project_root, resolve_safe_path as _resolve_safe_path, get_enc_key as _get_enc_key
-from src.core.services.content.crypto import (
-    _guess_mime,
-    decrypt_file_to_memory,
-    DOC_EXTS,
-    CODE_EXTS,
-    SCRIPT_EXTS,
-    CONFIG_EXTS,
-    DATA_EXTS,
+from .helpers import (
+    get_enc_key as _get_enc_key,
+    project_root as _project_root,
+    resolve_safe_path as _resolve_safe_path,
 )
 
 logger = logging.getLogger(__name__)
@@ -110,8 +114,8 @@ def content_preview():  # type: ignore[no-untyped-def]
     if suffix == ".md":
         try:
             from src.core.services.pages_builders.audit_directive import (
-                resolve_audit_directives,
                 auto_inject_directive,
+                resolve_audit_directives,
             )
             # Auto-inject :::audit-data into a COPY for preview rendering.
             # The original `content` stays clean for the edit view.
@@ -226,14 +230,14 @@ def content_preview_encrypted():  # type: ignore[no-untyped-def]
         })
 
     # Text / markdown
-    TEXT_SUFFIXES = {
+    text_suffixes = {
         ".md", ".txt", ".rst", ".csv", ".json", ".yaml", ".yml",
         ".toml", ".ini", ".cfg", ".conf", ".sh", ".bash", ".py",
         ".js", ".ts", ".html", ".css", ".xml", ".sql", ".log",
         ".env", ".gitignore", ".dockerfile",
     }
 
-    if suffix in TEXT_SUFFIXES or mime.startswith("text/"):
+    if suffix in text_suffixes or mime.startswith("text/"):
         max_preview = 512 * 1024
         text = plaintext[:max_preview].decode("utf-8", errors="replace")
         truncated = size > max_preview

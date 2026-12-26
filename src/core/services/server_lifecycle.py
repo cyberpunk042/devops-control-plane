@@ -9,6 +9,7 @@ including folder rename + CWD change scenarios.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import signal
@@ -95,10 +96,8 @@ def read_pid_file(project_root: Path) -> tuple[int, int] | None:
 def clear_pid_file(project_root: Path) -> None:
     """Remove the PID file (on clean shutdown)."""
     path = _pid_path(project_root)
-    try:
+    with contextlib.suppress(OSError):
         path.unlink(missing_ok=True)
-    except OSError:
-        pass
 
 
 def _is_pid_alive(pid: int) -> bool:
@@ -137,8 +136,8 @@ def _probe_our_server(host: str, port: int, project_root: Path) -> bool:
     Hits ``/api/server/status`` and checks if the response CWD
     matches our project root.  Returns False on any error.
     """
-    import urllib.request
     import json as _json
+    import urllib.request
 
     url = f"http://{host}:{port}/api/server/status"
     try:
@@ -146,7 +145,7 @@ def _probe_our_server(host: str, port: int, project_root: Path) -> bool:
         with urllib.request.urlopen(req, timeout=2) as resp:
             data = _json.loads(resp.read())
             remote_cwd = data.get("cwd", "")
-            return str(project_root) == remote_cwd
+            return bool(str(project_root) == remote_cwd)
     except Exception:
         return False
 
@@ -337,31 +336,32 @@ def _try_takeover(project_root: Path, host: str, port: int) -> bool:
     # If PID file exists and matches this port
     if pid_info is not None:
         old_pid, old_port = pid_info
-        if old_port == port and _is_pid_alive(old_pid):
+        if (
+            old_port == port
+            and _is_pid_alive(old_pid)
             # Confirm via HTTP that it's really our server
-            if _probe_our_server(host, port, project_root):
-                logger.info(
-                    "Port %d held by our old process (PID %d) — "
-                    "sending SIGTERM for takeover",
-                    port, old_pid,
-                )
-                try:
-                    os.kill(old_pid, signal.SIGTERM)
-                except ProcessLookupError:
-                    pass  # Already gone
+            and _probe_our_server(host, port, project_root)
+        ):
+            logger.info(
+                "Port %d held by our old process (PID %d) — "
+                "sending SIGTERM for takeover",
+                port, old_pid,
+            )
+            with contextlib.suppress(ProcessLookupError):  # already gone
+                os.kill(old_pid, signal.SIGTERM)
 
-                # Wait for port to free up (up to 5 seconds)
-                for _ in range(50):
-                    time.sleep(0.1)
-                    if _is_port_free(host, port):
-                        logger.info("Port %d freed after takeover", port)
-                        return True
+            # Wait for port to free up (up to 5 seconds)
+            for _ in range(50):
+                time.sleep(0.1)
+                if _is_port_free(host, port):
+                    logger.info("Port %d freed after takeover", port)
+                    return True
 
-                logger.warning(
-                    "Port %d still occupied after SIGTERM to PID %d",
-                    port, old_pid,
-                )
-                return False
+            logger.warning(
+                "Port %d still occupied after SIGTERM to PID %d",
+                port, old_pid,
+            )
+            return False
 
         # PID file exists but PID is dead — stale file
         if not _is_pid_alive(old_pid):
@@ -499,11 +499,11 @@ def install_signal_handlers() -> None:
         # 1. Try to lock vault (preserve auto-lock guarantee)
         try:
             from src.core.services import vault
-            if hasattr(vault, "lock_vault") and vault._session_passphrase:
-                vault.lock_vault(vault._project_root, vault._session_passphrase)
-                logger.info("Vault locked on shutdown")
+            if vault.has_any_passphrase():
+                result = vault.auto_lock()
+                logger.info("Vault on shutdown: %s", result["message"])
         except Exception:
-            pass  # Best-effort
+            logger.warning("Vault could not be locked on shutdown", exc_info=True)
 
         # 2. Flush event bus
         try:
@@ -514,15 +514,8 @@ def install_signal_handlers() -> None:
 
         # 3. Kill CDP bridge process (prevents zombie PowerShell on Windows)
         try:
-            from src.ui.web import cdp_client
-            if (
-                hasattr(cdp_client, '_bridge_process')
-                and cdp_client._bridge_process is not None
-                and cdp_client._bridge_process.poll() is None
-            ):
-                cdp_client._bridge_process.kill()
-                cdp_client._bridge_process = None
-                cdp_client._bridge_ready = False
+            from src.core.services.wsl_transport.ps_bridge import bridge_kill
+            if bridge_kill():
                 logger.debug("CDP bridge killed on shutdown")
         except Exception:
             pass
@@ -549,7 +542,7 @@ def install_signal_handlers() -> None:
             exit_code,
             " (restart)" if _restart_requested else "",
         )
-        os._exit(exit_code)  # noqa: SLF001 — must bypass Flask's SystemExit catch
+        os._exit(exit_code)
 
     signal.signal(signal.SIGTERM, _graceful_shutdown)
     signal.signal(signal.SIGINT, _graceful_shutdown)

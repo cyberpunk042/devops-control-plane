@@ -1,111 +1,85 @@
 """
 Timeline V2 — Pessimistic requirement tests.
 
-Tests the REAL system — no fake data, no simulated operations.
-Creates a mediator, runs a full index cycle through the operation tracker,
-and asserts every requirement from timeline-v2-test-requirements.md.
+Asserts the requirements from
+.agent/plans/timeline-and-events/timeline-v2-test-requirements.md against
+the event-sourced timeline:
 
-Tests that fail represent features that are NOT YET IMPLEMENTED.
+- one real index cycle computes every mediator node of a small generated
+  project (see tests/timeline_system.py);
+- user operations go through the real ``@tracked`` decorator, as separate
+  requests linked by the ``X-Correlation-ID`` header.
+
+The chain tests prove that requests sharing a chain id form one chain.  They
+do NOT prove that the dashboard supplies one: today only git sync does.
 """
 
 from __future__ import annotations
 
-import json
-import time
 from collections import Counter
-from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
-ROOT = Path(__file__).parent.parent
-
+from src.core.services.events.store import EventStore
+from tests.timeline_system import build_system, make_project
 
 # ══════════════════════════════════════════════════════════════════════
-#  TEST INFRASTRUCTURE — real mediator, real tracker, real computations
+#  TEST INFRASTRUCTURE — real mediator, real event store, real @tracked
 # ══════════════════════════════════════════════════════════════════════
 
+# chain id → the operations a user performs, in order (Req 2.4 to 2.20)
+_USER_FLOWS: dict[str, list[str]] = {
+    "vault-session:1": ["vault.unlocked", "vault.key.added", "vault.locked"],
+    "pages-pipeline:1": ["pages.built", "pages.deployed"],
+    "docker-pipeline:1": ["docker.built", "docker.started"],
+    "tf-pipeline:1": ["terraform.planned", "terraform.applied"],
+    "k8s-deploy:1": ["k8s.applied", "k8s.scaled"],
+    "git-flow:1": ["git.committed", "git.pushed"],
+    "backup:1": ["backup.created", "backup.encrypted"],
+    "install:ruff:1": ["tools.plan.cached", "tools.installed"],
+    "test-suite:login:1": ["cdp_test.replay.started", "cdp_test.replay.completed"],
+    "wizard:1": ["wizard.detected", "wizard.completed"],
+    "secrets-push:1": ["secrets.secret.set", "secrets.pushed"],
+    "changelog:v1:1": ["changelog.entry.added", "changelog.released"],
+    "artifact:api:1": ["artifact.built", "artifact.published"],
+    "trace:demo:1": ["trace.started", "trace.stopped"],
+    "plan:deploy:1": ["plan.executed", "plan.step.completed"],
+    "env:staging:1": ["env.created", "env.activated"],
+}
 
-def _build_real_timeline() -> dict:
-    """Build timeline data from the REAL system.
 
-    1. Creates a mediator with all nodes + operation tracker
-    2. Hydrates from disk (warm start)
-    3. Runs a full index cycle via tracker.begin/end
-    4. Force-computes every node (tracker records each computation)
-    5. Resolves timeline.data from the real adapters + tracker
-    """
-    from src.core.services.mediator.core import QueryMediator
-    from src.core.services.mediator.tree import DataTree
-    from src.core.services.mediator.registrations import register_all
-    from src.core.services.mediator.registrations.timeline import (
-        _build_chains,
-        _build_facets,
-        _build_calendar,
-        _get_entries_by_adapter,
-    )
-    from src.core.engine.operation_context import set_operation_id
-    import datetime as _dt
+def _run_user_flows(store: EventStore) -> None:
+    """Send every flow through @tracked routes, one request per operation."""
+    from flask import Flask, jsonify
 
-    # Create mediator (registers tracker internally)
-    tree = DataTree()
-    mediator = QueryMediator(tree, ROOT)
-    register_all(mediator)
+    from src.core.services.events.tracked import tracked
 
-    # Hydrate from disk
-    try:
-        from src.core.services.mediator.persistence import hydrate_cache
-        hydrate_cache(mediator, ROOT)
-    except Exception:
-        pass
-
-    # Run a full index cycle through the tracker
-    tracker = mediator._tracker
-    cycle_id = f"cycle-{_dt.datetime.now(_dt.timezone.utc).strftime('%Y%m%d-%H%M%S')}"
-
-    cycle_op = None
-    if tracker:
-        cycle_op = tracker.begin("system", cycle_id, chain_id=cycle_id)
-    set_operation_id(cycle_id)
-
-    try:
-        for path in sorted(mediator.tree.all_paths()):
-            if path.startswith("timeline."):
-                continue
-            try:
-                mediator.get(path, force=True)
-            except Exception:
-                pass
-    finally:
-        if tracker and cycle_op:
-            tracker.end(cycle_op, "ok", "Test cycle")
-        set_operation_id(None)
-
-    # Resolve timeline data from all sources
-    tagged = _get_entries_by_adapter(mediator)
-    tagged.sort(key=lambda t: t[1].ts, reverse=True)
-
-    entries = [e for _, e in tagged]
-    entry_dicts = []
-    for adapter, e in tagged:
-        d = e.to_dict()
-        d["adapter"] = adapter
-        entry_dicts.append(d)
-
-    return {
-        "entries": entry_dicts,
-        "facets": _build_facets(tagged),
-        "chains": _build_chains(entries),
-        "calendar": _build_calendar(entries),
-        "tracker": tracker,
-        "mediator": mediator,
-    }
+    app = Flask(__name__)
+    for event_type in {t for flow in _USER_FLOWS.values() for t in flow}:
+        app.add_url_rule(
+            f"/{event_type}", endpoint=event_type, methods=["POST"],
+            view_func=tracked(event_type)(lambda: jsonify({"ok": True})),
+        )
+    client = app.test_client()
+    with patch("src.core.services.events.tracked._get_store", return_value=store):
+        for chain_id, flow in _USER_FLOWS.items():
+            for event_type in flow:
+                resp = client.post(
+                    f"/{event_type}", json={},
+                    headers={"X-Correlation-ID": chain_id},
+                )
+                assert resp.status_code == 200
 
 
 # ── Module-scoped fixture (computed once) ─────────────────────────────
 
 @pytest.fixture(scope="module")
-def tl():
-    return _build_real_timeline()
+def tl(tmp_path_factory):
+    return build_system(
+        make_project(tmp_path_factory.mktemp("tl") / "demo"),
+        route_operations=_run_user_flows,
+    )
 
 @pytest.fixture(scope="module")
 def entries(tl):
@@ -124,12 +98,9 @@ def by_adapter(facets):
     return facets.get("by_adapter", {})
 
 @pytest.fixture(scope="module")
-def tracker(tl):
-    return tl["tracker"]
-
-@pytest.fixture(scope="module")
-def mediator(tl):
-    return tl["mediator"]
+def cycle_events(tl):
+    """Events of the index cycle, straight from the event store."""
+    return tl["store"].query(correlation_id=tl["cycle_id"])
 
 
 # ── Helpers ───────────────────────────────────────────────────────────
@@ -139,6 +110,14 @@ def _chain_by_prefix(chains, prefix):
 
 def _entries_by_adapter(entries, adapter):
     return [e for e in entries if e.get("adapter") == adapter]
+
+def _cycle_entries(entries):
+    """Entries produced by the index cycle rather than by a user or adapter."""
+    return [e for e in entries if (e.get("chain_id") or "").startswith("cycle-")]
+
+def _domain_subtypes(entries):
+    """(domain, subtype) pairs."""
+    return {(e.get("adapter"), e.get("subtype")) for e in entries}
 
 def _member_subtypes(chain):
     return {m.get("subtype", "") for m in chain.get("members", [])}
@@ -196,12 +175,14 @@ class TestAdapterChat:
     def test_thread_created_is_origin(self, entries):
         chat = _entries_by_adapter(entries, "chat")
         threads = [e for e in chat if e.get("subtype") == "thread_created"]
+        assert len(threads) == 1
         for e in threads:
             assert e.get("chain_role") == "origin"
 
     def test_messages_are_steps(self, entries):
         chat = _entries_by_adapter(entries, "chat")
         msgs = [e for e in chat if e.get("subtype") == "message"]
+        assert len(msgs) == 2
         for e in msgs:
             assert e.get("chain_role") == "step"
 
@@ -212,45 +193,31 @@ class TestAdapterChat:
             cid = e.get("chain_id")
             if cid:
                 by_chain.setdefault(cid, []).append(e)
-        for cid, group in by_chain.items():
+        for group in by_chain.values():
             assert all(e["source"] == "chat" for e in group)
 
 
-class TestAdapterOperationTracker:
-    """Req 1.5 — operation tracker produces entries from mediator computations."""
+class TestAdapterEventStore:
+    """Req 1.5 — the event store records mediator computations."""
 
-    def test_tracker_has_entries(self, tracker):
-        entries = tracker.get_timeline_entries()
-        assert len(entries) > 0, "Tracker produced no entries"
+    def test_store_has_entries(self, cycle_events):
+        assert len(cycle_events) > 0, "Cycle produced no events"
 
-    def test_tracker_entries_have_correct_fields(self, tracker):
-        entries = tracker.get_timeline_entries()
-        for e in entries[:5]:
-            assert e.ref, f"Entry missing ref: {e.id}"
-            assert e.source, f"Entry missing source: {e.id}"
-            assert e.summary, f"Entry missing summary: {e.id}"
+    def test_events_have_correct_fields(self, cycle_events):
+        for e in cycle_events:
+            assert e.summary, f"Event missing summary: {e.id}"
+            if not e.type.startswith("index.cycle."):
+                assert e.path, f"Event missing path: {e.id}"
+                assert e.source == "mediator"
+                assert e.detail["elapsed_s"] >= 0
 
-    def test_tracker_suppresses_internal_nodes(self, tracker):
-        entries = tracker.get_timeline_entries()
+    def test_timeline_suppresses_internal_nodes(self, entries, cycle_events):
+        """detect/tabmesh are recorded but never shown."""
+        internal = ("timeline.", "detect.", "tabmesh.")
+        assert any((e.path or "").startswith("detect.") for e in cycle_events)
         for e in entries:
-            assert not e.ref.startswith("timeline."), \
-                f"Internal node {e.ref} should be suppressed"
-            assert not e.ref.startswith("detect."), \
-                f"Internal node {e.ref} should be suppressed"
-            assert not e.ref.startswith("tabmesh."), \
-                f"Internal node {e.ref} should be suppressed"
-
-
-class TestAdapterScanActivity:
-    """Req 1.8 — scan_activity only returns user events (action field)."""
-
-    def test_no_mediator_computation_entries(self, entries):
-        sa = _entries_by_adapter(entries, "scan_activity")
-        # Every scan_activity entry should come from record_event (has action)
-        # Mediator computations are handled by the tracker now
-        # This test passes if scan_activity has 0 entries (no wizard/security events)
-        # OR if all entries are user-initiated
-        pass  # structural — validated by no-duplicate test
+            assert not (e.get("ref") or "").startswith(internal), \
+                f"Internal node {e['ref']} should be suppressed"
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -300,7 +267,7 @@ class TestChainIndexCycle:
         cycles = _chain_by_prefix(chains, "cycle-")
         biggest = max(cycles, key=lambda c: c["entry_count"])
         subs = _member_subtypes(biggest)
-        for expected in ("index:scan", "index:delta", "docker", "k8s"):
+        for expected in ("delta.computed", "files.mapped", "status.scanned"):
             assert expected in subs, f"Cycle missing {expected}"
 
     def test_includes_audit(self, chains):
@@ -313,13 +280,13 @@ class TestChainIndexCycle:
         cycles = _chain_by_prefix(chains, "cycle-")
         biggest = max(cycles, key=lambda c: c["entry_count"])
         subs = _member_subtypes(biggest)
-        assert "full" in subs or "summary" in subs, "Cycle missing posture"
+        assert {"assessed", "scored"} <= subs, "Cycle missing posture"
 
     def test_includes_github(self, chains):
         cycles = _chain_by_prefix(chains, "cycle-")
         biggest = max(cycles, key=lambda c: c["entry_count"])
         subs = _member_subtypes(biggest)
-        assert "pulls" in subs or "runs" in subs, "Cycle missing github"
+        assert {"pulls.fetched", "runs.fetched"} <= subs, "Cycle missing github"
 
     def test_includes_catalog(self, chains):
         cycles = _chain_by_prefix(chains, "cycle-")
@@ -355,6 +322,23 @@ class TestChainVaultSession:
     def test_exists(self, chains):
         assert _chain_by_prefix(chains, "vault-session:"), \
             "No vault-session chain"
+
+    def test_oldest_member_is_origin(self, chains):
+        chain, = _chain_by_prefix(chains, "vault-session:")
+        members = chain["members"]  # newest first
+        assert [m["subtype"] for m in members] == ["locked", "key.added", "unlocked"]
+        assert [m["chain_role"] for m in members] == ["step", "step", "origin"]
+
+
+class TestChainMembers:
+    """Every user flow becomes exactly one chain with all its operations."""
+
+    @pytest.mark.parametrize("chain_id", list(_USER_FLOWS))
+    def test_all_operations_in_chain(self, chains, chain_id):
+        chain, = (c for c in chains if c["chain_id"] == chain_id)
+        assert Counter(m["subtype"] for m in chain["members"]) == Counter(
+            t.split(".", 1)[1] for t in _USER_FLOWS[chain_id]
+        )
 
 
 class TestChainPagesPipeline:
@@ -496,74 +480,37 @@ class TestChainEnvSetup:
 
 
 class TestDomainMediator:
-    """Req 3.1 — mediator domain has all node groups."""
+    """Req 3.1 — every mediator node shows up under its own domain."""
 
-    def test_mediator_exists(self, by_adapter):
-        assert "mediator" in by_adapter
-
-    # Index subtypes
-    @pytest.mark.parametrize("sub", [
-        "index:scan", "index:delta", "index:files", "index:dirs",
-        "index:paths", "index:classify", "index:symbols", "index:peek",
-        "index:stats", "index:view",
+    @pytest.mark.parametrize("domain,sub", [
+        ("index", "scanned"), ("index", "delta.computed"),
+        ("index", "files.mapped"), ("index", "dirs.mapped"),
+        ("index", "paths.mapped"), ("index", "classified"),
+        ("index", "symbols.indexed"), ("index", "peek.cached"),
+        ("index", "stats.computed"), ("index", "view.built"),
+        ("docker", "scanned"), ("k8s", "scanned"), ("terraform", "scanned"),
+        ("dns", "scanned"), ("docs", "scanned"), ("pages", "scanned"),
+        ("git", "status.scanned"), ("github", "status.scanned"),
+        ("ci", "scanned"), ("packages", "scanned"), ("env", "scanned"),
+        ("security", "scanned"), ("testing", "scanned"), ("quality", "scanned"),
+        ("audit", "scores.computed"), ("audit", "structure.scanned"),
+        ("audit", "deps.scanned"), ("audit", "clients.scanned"),
+        ("audit", "system.scanned"), ("audit", "system.deep_scanned"),
+        ("audit", "l2.risks.analyzed"), ("audit", "l2.repo.analyzed"),
+        ("audit", "l2.quality.analyzed"), ("audit", "l2.structure.analyzed"),
+        ("audit", "scores.enriched"),
+        ("posture", "toolchain.scanned"), ("posture", "platform.scanned"),
+        ("posture", "project.assessed"), ("posture", "runtime.checked"),
+        ("posture", "assessed"), ("posture", "scored"),
+        ("github", "pulls.fetched"), ("github", "runs.fetched"),
+        ("github", "workflows.fetched"),
+        ("catalog", "tools.scanned"), ("catalog", "builders.scanned"),
+        ("catalog", "scripts.scanned"),
+        ("project", "status.computed"),
     ])
-    def test_has_index_subtype(self, by_adapter, sub):
-        assert sub in by_adapter.get("mediator", {}), \
-            f"mediator missing '{sub}'"
-
-    # DevOps subtypes
-    @pytest.mark.parametrize("sub", [
-        "docker", "k8s", "terraform", "dns", "docs", "pages",
-        "git status", "github", "ci scan", "packages", "env",
-        "security scan", "testing scan", "quality",
-    ])
-    def test_has_devops_subtype(self, by_adapter, sub):
-        assert sub in by_adapter.get("mediator", {}), \
-            f"mediator missing '{sub}'"
-
-    # Audit subtypes
-    @pytest.mark.parametrize("sub", [
-        "L1", "scores", "structure", "deps", "clients",
-        "L1:deep", "L2:risks", "L2:repo", "L2:quality", "L2:structure",
-        "scores:enriched",
-    ])
-    def test_has_audit_subtype(self, by_adapter, sub):
-        assert sub in by_adapter.get("mediator", {}), \
-            f"mediator missing '{sub}'"
-
-    # Posture subtypes
-    @pytest.mark.parametrize("sub", [
-        "toolchain", "platform", "project", "full", "summary",
-    ])
-    def test_has_posture_subtype(self, by_adapter, sub):
-        assert sub in by_adapter.get("mediator", {}), \
-            f"mediator missing '{sub}'"
-
-    # GitHub subtypes
-    @pytest.mark.parametrize("sub", ["pulls", "runs", "workflows"])
-    def test_has_github_subtype(self, by_adapter, sub):
-        assert sub in by_adapter.get("mediator", {}), \
-            f"mediator missing '{sub}'"
-
-    # Catalog subtypes
-    @pytest.mark.parametrize("sub", ["tools", "builders", "scripts"])
-    def test_has_catalog_subtype(self, by_adapter, sub):
-        assert sub in by_adapter.get("mediator", {}), \
-            f"mediator missing '{sub}'"
-
-    # Other
-    @pytest.mark.parametrize("sub", ["runtime", "status"])
-    def test_has_other_subtype(self, by_adapter, sub):
-        assert sub in by_adapter.get("mediator", {}), \
-            f"mediator missing '{sub}'"
-
-    def test_suppresses_internal_nodes(self, entries):
-        med = _entries_by_adapter(entries, "mediator")
-        for e in med:
-            ref = e.get("ref", "")
-            assert not ref.startswith("timeline."), f"Leaked: {ref}"
-            assert not ref.startswith("detect."), f"Leaked: {ref}"
-            assert not ref.startswith("tabmesh."), f"Leaked: {ref}"
+    def test_has_subtype(self, entries, domain, sub):
+        assert (domain, sub) in _domain_subtypes(_cycle_entries(entries)), \
+            f"{domain} missing '{sub}'"
 
 
 class TestDomainGitLog:
@@ -591,7 +538,7 @@ class TestDomainChat:
 class TestDomainAdaptersPresent:
     """Req 3.5 — core adapters appear."""
 
-    @pytest.mark.parametrize("adapter", ["git_log", "mediator", "chat"])
+    @pytest.mark.parametrize("adapter", ["git_log", "index", "chat"])
     def test_core_adapter(self, by_adapter, adapter):
         assert adapter in by_adapter
 
@@ -646,13 +593,13 @@ class TestMediatorCoverage:
     """Req 5.1–5.8 — all node domains produce entries."""
 
     def _mediator_entries(self, entries):
-        return _entries_by_adapter(entries, "mediator")
+        return _cycle_entries(entries)
 
     def test_devops_nodes(self, entries):
         med = self._mediator_entries(entries)
-        subs = {e.get("subtype", "") for e in med}
+        subs = _domain_subtypes(med)
         for expected in ("docker", "k8s", "terraform", "dns", "docs", "pages"):
-            assert expected in subs, f"Missing devops: {expected}"
+            assert (expected, "scanned") in subs, f"Missing devops: {expected}"
 
     def test_audit_nodes(self, entries):
         med = self._mediator_entries(entries)
@@ -667,14 +614,14 @@ class TestMediatorCoverage:
     def test_index_nodes(self, entries):
         med = self._mediator_entries(entries)
         subs = {e.get("subtype", "") for e in med}
-        for expected in ("index:scan", "index:delta", "index:files",
-                         "index:dirs", "index:paths", "index:classify"):
+        for expected in ("scanned", "delta.computed", "files.mapped",
+                         "dirs.mapped", "paths.mapped", "classified"):
             assert expected in subs, f"Missing index: {expected}"
 
     def test_github_nodes(self, entries):
         med = self._mediator_entries(entries)
         subs = {e.get("subtype", "") for e in med}
-        assert "pulls" in subs or "runs" in subs or "workflows" in subs
+        assert {"pulls.fetched", "runs.fetched", "workflows.fetched"} <= subs
 
     def test_catalog_nodes(self, entries):
         med = self._mediator_entries(entries)
@@ -704,10 +651,11 @@ class TestCycleCompleteness:
         c = self._biggest_cycle(chains)
         assert "tools" in _member_sources(c)
 
-    def test_tier2_infra(self, chains):
+    def test_tier2_infra(self, chains, cycle_events):
         c = self._biggest_cycle(chains)
-        subs = _member_subtypes(c)
-        assert "docker" in subs or "k8s" in subs
+        member_ids = {m["id"] for m in c["members"]}
+        ids = {e.path for e in cycle_events if e.id in member_ids}
+        assert {"devops.docker", "devops.k8s"} <= ids
 
     def test_tier3_heavy(self, chains):
         c = self._biggest_cycle(chains)
@@ -722,8 +670,8 @@ class TestCycleCompleteness:
     def test_tier6_deep(self, chains):
         c = self._biggest_cycle(chains)
         subs = _member_subtypes(c)
-        l2 = {s for s in subs if s.startswith("L2:")}
-        assert l2, "Cycle missing L2 audit nodes"
+        l2 = {s for s in subs if s.startswith("l2.")}
+        assert len(l2) == 4, "Cycle missing L2 audit nodes"
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -795,7 +743,8 @@ class TestDomainFromMediator:
     @pytest.mark.parametrize("domain", [
         "docker", "k8s", "terraform", "dns", "docs", "pages",
         "git", "env", "packages", "quality", "security", "testing",
-        "audit", "posture", "index", "github", "tools", "status",
+        "audit", "posture", "index", "github", "catalog", "project",
     ])
-    def test_domain_has_entries(self, by_adapter, domain):
+    def test_domain_has_entries(self, by_adapter, entries, domain):
         assert domain in by_adapter, f"Domain '{domain}' missing from by_adapter"
+        assert domain in {e["adapter"] for e in _cycle_entries(entries)}

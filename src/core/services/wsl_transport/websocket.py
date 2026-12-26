@@ -11,6 +11,8 @@ Uses only Python's ``socket`` module — no external dependencies.
 
 from __future__ import annotations
 
+import contextlib
+
 
 class PyWebSocket:
     """Minimal Python-native WebSocket client (text-only, for CDP).
@@ -20,12 +22,12 @@ class PyWebSocket:
     No external dependencies — uses only Python's ``socket`` module.
     """
 
-    __slots__ = ("_sock", "_connected")
+    __slots__ = ("_connected", "_sock")
 
     def __init__(self, ws_url: str, timeout: float = 5.0, host_override: str | None = None):
-        import socket
         import base64
         import os
+        import socket
         from urllib.parse import urlparse
 
         parsed = urlparse(ws_url)
@@ -99,7 +101,6 @@ class PyWebSocket:
         if not self._connected:
             return False
         # Check if socket is still open (non-blocking peek)
-        import select
         try:
             # select with 0 timeout = poll: ready-to-read means either
             # data waiting or socket closed. We can't distinguish without
@@ -137,10 +138,10 @@ class PyWebSocket:
             payload = self._recv_exact(length)
 
             if mask_key:
-                payload = bytearray(payload)
-                for i in range(len(payload)):
-                    payload[i] ^= mask_key[i % 4]
-                payload = bytes(payload)
+                unmasked = bytearray(payload)
+                for i in range(len(unmasked)):
+                    unmasked[i] ^= mask_key[i % 4]
+                payload = bytes(unmasked)
 
             if opcode == 0x08:
                 self._connected = False
@@ -186,11 +187,7 @@ class PyWebSocket:
 
     def close(self) -> None:
         self._connected = False
-        try:
+        with contextlib.suppress(Exception):
             self._sock.sendall(b"\x88\x80" + b"\x00\x00\x00\x00")
-        except Exception:
-            pass
-        try:
+        with contextlib.suppress(Exception):
             self._sock.close()
-        except Exception:
-            pass

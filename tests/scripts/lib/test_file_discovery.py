@@ -2,8 +2,6 @@
 
 from pathlib import Path
 
-import pytest
-
 from src.core.data.script_templates.lib.file_discovery import (
     DEFAULT_EXCLUDES,
     discover_files,
@@ -11,7 +9,6 @@ from src.core.data.script_templates.lib.file_discovery import (
     file_relative_module,
     group_by_package,
 )
-
 
 # ── DEFAULT_EXCLUDES ─────────────────────────────────────────────
 

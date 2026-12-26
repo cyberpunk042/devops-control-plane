@@ -7,7 +7,7 @@ import sys
 
 import click
 
-from . import git, _resolve_project_root
+from . import _resolve_project_root, git
 
 
 @git.group()

@@ -119,11 +119,14 @@ def _on_computed(event: dict[str, Any]) -> None:
         status = "ok"
         error_msg = ""
 
+    if _project_root is None:
+        return  # register() has not run
+
     # 1. Activity logging
     try:
         from src.core.services.devops.activity import (
-            record_scan_activity,
             _extract_summary,
+            record_scan_activity,
         )
         record_scan_activity(
             _project_root, card_key, status, elapsed_s,

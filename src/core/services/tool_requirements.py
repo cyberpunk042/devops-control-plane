@@ -33,6 +33,7 @@ def check_required_tools(tool_ids: list[str]) -> list[dict[str, Any]]:
         Empty list if all tools are available.
     """
     import shutil
+
     from src.core.services.audit.l0_detection import TOOL_REGISTRY
     from src.core.services.tool_install import TOOL_RECIPES
 

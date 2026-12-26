@@ -20,7 +20,6 @@ Endpoints:
 
 from __future__ import annotations
 
-
 from flask import current_app, jsonify, request
 
 from src.core.services.events.tracked import tracked
@@ -72,10 +71,7 @@ def audit_remediate():
 
     # Wrap with sudo if password provided
     if sudo_password:
-        if isinstance(cmd, list):
-            cmd = ["sudo", "-S"] + cmd
-        else:
-            cmd = f"sudo -S {cmd}"
+        cmd = ["sudo", "-S", *cmd] if isinstance(cmd, list) else f"sudo -S {cmd}"
 
     def generate():
         try:
@@ -88,9 +84,11 @@ def audit_remediate():
                 bufsize=1,
             )
             if sudo_password:
+                assert proc.stdin is not None  # stdin=PIPE with a password
                 proc.stdin.write(sudo_password + "\n")
                 proc.stdin.flush()
                 proc.stdin.close()
+            assert proc.stdout is not None  # stdout=PIPE
             for line in proc.stdout:
                 yield f"data: {_json.dumps({'line': line.rstrip()})}\n\n"
             proc.wait()
@@ -164,8 +162,8 @@ def audit_resolve_choices():
         Decision tree with choices, inputs, defaults, disabled options.
         If the tool has no choices, returns ``auto_resolve: true``.
     """
-    from src.core.services.tool_install import resolve_choices
     from src.core.services.dev_overrides import resolve_system_profile
+    from src.core.services.tool_install import resolve_choices
 
     body = request.get_json(silent=True) or {}
     tool = body.get("tool", "").strip().lower()
@@ -191,11 +189,11 @@ def audit_install_plan():
     Response:
         Plan dict with steps, or error if tool can't be installed.
     """
+    from src.core.services.dev_overrides import resolve_system_profile
     from src.core.services.tool_install import (
         resolve_install_plan,
         resolve_install_plan_with_choices,
     )
-    from src.core.services.dev_overrides import resolve_system_profile
 
     body = request.get_json(silent=True) or {}
     tool = body.get("tool", "").strip().lower()

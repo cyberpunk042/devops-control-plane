@@ -10,12 +10,10 @@ from __future__ import annotations
 import re
 import shutil
 import subprocess
-import sys
-
-from src.core.services.tool_install.data.recipes import TOOL_RECIPES
-from src.core.services.tool_install.resolver.method_selection import get_update_map
 
 from src.core.services.tool_install.data.constants import _PIP
+from src.core.services.tool_install.data.recipes import TOOL_RECIPES
+from src.core.services.tool_install.resolver.method_selection import get_update_map
 
 VERSION_COMMANDS: dict[str, tuple[list[str], str]] = {
     # pip tools
@@ -60,7 +58,7 @@ VERSION_COMMANDS: dict[str, tuple[list[str], str]] = {
     "nerdctl":      (["nerdctl", "--version"],           r"nerdctl version\s+(\d+\.\d+\.\d+)"),
     "act":          (["act", "--version"],               r"version\s+(\d+\.\d+\.\d+)"),
     "python":       (["python3", "--version"],             r"Python\s+(\d+\.\d+\.\d+)"),
-    "pip":          (_PIP + ["--version"],               r"pip\s+(\d+\.\d+\.\d+)"),
+    "pip":          ([*_PIP, "--version"],               r"pip\s+(\d+\.\d+\.\d+)"),
     "npm":          (["npm", "--version"],               r"(\d+\.\d+\.\d+)"),
     "uv":           (["uv", "--version"],                 r"uv\s+(\d+\.\d+\.\d+)"),
 }
@@ -77,7 +75,6 @@ def _is_linux_binary(path: str) -> bool:
     can't check (non-WSL, permission error).  Returns ``False``
     only when we're on WSL and the file is clearly a Windows PE.
     """
-    import os
     import platform
 
     # Only relevant on WSL

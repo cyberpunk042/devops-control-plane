@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from src.core.services.tool_install.data.constants import _PIP
 
-
 _CLOUD_RECIPES: dict[str, dict] = {
 
     "terraform": {
@@ -193,7 +192,7 @@ _CLOUD_RECIPES: dict[str, dict] = {
         # NOT in snap, apk, pacman.
         "install": {
             "brew": ["brew", "install", "azure-cli"],
-            "_default": _PIP + ["install", "azure-cli"],
+            "_default": [*_PIP, "install", "azure-cli"],
         },
         "needs_sudo": {"brew": False, "_default": False},
         "install_via": {"_default": "pip"},
@@ -201,7 +200,7 @@ _CLOUD_RECIPES: dict[str, dict] = {
         "verify": ["az", "--version"],
         "update": {
             "brew": ["brew", "upgrade", "azure-cli"],
-            "_default": _PIP + ["install", "--upgrade", "azure-cli"],
+            "_default": [*_PIP, "install", "--upgrade", "azure-cli"],
         },
     },
 
@@ -210,7 +209,7 @@ _CLOUD_RECIPES: dict[str, dict] = {
         "label": "Ansible (configuration management & automation)",
         "category": "iac",
         "install": {
-            "_default": _PIP + ["install", "ansible"],
+            "_default": [*_PIP, "install", "ansible"],
             "apt": ["apt-get", "install", "-y", "ansible"],
             "dnf": ["dnf", "install", "-y", "ansible"],
             "apk": ["apk", "add", "ansible"],
@@ -228,7 +227,7 @@ _CLOUD_RECIPES: dict[str, dict] = {
         "prefer": ["apt", "dnf", "apk", "pacman", "zypper", "brew"],
         "verify": ["ansible", "--version"],
         "update": {
-            "_default": _PIP + ["install", "--upgrade", "ansible"],
+            "_default": [*_PIP, "install", "--upgrade", "ansible"],
             "apt": [
                 "bash", "-c",
                 "sudo apt-get update"
@@ -403,7 +402,7 @@ _CLOUD_RECIPES: dict[str, dict] = {
         "label": "Linode CLI",
         "category": "cloud",
         "install": {
-            "_default": _PIP + ["install", "linode-cli"],
+            "_default": [*_PIP, "install", "linode-cli"],
             "brew": ["brew", "install", "linode-cli"],
         },
         "needs_sudo": {"_default": False, "brew": False},

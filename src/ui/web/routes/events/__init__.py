@@ -19,6 +19,7 @@ ring buffer.
 
 from __future__ import annotations
 
+import contextlib
 import json
 
 from flask import Blueprint, Response, request
@@ -45,10 +46,8 @@ def event_stream():  # type: ignore[no-untyped-def]
     # EventSource sends Last-Event-Id header on reconnect
     last_event_id = request.headers.get("Last-Event-Id")
     if last_event_id is not None:
-        try:
+        with contextlib.suppress(ValueError, TypeError):
             since = max(since, int(last_event_id))
-        except (ValueError, TypeError):
-            pass
 
     def generate():  # type: ignore[no-untyped-def]
         for event in bus.subscribe(since=since):

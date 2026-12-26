@@ -60,12 +60,13 @@ def _load_raw(project_root: Path) -> list[dict[str, Any]]:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         if isinstance(data, dict) and isinstance(data.get("notifications"), list):
-            return data["notifications"]
+            notifications: list[dict[str, Any]] = data["notifications"]
+            return notifications
         # Tolerate bare list (forward compat)
         if isinstance(data, list):
             return data
         return []
-    except (json.JSONDecodeError, IOError) as exc:
+    except (OSError, json.JSONDecodeError) as exc:
         logger.warning("Failed to load notifications: %s", exc)
         return []
 

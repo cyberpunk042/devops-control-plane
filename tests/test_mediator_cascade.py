@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-
-
 import pytest
 
 from src.core.services.mediator.core import QueryMediator
@@ -13,7 +11,6 @@ from src.core.services.mediator.registrations.detect import register_detect
 from src.core.services.mediator.registrations.devops import register_devops
 from src.core.services.mediator.registrations.posture import register_posture
 from src.core.services.mediator.tree import DataTree
-
 
 # ── Fixtures ───────────────────────────────────────────────────────
 
@@ -35,10 +32,10 @@ def mediator() -> QueryMediator:
 class TestCascadeTreeStructure:
     """Test the tree after Phase 4 additions."""
 
-    def test_thirty_four_total_nodes(self, mediator: QueryMediator) -> None:
-        """34 nodes: 6 posture + 14 detect + 14 devops (13 cards + 1 status)."""
+    def test_total_nodes(self, mediator: QueryMediator) -> None:
+        """35 nodes: 7 posture + 14 detect + 14 devops (13 cards + 1 status)."""
         paths = mediator.tree.all_paths()
-        assert len(paths) == 34
+        assert len(paths) == 35
 
     def test_devops_branch_has_fourteen_children(
         self, mediator: QueryMediator
@@ -216,9 +213,9 @@ class TestAggregateNode:
 class TestCascadeDiag:
     """Test diagnostics reflect Phase 4 changes."""
 
-    def test_diag_shows_thirty_four(self, mediator: QueryMediator) -> None:
+    def test_diag_shows_total(self, mediator: QueryMediator) -> None:
         info = mediator.diag()
-        assert info["tree"]["registered"] == 34
+        assert info["tree"]["registered"] == 35
 
     def test_diag_devops_branch_fourteen(
         self, mediator: QueryMediator

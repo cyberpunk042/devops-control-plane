@@ -9,14 +9,11 @@ Extracted from ``src/ui/web/routes_backup*.py``.
 
 from __future__ import annotations
 
-import io
 import json
 import logging
 import re
-import subprocess
 import tarfile
 import tempfile
-from datetime import datetime, timezone
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -88,7 +85,8 @@ def read_manifest(archive_path: Path) -> dict | None:
                 member = tar.getmember("backup_manifest.json")
                 fobj = tar.extractfile(member)
                 if fobj:
-                    return json.loads(fobj.read().decode("utf-8"))
+                    data: dict = json.loads(fobj.read().decode("utf-8"))
+                    return data
             except KeyError:
                 return None
     except Exception:

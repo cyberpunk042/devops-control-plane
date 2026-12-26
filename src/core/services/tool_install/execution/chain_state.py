@@ -80,7 +80,7 @@ def create_chain(
         New chain dict with ``chain_id``, ``original_goal``,
         empty ``escalation_stack``.
     """
-    now = _dt.datetime.now(_dt.timezone.utc).isoformat()
+    now = _dt.datetime.now(_dt.UTC).isoformat()
     return {
         "chain_id": str(_uuid_mod.uuid4()),
         "original_goal": {
@@ -153,12 +153,12 @@ def escalate_chain(
         },
         "plan": None,  # resolved later
         "status": "pending",
-        "created_at": _dt.datetime.now(_dt.timezone.utc).isoformat(),
+        "created_at": _dt.datetime.now(_dt.UTC).isoformat(),
     }
 
     chain["escalation_stack"].insert(0, entry)  # Index 0 = deepest
     chain["status"] = "escalating"
-    chain["updated_at"] = _dt.datetime.now(_dt.timezone.utc).isoformat()
+    chain["updated_at"] = _dt.datetime.now(_dt.UTC).isoformat()
 
     return chain
 
@@ -182,9 +182,9 @@ def de_escalate_chain(chain: dict) -> dict | None:
     # Pop the top (deepest) entry
     completed = stack.pop(0)
     completed["status"] = "done"
-    completed["completed_at"] = _dt.datetime.now(_dt.timezone.utc).isoformat()
+    completed["completed_at"] = _dt.datetime.now(_dt.UTC).isoformat()
 
-    chain["updated_at"] = _dt.datetime.now(_dt.timezone.utc).isoformat()
+    chain["updated_at"] = _dt.datetime.now(_dt.UTC).isoformat()
 
     if not stack:
         chain["status"] = "ready_to_retry"
@@ -193,7 +193,8 @@ def de_escalate_chain(chain: dict) -> dict | None:
     # The new top entry becomes "ready" (its deps are now satisfied)
     stack[0]["status"] = "ready"
     chain["status"] = "de_escalating"
-    return stack[0]
+    top: dict = stack[0]
+    return top
 
 
 def mark_chain_executing(chain: dict) -> dict:
@@ -202,7 +203,7 @@ def mark_chain_executing(chain: dict) -> dict:
     if stack:
         stack[0]["status"] = "executing"
     chain["status"] = "executing"
-    chain["updated_at"] = _dt.datetime.now(_dt.timezone.utc).isoformat()
+    chain["updated_at"] = _dt.datetime.now(_dt.UTC).isoformat()
     return chain
 
 
@@ -213,14 +214,14 @@ def mark_chain_failed(chain: dict, error: str = "") -> dict:
         stack[0]["status"] = "failed"
         stack[0]["error"] = error
     chain["status"] = "failed"
-    chain["updated_at"] = _dt.datetime.now(_dt.timezone.utc).isoformat()
+    chain["updated_at"] = _dt.datetime.now(_dt.UTC).isoformat()
     return chain
 
 
 def mark_chain_done(chain: dict) -> dict:
     """Mark the entire chain as done (original goal completed)."""
     chain["status"] = "done"
-    chain["completed_at"] = _dt.datetime.now(_dt.timezone.utc).isoformat()
+    chain["completed_at"] = _dt.datetime.now(_dt.UTC).isoformat()
     chain["updated_at"] = chain["completed_at"]
     return chain
 
@@ -238,7 +239,7 @@ def cancel_chain(chain_id: str) -> bool:
     if chain is None:
         return False
     chain["status"] = "cancelled"
-    chain["cancelled_at"] = _dt.datetime.now(_dt.timezone.utc).isoformat()
+    chain["cancelled_at"] = _dt.datetime.now(_dt.UTC).isoformat()
     chain["updated_at"] = chain["cancelled_at"]
     save_chain(chain)
     return True
@@ -320,7 +321,7 @@ def load_chain(chain_id: str) -> dict | None:
     if not path.is_file():
         return None
     try:
-        chain = json.loads(path.read_text())
+        chain: dict = json.loads(path.read_text())
         # Restore sets from lists
         if isinstance(chain.get("visited_tools"), list):
             chain["visited_tools"] = set(chain["visited_tools"])

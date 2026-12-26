@@ -19,4 +19,4 @@ from flask import Blueprint
 
 vault_bp = Blueprint("vault", __name__)
 
-from . import status, security, keys, env_mgmt, transfer  # noqa: E402, F401
+from . import env_mgmt, keys, security, status, transfer  # noqa: E402, F401

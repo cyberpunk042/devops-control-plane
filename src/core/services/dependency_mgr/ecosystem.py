@@ -24,7 +24,7 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from .models import DeclaredDep, ManifestInfo, ParsedManifest
+from .models import ManifestInfo, ParsedManifest
 
 if TYPE_CHECKING:
     from .parsers.base import OutputParser

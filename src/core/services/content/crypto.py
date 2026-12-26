@@ -21,9 +21,9 @@ import os
 import struct
 from pathlib import Path
 
+from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
-from cryptography.hazmat.primitives import hashes
 
 logger = logging.getLogger(__name__)
 
@@ -239,8 +239,8 @@ def decrypt_file(
 
     try:
         plaintext = aesgcm.decrypt(iv, ciphertext + tag, None)
-    except Exception:
-        raise ValueError("Wrong passphrase — decryption failed")
+    except Exception as e:
+        raise ValueError("Wrong passphrase — decryption failed") from e
 
     # Integrity check
     actual_hash = hashlib.sha256(plaintext).digest()
@@ -291,8 +291,8 @@ def decrypt_file_to_memory(
 
     try:
         plaintext = aesgcm.decrypt(meta["iv"], meta["ciphertext"] + meta["tag"], None)
-    except Exception:
-        raise ValueError("Wrong key — decryption failed")
+    except Exception as e:
+        raise ValueError("Wrong key — decryption failed") from e
 
     actual_hash = hashlib.sha256(plaintext).digest()
     if actual_hash != meta["sha256"]:
@@ -453,16 +453,15 @@ def is_covault_file(path: Path) -> bool:
 # Re-exports — backward compatibility
 # ═══════════════════════════════════════════════════════════════════
 
+from .crypto_ops import (  # noqa: F401, E402
+    decrypt_content_file,
+    encrypt_content_file,
+)
 from .listing import (  # noqa: F401, E402
     DEFAULT_CONTENT_DIRS,
     detect_content_folders,
+    format_size,
     list_folder_contents,
     list_folder_contents_recursive,
-    format_size,
-)
-
-from .crypto_ops import (  # noqa: F401, E402
-    encrypt_content_file,
-    decrypt_content_file,
 )
 

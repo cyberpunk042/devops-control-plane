@@ -6,7 +6,7 @@ import json
 
 import click
 
-from . import terraform, _resolve_project_root
+from . import _resolve_project_root, terraform
 
 
 @terraform.command("status")

@@ -7,7 +7,6 @@ Pure data, no logic.
 
 from __future__ import annotations
 
-
 _DNS_RECIPES: dict[str, dict] = {
 
     "bind-utils": {

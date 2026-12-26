@@ -25,7 +25,6 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
-
 # ═══════════════════════════════════════════════════════════════════
 #  Layer Configuration
 # ═══════════════════════════════════════════════════════════════════
@@ -169,11 +168,11 @@ class LayerAuditResult:
     # Summary counts for the report
     @property
     def tier1_real(self) -> int:
-        return sum(1 for l in self.inline_leaks if l.classification == "data_leak")
+        return sum(1 for leak in self.inline_leaks if leak.classification == "data_leak")
 
     @property
     def tier1_noise(self) -> int:
-        return sum(1 for l in self.inline_leaks if l.classification != "data_leak")
+        return sum(1 for leak in self.inline_leaks if leak.classification != "data_leak")
 
     @property
     def tier2_count(self) -> int:
@@ -513,13 +512,16 @@ class LayerAnalyzer:
                             "_" in name and name == name.upper()
                         )
                         return name, is_upper
-            elif isinstance(stmt, ast.AnnAssign):
-                if stmt.value is literal_node and isinstance(stmt.target, ast.Name):
-                    name = stmt.target.id
-                    is_upper = name.isupper() or (
-                        "_" in name and name == name.upper()
-                    )
-                    return name, is_upper
+            elif (
+                isinstance(stmt, ast.AnnAssign)
+                and stmt.value is literal_node
+                and isinstance(stmt.target, ast.Name)
+            ):
+                name = stmt.target.id
+                is_upper = name.isupper() or (
+                    "_" in name and name == name.upper()
+                )
+                return name, is_upper
         return None, False
 
     def _is_response_arg(
@@ -532,22 +534,28 @@ class LayerAnalyzer:
         for node in ast.walk(func_node):
             if isinstance(node, ast.Call):
                 # Direct call: jsonify({...})
-                if isinstance(node.func, ast.Name):
-                    if node.func.id in response_funcs:
-                        if dict_node in node.args:
-                            return True
+                if (
+                    isinstance(node.func, ast.Name)
+                    and node.func.id in response_funcs
+                    and dict_node in node.args
+                ):
+                    return True
                 # Attribute call: json.dumps({...})
-                if isinstance(node.func, ast.Attribute):
-                    if node.func.attr in response_funcs:
-                        if dict_node in node.args:
-                            return True
+                if (
+                    isinstance(node.func, ast.Attribute)
+                    and node.func.attr in response_funcs
+                    and dict_node in node.args
+                ):
+                    return True
                 # **kwargs: jsonify(**{...})
                 for kw in node.keywords:
-                    if kw.value is dict_node:
+                    if (
+                        kw.value is dict_node
                         # Check if the call is a response function
-                        if isinstance(node.func, ast.Name):
-                            if node.func.id in response_funcs:
-                                return True
+                        and isinstance(node.func, ast.Name)
+                        and node.func.id in response_funcs
+                    ):
+                        return True
         return False
 
     def _is_return_value(
@@ -823,14 +831,17 @@ def _find_type_checking_ranges(tree: ast.Module) -> list[tuple[int, int]]:
     """Find line ranges of ``if TYPE_CHECKING:`` blocks."""
     ranges = []
     for node in ast.walk(tree):
-        if isinstance(node, ast.If):
-            if isinstance(node.test, ast.Name) and node.test.id == "TYPE_CHECKING":
-                start = node.lineno
-                end = max(
-                    (getattr(child, "end_lineno", start) or start)
-                    for child in ast.walk(node)
-                )
-                ranges.append((start, end))
+        if (
+            isinstance(node, ast.If)
+            and isinstance(node.test, ast.Name)
+            and node.test.id == "TYPE_CHECKING"
+        ):
+            start = node.lineno
+            end = max(
+                (getattr(child, "end_lineno", start) or start)
+                for child in ast.walk(node)
+            )
+            ranges.append((start, end))
     return ranges
 
 

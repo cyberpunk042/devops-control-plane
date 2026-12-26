@@ -9,44 +9,43 @@ from __future__ import annotations
 
 from src.core.services.tool_install.data.constants import _PIP
 
-
 _PYTHON_RECIPES: dict[str, dict] = {
 
     "ruff": {
         "label": "Ruff",
         "category": "python",
-        "install": {"_default": _PIP + ["install", "ruff"]},
+        "install": {"_default": [*_PIP, "install", "ruff"]},
         "needs_sudo": {"_default": False},
         "install_via": {"_default": "pip"},
         "verify": ["ruff", "--version"],
-        "update": {"_default": _PIP + ["install", "--upgrade", "ruff"]},
+        "update": {"_default": [*_PIP, "install", "--upgrade", "ruff"]},
     },
     "mypy": {
         "label": "mypy",
         "category": "python",
-        "install": {"_default": _PIP + ["install", "mypy"]},
+        "install": {"_default": [*_PIP, "install", "mypy"]},
         "needs_sudo": {"_default": False},
         "install_via": {"_default": "pip"},
         "verify": ["mypy", "--version"],
-        "update": {"_default": _PIP + ["install", "--upgrade", "mypy"]},
+        "update": {"_default": [*_PIP, "install", "--upgrade", "mypy"]},
     },
     "pytest": {
         "label": "pytest",
         "category": "python",
-        "install": {"_default": _PIP + ["install", "pytest"]},
+        "install": {"_default": [*_PIP, "install", "pytest"]},
         "needs_sudo": {"_default": False},
         "install_via": {"_default": "pip"},
         "verify": ["pytest", "--version"],
-        "update": {"_default": _PIP + ["install", "--upgrade", "pytest"]},
+        "update": {"_default": [*_PIP, "install", "--upgrade", "pytest"]},
     },
     "black": {
         "label": "Black",
         "category": "python",
-        "install": {"_default": _PIP + ["install", "black"]},
+        "install": {"_default": [*_PIP, "install", "black"]},
         "needs_sudo": {"_default": False},
         "install_via": {"_default": "pip"},
         "verify": ["black", "--version"],
-        "update": {"_default": _PIP + ["install", "--upgrade", "black"]},
+        "update": {"_default": [*_PIP, "install", "--upgrade", "black"]},
     },
     "pip": {
         "cli": "pip",
@@ -213,7 +212,7 @@ _PYTHON_RECIPES: dict[str, dict] = {
             "pipx": ["pipx", "install", "isort"],
             "pacman": ["pacman", "-S", "--noconfirm", "python-isort"],
             "brew": ["brew", "install", "isort"],
-            "_default": _PIP + ["install", "isort"],
+            "_default": [*_PIP, "install", "isort"],
         },
         "needs_sudo": {
             "pipx": False, "pacman": True,
@@ -226,7 +225,7 @@ _PYTHON_RECIPES: dict[str, dict] = {
             "pipx": ["pipx", "upgrade", "isort"],
             "pacman": ["pacman", "-Syu", "--noconfirm", "python-isort"],
             "brew": ["brew", "upgrade", "isort"],
-            "_default": _PIP + ["install", "--upgrade", "isort"],
+            "_default": [*_PIP, "install", "--upgrade", "isort"],
         },
     },
     "flake8": {
@@ -240,7 +239,7 @@ _PYTHON_RECIPES: dict[str, dict] = {
             "pipx": ["pipx", "install", "flake8"],
             "pacman": ["pacman", "-S", "--noconfirm", "flake8"],
             "brew": ["brew", "install", "flake8"],
-            "_default": _PIP + ["install", "flake8"],
+            "_default": [*_PIP, "install", "flake8"],
         },
         "needs_sudo": {
             "pipx": False, "pacman": True,
@@ -253,7 +252,7 @@ _PYTHON_RECIPES: dict[str, dict] = {
             "pipx": ["pipx", "upgrade", "flake8"],
             "pacman": ["pacman", "-Syu", "--noconfirm", "flake8"],
             "brew": ["brew", "upgrade", "flake8"],
-            "_default": _PIP + ["install", "--upgrade", "flake8"],
+            "_default": [*_PIP, "install", "--upgrade", "flake8"],
         },
     },
     "tox": {
@@ -267,7 +266,7 @@ _PYTHON_RECIPES: dict[str, dict] = {
             "pipx": ["pipx", "install", "tox"],
             "pacman": ["pacman", "-S", "--noconfirm", "python-tox"],
             "brew": ["brew", "install", "tox"],
-            "_default": _PIP + ["install", "tox"],
+            "_default": [*_PIP, "install", "tox"],
         },
         "needs_sudo": {
             "pipx": False, "pacman": True,
@@ -280,7 +279,7 @@ _PYTHON_RECIPES: dict[str, dict] = {
             "pipx": ["pipx", "upgrade", "tox"],
             "pacman": ["pacman", "-Syu", "--noconfirm", "python-tox"],
             "brew": ["brew", "upgrade", "tox"],
-            "_default": _PIP + ["install", "--upgrade", "tox"],
+            "_default": [*_PIP, "install", "--upgrade", "tox"],
         },
     },
     "nox": {
@@ -294,7 +293,7 @@ _PYTHON_RECIPES: dict[str, dict] = {
             "pipx": ["pipx", "install", "nox"],
             "pacman": ["pacman", "-S", "--noconfirm", "python-nox"],
             "brew": ["brew", "install", "nox"],
-            "_default": _PIP + ["install", "nox"],
+            "_default": [*_PIP, "install", "nox"],
         },
         "needs_sudo": {
             "pipx": False, "pacman": True,
@@ -307,7 +306,7 @@ _PYTHON_RECIPES: dict[str, dict] = {
             "pipx": ["pipx", "upgrade", "nox"],
             "pacman": ["pacman", "-Syu", "--noconfirm", "python-nox"],
             "brew": ["brew", "upgrade", "nox"],
-            "_default": _PIP + ["install", "--upgrade", "nox"],
+            "_default": [*_PIP, "install", "--upgrade", "nox"],
         },
     },
     "pdm": {
@@ -360,7 +359,7 @@ _PYTHON_RECIPES: dict[str, dict] = {
             "pipx": ["pipx", "install", "hatch"],
             "pacman": ["pacman", "-S", "--noconfirm", "python-hatch"],
             "brew": ["brew", "install", "hatch"],
-            "_default": _PIP + ["install", "hatch"],
+            "_default": [*_PIP, "install", "hatch"],
         },
         "needs_sudo": {
             "pipx": False, "pacman": True,
@@ -373,7 +372,7 @@ _PYTHON_RECIPES: dict[str, dict] = {
             "pipx": ["pipx", "upgrade", "hatch"],
             "pacman": ["pacman", "-Syu", "--noconfirm", "python-hatch"],
             "brew": ["brew", "upgrade", "hatch"],
-            "_default": _PIP + ["install", "--upgrade", "hatch"],
+            "_default": [*_PIP, "install", "--upgrade", "hatch"],
         },
     },
     "python3-ft": {

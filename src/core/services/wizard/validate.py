@@ -13,7 +13,6 @@ import re
 import shutil
 from pathlib import Path
 
-
 # ── K8s namespace validation ────────────────────────────────────────
 # RFC 1123: lowercase alphanumeric, hyphens allowed (not at start/end)
 _K8S_NS_RE = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
@@ -74,12 +73,11 @@ def validate_wizard_state(state: dict, *, project_root: Path | None = None) -> d
 
     # ── Helm chart path ─────────────────────────────────────────
     chart_path = deploy.get("chart_path", "")
-    if chart_path and project_root:
-        if not (project_root / chart_path).exists():
-            warnings.append(
-                f"Helm chart path does not exist: {chart_path!r}. "
-                "It will be created during generation, or ensure it exists."
-            )
+    if chart_path and project_root and not (project_root / chart_path).exists():
+        warnings.append(
+            f"Helm chart path does not exist: {chart_path!r}. "
+            "It will be created during generation, or ensure it exists."
+        )
 
     # ── Terraform provider ──────────────────────────────────────
     tf = state.get("terraform_config", {})

@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import sys
 
 import click
 
-from . import pages, _resolve_project_root
+from . import _resolve_project_root, pages
 
 
 @pages.command("list")
@@ -21,7 +22,7 @@ def list_segments(ctx: click.Context, as_json: bool) -> None:
     segments = get_segments(project_root)
 
     if as_json:
-        click.echo(json.dumps(segments, indent=2, default=str))
+        click.echo(json.dumps([dataclasses.asdict(s) for s in segments], indent=2, default=str))
         return
 
     if not segments:
@@ -31,10 +32,7 @@ def list_segments(ctx: click.Context, as_json: bool) -> None:
 
     click.secho(f"📄 Page segments ({len(segments)}):", fg="cyan", bold=True)
     for seg in segments:
-        name = seg.get("name", "?")
-        builder = seg.get("builder", "?")
-        source = seg.get("source_dir", "?")
-        click.echo(f"   • {name} [{builder}] → {source}")
+        click.echo(f"   • {seg.name} [{seg.builder}] → {seg.source}")
     click.echo()
 
 
@@ -42,25 +40,31 @@ def list_segments(ctx: click.Context, as_json: bool) -> None:
 @click.argument("name")
 @click.option("--builder", "-b", required=True, help="Builder type (docusaurus, mkdocs, hugo, etc.).")
 @click.option("--source", "-s", required=True, type=click.Path(), help="Source directory.")
-@click.option("--output", "-o", type=click.Path(), default=None, help="Output directory.")
+@click.option("--output", "-o", type=click.Path(), default=None, help="Output directory of the build command (custom builder only).")
 @click.option("--json-output", "--json", "as_json", is_flag=True, help="Output as JSON.")
 @click.pass_context
 def add(ctx: click.Context, name: str, builder: str, source: str, output: str | None, as_json: bool) -> None:
     """Add a new page segment."""
+    from src.core.services.pages_builders import SegmentConfig
     from src.core.services.pages_engine import add_segment
 
+    # Every other builder writes to its own workspace and has no such setting.
+    if output and builder != "custom":
+        raise click.UsageError("--output is only supported by the 'custom' builder.")
+
     project_root = _resolve_project_root(ctx)
+    segment = SegmentConfig(
+        name=name,
+        source=source,
+        builder=builder,
+        path=f"/{name}",
+        config={"output_dir": output} if output else {},
+    )
 
     try:
-        result = add_segment(
-            project_root,
-            name=name,
-            builder=builder,
-            source_dir=source,
-            output_dir=output,
-        )
+        add_segment(project_root, segment)
         if as_json:
-            click.echo(json.dumps(result, indent=2, default=str))
+            click.echo(json.dumps(dataclasses.asdict(segment), indent=2, default=str))
         else:
             click.secho(f"✅ Added segment: {name}", fg="green", bold=True)
             click.echo(f"   Builder: {builder}")
@@ -80,7 +84,7 @@ def remove(ctx: click.Context, name: str) -> None:
     project_root = _resolve_project_root(ctx)
 
     try:
-        result = remove_segment(project_root, name)
+        remove_segment(project_root, name)
         click.secho(f"✅ Removed segment: {name}", fg="green")
     except Exception as e:
         click.secho(f"❌ {e}", fg="red")

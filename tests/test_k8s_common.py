@@ -9,20 +9,20 @@ from __future__ import annotations
 
 import subprocess
 from pathlib import Path
-from unittest.mock import patch, MagicMock
+from typing import ClassVar
+from unittest.mock import patch
 
 import pytest
 
-from src.core.services.k8s_common import (
-    _SKIP_DIRS,
+from src.core.services.k8s.common import (
     _K8S_API_VERSIONS,
     _K8S_KINDS,
     _MANIFEST_DIRS,
-    _run_kubectl,
+    _SKIP_DIRS,
     _kubectl_available,
     _parse_k8s_yaml,
+    _run_kubectl,
 )
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  Constants
@@ -112,7 +112,7 @@ class TestK8sApiVersions:
 class TestK8sKinds:
     """_K8S_KINDS must include all standard resource kinds."""
 
-    EXPECTED_KINDS = [
+    EXPECTED_KINDS: ClassVar = [
         "Pod", "Deployment", "StatefulSet", "DaemonSet", "ReplicaSet",
         "Job", "CronJob", "Service", "Ingress", "ConfigMap", "Secret",
         "PersistentVolumeClaim", "PersistentVolume", "StorageClass",
@@ -177,7 +177,7 @@ class TestManifestDirs:
 class TestRunKubectl:
     """_run_kubectl must invoke subprocess with correct args."""
 
-    @patch("src.core.services.k8s_common.subprocess.run")
+    @patch("src.core.services.k8s.common.subprocess.run")
     def test_calls_subprocess_with_kubectl_prefix(self, mock_run):
         mock_run.return_value = subprocess.CompletedProcess(
             args=["kubectl", "get", "pods"], returncode=0, stdout="", stderr=""
@@ -188,11 +188,11 @@ class TestRunKubectl:
             ["kubectl", "get", "pods"],
             capture_output=True,
             text=True,
-            timeout=15,
+            timeout=2,
         )
         assert result.returncode == 0
 
-    @patch("src.core.services.k8s_common.subprocess.run")
+    @patch("src.core.services.k8s.common.subprocess.run")
     def test_custom_timeout(self, mock_run):
         mock_run.return_value = subprocess.CompletedProcess(
             args=["kubectl", "version"], returncode=0, stdout="", stderr=""
@@ -206,17 +206,19 @@ class TestRunKubectl:
             timeout=30,
         )
 
-    @patch("src.core.services.k8s_common.subprocess.run")
-    def test_default_timeout_is_15(self, mock_run):
+    @patch("src.core.services.k8s.common.subprocess.run")
+    def test_default_timeout_is_short(self, mock_run):
         mock_run.return_value = subprocess.CompletedProcess(
             args=["kubectl", "get", "ns"], returncode=0, stdout="", stderr=""
         )
         _run_kubectl("get", "ns")
 
+        # Detection runs on every dashboard refresh — an unreachable cluster
+        # must not block it.  Long operations pass an explicit timeout.
         _, kwargs = mock_run.call_args
-        assert kwargs["timeout"] == 15
+        assert kwargs["timeout"] == 2
 
-    @patch("src.core.services.k8s_common.subprocess.run")
+    @patch("src.core.services.k8s.common.subprocess.run")
     def test_returns_completed_process(self, mock_run):
         expected = subprocess.CompletedProcess(
             args=["kubectl", "cluster-info"],
@@ -240,7 +242,7 @@ class TestRunKubectl:
 class TestKubectlAvailable:
     """_kubectl_available must detect kubectl presence and version."""
 
-    @patch("src.core.services.k8s_common._run_kubectl")
+    @patch("src.core.services.k8s.common._run_kubectl")
     def test_available_with_version(self, mock_run):
         """kubectl available → version extracted from JSON output."""
         mock_run.return_value = subprocess.CompletedProcess(
@@ -255,7 +257,7 @@ class TestKubectlAvailable:
         assert result["version"] == "v1.35.1"
         mock_run.assert_called_once_with("version", "--client", "-o", "json")
 
-    @patch("src.core.services.k8s_common._run_kubectl")
+    @patch("src.core.services.k8s.common._run_kubectl")
     def test_not_available_file_not_found(self, mock_run):
         mock_run.side_effect = FileNotFoundError("kubectl not found")
         result = _kubectl_available()
@@ -263,7 +265,7 @@ class TestKubectlAvailable:
         assert result["available"] is False
         assert result["version"] is None
 
-    @patch("src.core.services.k8s_common._run_kubectl")
+    @patch("src.core.services.k8s.common._run_kubectl")
     def test_not_available_timeout(self, mock_run):
         mock_run.side_effect = subprocess.TimeoutExpired(cmd="kubectl", timeout=15)
         result = _kubectl_available()
@@ -271,7 +273,7 @@ class TestKubectlAvailable:
         assert result["available"] is False
         assert result["version"] is None
 
-    @patch("src.core.services.k8s_common._run_kubectl")
+    @patch("src.core.services.k8s.common._run_kubectl")
     def test_not_available_nonzero_returncode(self, mock_run):
         mock_run.return_value = subprocess.CompletedProcess(
             args=["kubectl", "version", "--client", "-o", "json"],
@@ -286,7 +288,7 @@ class TestKubectlAvailable:
 
     def test_return_shape_has_available_and_version_keys(self):
         """Result must always have 'available' and 'version' keys."""
-        with patch("src.core.services.k8s_common._run_kubectl") as mock_run:
+        with patch("src.core.services.k8s.common._run_kubectl") as mock_run:
             mock_run.side_effect = FileNotFoundError()
             result = _kubectl_available()
 
@@ -391,7 +393,8 @@ class TestParseK8sYaml:
         with patch.dict("sys.modules", {"yaml": None}):
             # Force re-import to hit the ImportError branch
             import importlib
-            import src.core.services.k8s_common as mod
+
+            import src.core.services.k8s.common as mod
             importlib.reload(mod)
             try:
                 result = mod._parse_k8s_yaml(f)

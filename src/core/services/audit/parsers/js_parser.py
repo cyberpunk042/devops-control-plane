@@ -353,18 +353,18 @@ class JavaScriptParser(BaseParser):
 
     def parse_file(
         self,
-        file_path: Path,
-        project_root: Path,
+        path: Path,
+        project_root: Path | None = None,
         project_prefix: str = "src",
     ) -> FileAnalysis:
         """Parse a JS/TS file into the universal FileAnalysis model."""
-        rel_path = str(file_path.relative_to(project_root))
-        ext = file_path.suffix.lower()
+        rel_path = str(path.relative_to(project_root)) if project_root else str(path)
+        ext = path.suffix.lower()
         is_typescript = ext in (".ts", ".mts", ".cts", ".tsx")
         lang = "typescript" if is_typescript else "javascript"
 
         try:
-            source = file_path.read_text(encoding="utf-8", errors="replace")
+            source = path.read_text(encoding="utf-8", errors="replace")
         except OSError as exc:
             return FileAnalysis(
                 path=rel_path,
@@ -374,7 +374,6 @@ class JavaScriptParser(BaseParser):
             )
 
         lines = source.splitlines()
-        total_lines = len(lines)
 
         # ── Imports ───────────────────────────────────────────
         imports = self._extract_imports(source, project_prefix)
@@ -511,7 +510,6 @@ class JavaScriptParser(BaseParser):
             is_async = bool(m.group(1))
             is_generator = bool(m.group(2))
             name = m.group(3)
-            params = m.group(4)
             lineno = source[:m.start()].count("\n") + 1
 
             # Find the block end
@@ -584,7 +582,6 @@ class JavaScriptParser(BaseParser):
         # ── Class declarations ────────────────────────────────
         for m in _RE_CLASS_DECL.finditer(source):
             name = m.group(1)
-            parent = m.group(2)
             lineno = source[:m.start()].count("\n") + 1
 
             end_line = _find_block_end(lines, lineno - 1)
@@ -679,14 +676,7 @@ class JavaScriptParser(BaseParser):
             default=0,
         )
 
-        # Docstring coverage (JSDoc coverage)
-        documented = sum(1 for s in symbols if s.has_docstring)
         total_funcs_and_classes = func_count + class_count
-        docstring_pct = (
-            documented / total_funcs_and_classes * 100
-            if total_funcs_and_classes > 0
-            else 100.0
-        )
 
         # Type hint coverage (TypeScript only)
         type_hint_pct = 0.0

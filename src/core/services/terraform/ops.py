@@ -17,12 +17,11 @@ import logging
 import re
 import subprocess
 from pathlib import Path
-from typing import Any
+
+from src.core.services.audit_helpers import make_auditor
 
 logger = logging.getLogger(__name__)
 
-
-from src.core.services.audit_helpers import make_auditor
 
 _audit = make_auditor("terraform")
 
@@ -484,22 +483,3 @@ def terraform_workspaces(project_root: Path) -> dict:
 
     except subprocess.TimeoutExpired:
         return {"ok": False, "error": "terraform workspace list timed out"}
-
-
-# ═══════════════════════════════════════════════════════════════════
-# Re-exports — backward compatibility
-# ═══════════════════════════════════════════════════════════════════
-
-from .actions import (  # noqa: F401, E402
-    terraform_init,
-    terraform_apply,
-    terraform_output,
-    terraform_destroy,
-    terraform_workspace_select,
-    terraform_fmt,
-)
-
-from .generate import (  # noqa: F401, E402
-    generate_terraform,
-)
-

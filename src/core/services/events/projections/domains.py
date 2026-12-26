@@ -9,15 +9,15 @@ from __future__ import annotations
 
 from typing import Any
 
-from src.core.services.events.store import EventStore
 from src.core.services.events.projections.timeline import (
-    _should_suppress,
+    _derive_domain,
     _derive_source,
     _derive_subtype,
-    _derive_domain,
     _map_status,
+    _should_suppress,
 )
-from src.core.services.timeline.models import Severity, EntryStatus, Source
+from src.core.services.events.store import EventStore
+from src.core.services.timeline.models import EntryStatus, Source
 
 
 class DomainProjection:

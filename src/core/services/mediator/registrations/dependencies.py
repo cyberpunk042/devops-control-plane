@@ -14,6 +14,7 @@ Dependency graph::
 
 from __future__ import annotations
 
+import contextlib
 import logging
 
 from src.core.services.mediator.core import QueryMediator
@@ -35,8 +36,8 @@ def register_dependencies(mediator: QueryMediator) -> None:
     # ── Phase 1: manifest detection (lightweight) ─────────────
 
     def _resolve_manifests():
-        from src.core.services.dependency_mgr.scanner import detect_manifests
         from src.core.services.dependency_mgr import get_registry
+        from src.core.services.dependency_mgr.scanner import detect_manifests
 
         index_result = mediator.get("index.scan")
         modules = []
@@ -61,12 +62,13 @@ def register_dependencies(mediator: QueryMediator) -> None:
     # ── Version intelligence (network-heavy, long TTL) ────────
 
     def _resolve_versions():
+        from src.core.services.dependency_mgr import get_registry
+        from src.core.services.dependency_mgr.models import ManifestInfo
         from src.core.services.dependency_mgr.scanner import parse_manifests
         from src.core.services.dependency_mgr.version_intel import (
-            resolve_version_intel, version_intel_to_dict,
+            resolve_version_intel,
+            version_intel_to_dict,
         )
-        from src.core.services.dependency_mgr.models import ManifestInfo
-        from src.core.services.dependency_mgr import get_registry
 
         manifests_result = mediator.get("dependency.manifests")
         if not manifests_result or not manifests_result.get("data"):
@@ -92,7 +94,7 @@ def register_dependencies(mediator: QueryMediator) -> None:
     # ── Venv info (detect available environments) ──────────────
 
     def _resolve_venv_info():
-        from src.core.services.dependency_mgr.venv_info import detect_venvs, check_venv_health
+        from src.core.services.dependency_mgr.venv_info import check_venv_health, detect_venvs
 
         result = detect_venvs(mediator.project_root)
 
@@ -136,12 +138,12 @@ def register_dependencies(mediator: QueryMediator) -> None:
     # ── Phase 2: full tree with parsed dependencies ───────────
 
     def _resolve_tree():
-        from src.core.services.dependency_mgr.scanner import parse_manifests
-        from src.core.services.dependency_mgr.tree import build_tree
-        from src.core.services.dependency_mgr.state import get_active_notes
-        from src.core.services.dependency_mgr.version_intel import version_intel_from_dict
-        from src.core.services.dependency_mgr.models import ManifestInfo
         from src.core.services.dependency_mgr import get_registry
+        from src.core.services.dependency_mgr.models import ManifestInfo
+        from src.core.services.dependency_mgr.scanner import parse_manifests
+        from src.core.services.dependency_mgr.state import get_active_notes
+        from src.core.services.dependency_mgr.tree import build_tree
+        from src.core.services.dependency_mgr.version_intel import version_intel_from_dict
 
         manifests_result = mediator.get("dependency.manifests")
         if not manifests_result or not manifests_result.get("data"):
@@ -158,10 +160,8 @@ def register_dependencies(mediator: QueryMediator) -> None:
         vi_result = mediator.peek("dependency.versions")
         version_intel = {}
         if vi_result and vi_result.get("data"):
-            try:
+            with contextlib.suppress(Exception):
                 version_intel = version_intel_from_dict(vi_result["data"])
-            except Exception:
-                pass
 
         # Installed packages from active venv
         try:

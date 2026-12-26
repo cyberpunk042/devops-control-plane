@@ -14,9 +14,9 @@ from __future__ import annotations
 from flask import jsonify, request
 
 from src.core.services.backup import ops as backup_ops
-from . import backup_bp
 from src.ui.web.helpers import project_root as _project_root
 
+from . import backup_bp
 
 # ── Tree endpoint ──────────────────────────────────────────────────
 

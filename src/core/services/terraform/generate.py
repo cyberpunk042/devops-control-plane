@@ -109,8 +109,16 @@ def generate_terraform(
     *,
     backend: str = "local",
     project_name: str = "",
+    region: str = "",
 ) -> dict:
     """Generate Terraform scaffolding.
+
+    Args:
+        project_root: Project root directory.
+        provider: Cloud provider key (e.g. "aws", "google").
+        backend: Terraform state backend.
+        project_name: Project name (defaults to dir name).
+        region: Cloud region (defaults to the provider's default region).
 
     Returns:
         {"ok": True, "files": [{path, content, reason}, ...]}
@@ -125,6 +133,9 @@ def generate_terraform(
     if not prov_config:
         return {"error": f"Unknown provider: {provider}. Available: {', '.join(providers.keys())}"}
 
+    if not region:
+        region = prov_config.get("default_region", "us-east-1")
+
     # Build provider block
     provider_block = f"""{provider} = {{
       source  = "{prov_config['source']}"
@@ -136,7 +147,7 @@ def generate_terraform(
     backend_template = backends.get(backend, backends["local"])
     backend_block = backend_template.format(
         project=project_name.replace("-", "").replace("_", ""),
-        region=prov_config.get("default_region", "us-east-1"),
+        region=region,
     )
 
     # main.tf
@@ -150,7 +161,7 @@ def generate_terraform(
     # variables.tf
     vars_content = _VARIABLES_TF_TEMPLATE.format(
         project_name=project_name,
-        default_region=prov_config.get("default_region", "us-east-1"),
+        default_region=region,
     )
 
     files: list[dict] = []

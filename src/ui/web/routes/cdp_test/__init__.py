@@ -37,8 +37,11 @@ def _cors_for_record_event(response):
 
 
 # Import sub-modules so their routes register on the blueprint.
-from src.ui.web.routes.cdp_test import suites as _suites  # noqa: F401, E402
-from src.ui.web.routes.cdp_test import recording as _recording  # noqa: F401, E402
-from src.ui.web.routes.cdp_test import replay as _replay  # noqa: F401, E402
-from src.ui.web.routes.cdp_test import browser as _browser  # noqa: F401, E402
-from src.ui.web.routes.cdp_test import io as _io  # noqa: F401, E402
+
+from src.ui.web.routes.cdp_test import (  # noqa: E402 — needs the blueprint above
+    browser as _browser,  # noqa: F401
+    io as _io,  # noqa: F401
+    recording as _recording,  # noqa: F401
+    replay as _replay,  # noqa: F401
+    suites as _suites,  # noqa: F401
+)

@@ -49,7 +49,7 @@ def audits_save():
 
     Body: ``{"snapshot_ids": ["id1", "id2"]}`` or ``{"snapshot_ids": "all"}``
     """
-    from src.core.services.audit_staging import save_audit, save_all_pending
+    from src.core.services.audit_staging import save_all_pending, save_audit
 
     body = request.get_json(silent=True) or {}
     ids = body.get("snapshot_ids", "all")
@@ -75,7 +75,7 @@ def audits_discard():
 
     Body: ``{"snapshot_ids": ["id1", "id2"]}`` or ``{"snapshot_ids": "all"}``
     """
-    from src.core.services.audit_staging import discard_audit, discard_all_pending
+    from src.core.services.audit_staging import discard_all_pending, discard_audit
 
     body = request.get_json(silent=True) or {}
     ids = body.get("snapshot_ids", "all")

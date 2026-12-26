@@ -198,8 +198,8 @@ def generate() -> None:
 @click.pass_context
 def gen_changelog(ctx: click.Context, commits: int, since: str | None, write: bool) -> None:
     """Generate CHANGELOG.md from git history."""
-    from src.core.services.docs_svc.ops import generate_changelog
     from src.core.services.docker_ops import write_generated_file
+    from src.core.services.docs_svc.ops import generate_changelog
 
     project_root = _resolve_project_root(ctx)
     result = generate_changelog(project_root, max_commits=commits, since=since)
@@ -237,8 +237,8 @@ def gen_changelog(ctx: click.Context, commits: int, since: str | None, write: bo
 @click.pass_context
 def gen_readme(ctx: click.Context, write: bool) -> None:
     """Generate README.md template from project metadata."""
-    from src.core.services.docs_svc.ops import generate_readme
     from src.core.services.docker_ops import write_generated_file
+    from src.core.services.docs_svc.ops import generate_readme
 
     project_root = _resolve_project_root(ctx)
     result = generate_readme(project_root)

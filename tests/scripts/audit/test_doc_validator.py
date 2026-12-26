@@ -10,7 +10,6 @@ from src.core.data.script_templates.audit.doc_validator import (
     DocValidator,
 )
 
-
 # ═══════════════════════════════════════════════════════════════════
 #  Data model tests
 # ═══════════════════════════════════════════════════════════════════

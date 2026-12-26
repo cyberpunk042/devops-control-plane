@@ -8,7 +8,7 @@ from pathlib import Path
 
 import click
 
-from . import vault, _resolve_project_root
+from . import vault
 
 
 @vault.command()

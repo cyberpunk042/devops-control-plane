@@ -5,7 +5,7 @@
 
 from src.core.services.secrets.gh_ops import (  # noqa: F401
     list_gh_secrets,
-    set_secret,
-    remove_secret,
     push_secrets,
+    remove_secret,
+    set_secret,
 )

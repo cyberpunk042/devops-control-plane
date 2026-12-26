@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from flask import jsonify
 
-from src.ui.web.helpers import project_root as _project_root
-
 from . import api_bp
 
 

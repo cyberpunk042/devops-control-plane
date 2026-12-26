@@ -12,8 +12,8 @@ import os
 import shutil
 import subprocess
 import time
+from collections.abc import Generator
 from pathlib import Path
-from typing import Generator
 
 from ..engine import ArtifactBuildResult, ArtifactTarget
 from .base import (
@@ -82,7 +82,7 @@ class MixBuilder(ArtifactBuilder):
             return ArtifactBuildResult(ok=False, target_name=target.name, error="No mix.exs")
 
         yield evt_log(f"mix: {mix_cmd}", "check")
-        yield evt_log(f"MIX_ENV: prod", "check")
+        yield evt_log("MIX_ENV: prod", "check")
         yield evt_log(f"Output: {output_dir}", "check")
 
         check_ms = int((time.time() - check_start) * 1000)
@@ -100,6 +100,7 @@ class MixBuilder(ArtifactBuilder):
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                 text=True, bufsize=1, env=build_env,
             )
+            assert proc.stdout is not None  # stdout=PIPE
             for line in iter(proc.stdout.readline, ""):
                 yield evt_log(line.rstrip("\n"), "deps")
             proc.wait()
@@ -130,6 +131,7 @@ class MixBuilder(ArtifactBuilder):
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                 text=True, bufsize=1, env=build_env,
             )
+            assert proc.stdout is not None  # stdout=PIPE
             for line in iter(proc.stdout.readline, ""):
                 yield evt_log(line.rstrip("\n"), "build")
             proc.wait()

@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Any
 
 from src.core.services.tool_install.execution.subprocess_runner import _run_subprocess
 

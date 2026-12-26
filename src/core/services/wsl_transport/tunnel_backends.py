@@ -31,14 +31,15 @@ Module-level API::
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import select
+import shutil
 import socket
 import subprocess
-import shutil
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -127,7 +128,7 @@ def _ensure_windows_routing(
             # Check and clean old 0.0.0.0 rule
             f"$existing = netsh interface portproxy show v4tov4 | Select-String '{p}.*0\\.0\\.0\\.0'",
             "if ($existing) {",
-            f"  Write-Host '  Removing old 0.0.0.0 rule...'",
+            "  Write-Host '  Removing old 0.0.0.0 rule...'",
             f"  $r = netsh interface portproxy delete v4tov4 listenport={p} listenaddress=0.0.0.0 2>&1",
             "  if ($LASTEXITCODE -ne 0) { Write-Host \"  WARNING: delete 0.0.0.0 rule: $r\" }",
             "  else { Write-Host '  Old 0.0.0.0 rule removed' }",
@@ -184,10 +185,8 @@ def _ensure_windows_routing(
         )
 
         # Clean up script
-        try:
+        with contextlib.suppress(OSError):
             _Path(script_path_wsl).unlink(missing_ok=True)
-        except OSError:
-            pass
 
         # Log PS output for troubleshooting
         if r.stdout.strip():
@@ -315,10 +314,8 @@ def remove_all_portproxy_rules() -> bool:
             capture_output=True, text=True, timeout=30,
         )
 
-        try:
+        with contextlib.suppress(OSError):
             Path(script_path_wsl).unlink(missing_ok=True)
-        except OSError:
-            pass
 
         if r.stdout.strip():
             for line in r.stdout.strip().splitlines():
@@ -354,10 +351,17 @@ class WslTunnel:
     """
 
     __slots__ = (
-        "_local_port", "_target_host", "_target_port",
-        "_server_sock", "_thread", "_running",
-        "_started_at", "_connections_total", "_connections_active",
-        "_bytes_forwarded", "_lock",
+        "_bytes_forwarded",
+        "_connections_active",
+        "_connections_total",
+        "_local_port",
+        "_lock",
+        "_running",
+        "_server_sock",
+        "_started_at",
+        "_target_host",
+        "_target_port",
+        "_thread",
     )
 
     def __init__(
@@ -442,15 +446,13 @@ class WslTunnel:
                 "Tunnel: cannot bind 127.0.0.1:%d — %s",
                 self._local_port, exc,
             )
-            try:
+            with contextlib.suppress(Exception):
                 srv.close()
-            except Exception:
-                pass
             return False
 
         self._server_sock = srv
         self._running = True
-        self._started_at = datetime.now(timezone.utc).isoformat()
+        self._started_at = datetime.now(UTC).isoformat()
         self._connections_total = 0
         self._connections_active = 0
         self._bytes_forwarded = 0
@@ -479,10 +481,8 @@ class WslTunnel:
 
         # Close the server socket to unblock accept()
         if self._server_sock:
-            try:
+            with contextlib.suppress(Exception):
                 self._server_sock.close()
-            except Exception:
-                pass
             self._server_sock = None
 
         # Wait for the accept loop to finish
@@ -514,8 +514,8 @@ class WslTunnel:
             }
         """
         import json
-        import urllib.request
         import urllib.error
+        import urllib.request
 
         result: dict = {
             "ok": False,
@@ -574,11 +574,12 @@ class WslTunnel:
 
     def _accept_loop(self) -> None:
         """Main loop: accept connections and spawn handler threads."""
+        assert self._server_sock is not None  # set by start() before this thread runs
         logger.debug("Tunnel accept loop started on port %d", self._local_port)
         while self._running:
             try:
                 client_sock, client_addr = self._server_sock.accept()
-            except socket.timeout:
+            except TimeoutError:
                 continue  # check self._running and loop
             except OSError:
                 # Server socket was closed (stop() called)
@@ -657,14 +658,10 @@ class WslTunnel:
             )
         finally:
             if remote_sock:
-                try:
+                with contextlib.suppress(Exception):
                     remote_sock.close()
-                except Exception:
-                    pass
-            try:
+            with contextlib.suppress(Exception):
                 client_sock.close()
-            except Exception:
-                pass
 
             with self._lock:
                 self._connections_active -= 1
@@ -719,8 +716,12 @@ class SocatTunnel:
     """
 
     __slots__ = (
-        "_local_port", "_target_host", "_target_port",
-        "_process", "_started_at", "_lock",
+        "_local_port",
+        "_lock",
+        "_process",
+        "_started_at",
+        "_target_host",
+        "_target_port",
     )
 
     def __init__(
@@ -781,6 +782,7 @@ class SocatTunnel:
             # Brief wait to catch immediate failures (e.g. port busy)
             time.sleep(0.3)
             if self._process.poll() is not None:
+                assert self._process.stderr is not None  # stderr=PIPE
                 stderr = self._process.stderr.read().decode("utf-8", errors="replace")[:300]
                 logger.warning("SocatTunnel: socat exited immediately: %s", stderr)
                 self._process = None
@@ -797,6 +799,7 @@ class SocatTunnel:
                     break  # socat is accepting
                 except OSError:
                     if self._process.poll() is not None:
+                        assert self._process.stderr is not None  # stderr=PIPE
                         stderr = self._process.stderr.read().decode("utf-8", errors="replace")[:300]
                         logger.warning("SocatTunnel: socat died during startup: %s", stderr)
                         self._process = None
@@ -812,7 +815,7 @@ class SocatTunnel:
                 self.stop()
                 return False
 
-            self._started_at = datetime.now(timezone.utc).isoformat()
+            self._started_at = datetime.now(UTC).isoformat()
             logger.info(
                 "SocatTunnel started: socat PID %d, port %d → %s:%d",
                 self._process.pid, self._local_port,
@@ -880,8 +883,11 @@ class NetshTunnel:
     """
 
     __slots__ = (
-        "_local_port", "_target_host", "_target_port",
-        "_started_at", "_lock",
+        "_local_port",
+        "_lock",
+        "_started_at",
+        "_target_host",
+        "_target_port",
     )
 
     def __init__(
@@ -965,10 +971,8 @@ class NetshTunnel:
             )
 
             # Clean up script
-            try:
+            with contextlib.suppress(OSError):
                 Path(script_path_wsl).unlink(missing_ok=True)
-            except OSError:
-                pass
 
             # Log PS output for troubleshooting
             if r.stdout.strip():
@@ -987,7 +991,7 @@ class NetshTunnel:
                 logger.warning("NetshTunnel: portproxy rule not found after creation")
                 return False
 
-            self._started_at = datetime.now(timezone.utc).isoformat()
+            self._started_at = datetime.now(UTC).isoformat()
             logger.info(
                 "NetshTunnel started: netsh portproxy 0.0.0.0:%d → 127.0.0.1:%d",
                 self._local_port, self._target_port,
@@ -1042,10 +1046,8 @@ class NetshTunnel:
                 capture_output=True, text=True, timeout=30,
             )
 
-            try:
+            with contextlib.suppress(OSError):
                 Path(script_path_wsl).unlink(missing_ok=True)
-            except OSError:
-                pass
 
             # Log PS output for troubleshooting
             if r.stdout.strip():
@@ -1154,8 +1156,13 @@ class SshTunnel:
     """
 
     __slots__ = (
-        "_local_port", "_target_host", "_target_port",
-        "_ssh_user", "_process", "_started_at", "_lock",
+        "_local_port",
+        "_lock",
+        "_process",
+        "_ssh_user",
+        "_started_at",
+        "_target_host",
+        "_target_port",
     )
 
     def __init__(
@@ -1242,6 +1249,7 @@ class SshTunnel:
             # Wait for SSH to establish or fail
             time.sleep(2.0)
             if self._process.poll() is not None:
+                assert self._process.stderr is not None  # stderr=PIPE
                 stderr = self._process.stderr.read().decode(
                     "utf-8", errors="replace",
                 )[:300]
@@ -1251,7 +1259,7 @@ class SshTunnel:
                 self._process = None
                 return False
 
-            self._started_at = datetime.now(timezone.utc).isoformat()
+            self._started_at = datetime.now(UTC).isoformat()
             logger.info(
                 "SshTunnel started: ssh PID %d, %s → %s",
                 self._process.pid, forward_spec, target,
@@ -1317,8 +1325,12 @@ class MirroredConfig:
     """
 
     __slots__ = (
-        "_local_port", "_target_host", "_target_port",
-        "_started_at", "_wslconfig_path", "_lock",
+        "_local_port",
+        "_lock",
+        "_started_at",
+        "_target_host",
+        "_target_port",
+        "_wslconfig_path",
     )
 
     def __init__(
@@ -1392,7 +1404,7 @@ class MirroredConfig:
             for line in lines:
                 stripped = line.strip().lower()
                 if stripped == "networkingmode=mirrored":
-                    self._started_at = datetime.now(timezone.utc).isoformat()
+                    self._started_at = datetime.now(UTC).isoformat()
                     logger.info("MirroredConfig: already set")
                     return True
 
@@ -1413,7 +1425,7 @@ class MirroredConfig:
             self._wslconfig_path.write_text(
                 "\n".join(lines) + "\n", encoding="utf-8",
             )
-            self._started_at = datetime.now(timezone.utc).isoformat()
+            self._started_at = datetime.now(UTC).isoformat()
             logger.info(
                 "MirroredConfig: wrote networkingMode=mirrored to %s. "
                 "WSL restart required.",

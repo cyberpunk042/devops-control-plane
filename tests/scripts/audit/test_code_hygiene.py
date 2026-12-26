@@ -10,18 +10,17 @@ from src.core.data.script_templates.audit.code_hygiene import (
     _render_markdown,
     _render_smart_markdown,
 )
-from src.core.data.script_templates.audit.init_analyzer import (
-    InitAuditResult,
-    InitFileAnalysis,
-    InitFunctionInfo,
-    InitClassInfo,
-)
 from src.core.data.script_templates.audit.doc_validator import (
     DocAuditResult,
     DocFileAnalysis,
     DocReference,
 )
-
+from src.core.data.script_templates.audit.init_analyzer import (
+    InitAuditResult,
+    InitClassInfo,
+    InitFileAnalysis,
+    InitFunctionInfo,
+)
 
 # ═══════════════════════════════════════════════════════════════════
 #  Test fixtures
@@ -272,8 +271,8 @@ def test_realproject_full():
     if not (root / "src").is_dir():
         pytest.skip("Not in project root")
 
-    from src.core.data.script_templates.audit.init_analyzer import PythonInitAnalyzer
     from src.core.data.script_templates.audit.doc_validator import DocValidator
+    from src.core.data.script_templates.audit.init_analyzer import PythonInitAnalyzer
 
     init_result = PythonInitAnalyzer().analyze(root)
     doc_result = DocValidator().analyze(root, doc_dirs=["docs"])

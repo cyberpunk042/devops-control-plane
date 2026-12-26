@@ -6,9 +6,9 @@ Merges handlers from: containers, k8s, cloud
 
 from __future__ import annotations
 
-from .containers import _DOCKER_HANDLERS, _DOCKER_COMPOSE_HANDLERS
-from .k8s import _HELM_HANDLERS, _KUBECTL_HANDLERS
 from .cloud import _GH_HANDLERS, _TERRAFORM_HANDLERS
+from .containers import _DOCKER_COMPOSE_HANDLERS, _DOCKER_HANDLERS
+from .k8s import _HELM_HANDLERS, _KUBECTL_HANDLERS
 
 DEVOPS_TOOL_HANDLERS: dict[str, list[dict]] = {
     "docker": _DOCKER_HANDLERS,

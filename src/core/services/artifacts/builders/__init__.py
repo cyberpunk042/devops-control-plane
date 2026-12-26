@@ -1,19 +1,20 @@
 """Artifact builders package."""
 
 from __future__ import annotations
+
 from .base import ArtifactBuilder, ArtifactStageInfo  # noqa: F401
-from .cargo import CargoBuilder  # noqa: F401
-from .docker import DockerBuilder  # noqa: F401
-from .dotnet import DotnetBuilder  # noqa: F401
-from .gem import GemBuilder  # noqa: F401
-from .go import GoBuilder  # noqa: F401
-from .gradle import GradleBuilder  # noqa: F401
-from .makefile import MakefileBuilder  # noqa: F401
-from .maven import MavenBuilder  # noqa: F401
-from .mix import MixBuilder  # noqa: F401
-from .npm import NpmBuilder  # noqa: F401
-from .pip_builder import PipBuilder  # noqa: F401
-from .script import ScriptBuilder  # noqa: F401
+from .cargo import CargoBuilder
+from .docker import DockerBuilder
+from .dotnet import DotnetBuilder
+from .gem import GemBuilder
+from .go import GoBuilder
+from .gradle import GradleBuilder
+from .makefile import MakefileBuilder
+from .maven import MavenBuilder
+from .mix import MixBuilder
+from .npm import NpmBuilder
+from .pip_builder import PipBuilder
+from .script import ScriptBuilder
 
 
 def get_builder(name: str) -> ArtifactBuilder | None:
@@ -22,7 +23,7 @@ def get_builder(name: str) -> ArtifactBuilder | None:
     Every stack has a dedicated builder with proper validation,
     staging, and output verification.
     """
-    _BUILDERS: dict[str, type[ArtifactBuilder]] = {
+    _builders: dict[str, type[ArtifactBuilder]] = {
         # Core builders
         "makefile": MakefileBuilder,
         "pip": PipBuilder,
@@ -38,7 +39,7 @@ def get_builder(name: str) -> ArtifactBuilder | None:
         "mix": MixBuilder,
         "gem": GemBuilder,
     }
-    cls = _BUILDERS.get(name)
+    cls = _builders.get(name)
     return cls() if cls else None
 
 

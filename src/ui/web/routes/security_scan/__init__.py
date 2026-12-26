@@ -15,4 +15,4 @@ from flask import Blueprint
 
 security_bp2 = Blueprint("security2", __name__)
 
-from . import detect, actions  # noqa: E402, F401
+from . import actions, detect  # noqa: E402, F401

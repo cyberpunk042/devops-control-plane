@@ -121,7 +121,7 @@ def execute_step(
 
     # ── Execute handler ──────────────────────────────────────────
     try:
-        result = handler(ctx, mode)
+        result: dict = handler(ctx, mode)
     except PermissionError as exc:
         logger.error("Permission denied in handler '%s': %s", automation_id, exc)
         return {"ok": False, "error": f"Permission denied: cannot write to {exc.filename or 'file'}. Check file permissions."}
@@ -637,6 +637,7 @@ def _mark_step_done(module_name: str, step_id: str, summary: str | None = None) 
     """
     try:
         import yaml
+
         from src.core.config.loader import find_project_file
 
         config_path = find_project_file()

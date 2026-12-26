@@ -28,11 +28,10 @@ Not yet implemented
 
 from __future__ import annotations
 
-import os
-
 import fnmatch
 import logging
 import math
+import os
 import threading
 import time
 from collections.abc import Callable, Generator
@@ -40,12 +39,13 @@ from concurrent.futures import Executor, Future
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from .tree import DataTree, TreeNode
+from .tree import DataTree
 
-from typing import TYPE_CHECKING
 if TYPE_CHECKING:
+    from src.core.services.events.store import EventStore
+
     from .work_queue import WorkQueue
 
 logger = logging.getLogger(__name__)
@@ -97,10 +97,7 @@ def _check_mtime(
     for rel in mtime_paths:
         p = project_root / rel
         try:
-            if rel.endswith("/") and p.is_dir():
-                mt = _walk_max_mtime(p)
-            else:
-                mt = os.stat(p).st_mtime
+            mt = _walk_max_mtime(p) if rel.endswith("/") and p.is_dir() else os.stat(p).st_mtime
             if mt > computed_at:
                 return True  # stale
         except (FileNotFoundError, OSError):
@@ -209,7 +206,7 @@ class QueryMediator:
         self._tracker = None
 
         # Event store (set externally via set_event_store)
-        self._event_store = None
+        self._event_store: EventStore | None = None
 
         # Last invalidation trigger (for cascade tracking)
         self._last_invalidation_trigger: str | None = None
@@ -225,7 +222,7 @@ class QueryMediator:
         """Set the operation tracker for computation recording."""
         self._tracker = tracker
 
-    def set_event_store(self, store) -> None:
+    def set_event_store(self, store: EventStore | None) -> None:
         """Set the event store for event sourcing."""
         self._event_store = store
 
@@ -337,23 +334,21 @@ class QueryMediator:
 
                 # TTL check
                 fresh = True
-                if effective_max is not None and effective_max != math.inf:
-                    if age >= effective_max:
-                        fresh = False
+                if effective_max is not None and effective_max != math.inf and age >= effective_max:
+                    fresh = False
 
                 # mtime_paths check — catches file changes the
                 # FS watcher may miss (e.g. .git/HEAD)
-                if fresh and node.mtime_paths:
-                    if _check_mtime(
-                        self._project_root,
-                        node.mtime_paths,
-                        entry.computed_at,
-                    ):
-                        fresh = False
-                        if explain:
-                            explanation.append(
-                                "mtime_paths changed since last compute"
-                            )
+                if fresh and node.mtime_paths and _check_mtime(
+                    self._project_root,
+                    node.mtime_paths,
+                    entry.computed_at,
+                ):
+                    fresh = False
+                    if explain:
+                        explanation.append(
+                            "mtime_paths changed since last compute"
+                        )
 
                 if fresh:
                     if explain:
@@ -426,17 +421,19 @@ class QueryMediator:
                     age = time.time() - entry.computed_at
                     effective_max = max_age if max_age is not None else node.ttl
                     fresh = True
-                    if effective_max is not None and effective_max != math.inf:
-                        if age >= effective_max:
-                            fresh = False
+                    if (
+                        effective_max is not None
+                        and effective_max != math.inf
+                        and age >= effective_max
+                    ):
+                        fresh = False
                     # mtime_paths check (same as above)
-                    if fresh and node.mtime_paths:
-                        if _check_mtime(
-                            self._project_root,
-                            node.mtime_paths,
-                            entry.computed_at,
-                        ):
-                            fresh = False
+                    if fresh and node.mtime_paths and _check_mtime(
+                        self._project_root,
+                        node.mtime_paths,
+                        entry.computed_at,
+                    ):
+                        fresh = False
                     if fresh:
                         if explain:
                             explanation.append(
@@ -511,10 +508,10 @@ class QueryMediator:
                 try:
                     from src.core.services.events import Event, get_correlation
                     from src.core.services.events.enrichment import (
-                        derive_event_type,
-                        extract_summary,
-                        extract_result_summary,
                         compute_delta,
+                        derive_event_type,
+                        extract_result_summary,
+                        extract_summary,
                     )
                     _evt_status = "error" if isinstance(result, dict) and "error" in result else "ok"
                     _evt_type = derive_event_type(path)
@@ -1231,9 +1228,12 @@ class QueryMediator:
             entry = self._get_cached(path)
             if entry is None:
                 continue  # not cached = nothing to refresh
-            if node.ttl is not None and node.ttl != math.inf:
-                if (now - entry.computed_at) >= node.ttl:
-                    stale_paths.append(path)
+            if (
+                node.ttl is not None
+                and node.ttl != math.inf
+                and (now - entry.computed_at) >= node.ttl
+            ):
+                stale_paths.append(path)
 
         return self.refresh(*stale_paths)
 
@@ -1376,21 +1376,29 @@ class QueryMediator:
             set_operation_id as _set_op_id,
         )
         from src.core.services.events.correlation import (
+            clear_correlation as _clear_corr,
             get_correlation as _get_corr,
             set_correlation as _set_corr,
-            clear_correlation as _clear_corr,
         )
         _captured_op_id = get_operation_id()
         _captured_corr_id = _get_corr()
         _captured_tracker_op = self._tracker.current() if self._tracker else None
 
-        if self._work_queue is not None:
+        work_queue = self._work_queue
+        if work_queue is not None:
             # ── Work queue path (priority-aware) ─────────────
             from .config import tier_priority_for_path
             from .work_queue import Priority, WorkItem
 
             # Use per-node tier priority unless caller specified one
             use_tier_priority = priority is None
+
+            def _failure_logger(path: str) -> Callable[[Exception], None]:
+                def _log(exc: Exception) -> None:
+                    logger.exception(
+                        "dispatch %s: work_queue failed for %s", task_id, path,
+                    )
+                return _log
 
             def _make_items(paths: list[str], pri: int) -> list[WorkItem]:
                 """Build WorkItem list for a set of paths at a given priority."""
@@ -1418,10 +1426,7 @@ class QueryMediator:
                         path=p,
                         resolver=_worker,
                         callback=None,
-                        error_callback=lambda exc, p=p: logger.exception(
-                            "dispatch %s: work_queue failed for %s",
-                            task_id, p,
-                        ),
+                        error_callback=_failure_logger(p),
                     ))
                 return result
 
@@ -1432,7 +1437,7 @@ class QueryMediator:
                 #
                 # Drain pending items from any previous dispatch so old
                 # lower-priority items don't hold up workers.
-                self._work_queue.drain()
+                work_queue.drain()
 
                 from collections import defaultdict
                 grouped: dict[int, list[str]] = defaultdict(list)
@@ -1476,7 +1481,7 @@ class QueryMediator:
                     )
 
                     items = _make_items(paths, pri)
-                    self._work_queue.submit_batch(
+                    work_queue.submit_batch(
                         items,
                         on_complete=lambda: _dispatch_tier_chain(rest),
                     )
@@ -1488,7 +1493,7 @@ class QueryMediator:
                 # ── Flat dispatch (explicit priority or single path) ──
                 flat_pri = priority if priority is not None else Priority.LOW
                 items = _make_items(valid_paths, flat_pri)
-                self._work_queue.submit_batch(
+                work_queue.submit_batch(
                     items, on_complete=on_complete,
                 )
 

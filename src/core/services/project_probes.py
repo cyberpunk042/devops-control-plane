@@ -11,6 +11,7 @@ Used by:
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import shutil
 import subprocess
@@ -194,9 +195,7 @@ def probe_docker(root: Path) -> dict:
 
     if _has_cli and has_dockerfile:
         status = "ready"
-    elif _has_cli and (has_compose or has_dockerfile):
-        status = "partial"
-    elif _has_cli:
+    elif (_has_cli and (has_compose or has_dockerfile)) or _has_cli:
         status = "partial"
     else:
         status = "missing"
@@ -224,10 +223,7 @@ def probe_cicd(root: Path) -> dict:
     elif gitlab_ci:
         provider = "gitlab-ci"
 
-    if provider:
-        status = "ready"
-    else:
-        status = "missing"
+    status = "ready" if provider else "missing"
 
     return {
         "status": status,
@@ -311,6 +307,7 @@ def probe_terraform(root: Path) -> dict:
 def probe_pages(root: Path) -> dict:
     """Check Pages (documentation site) setup."""
     import yaml
+
     from src.core.config.loader import find_project_file
 
     segments = 0
@@ -355,6 +352,7 @@ def probe_dns(root: Path) -> dict:
     has_cdn_dir = (root / "cdn").is_dir()
 
     import yaml
+
     from src.core.config.loader import find_project_file
 
     domain = None
@@ -374,10 +372,8 @@ def probe_dns(root: Path) -> dict:
     # Read CNAME content as fallback domain
     cname_domain = None
     if has_cname:
-        try:
+        with contextlib.suppress(OSError):
             cname_domain = (root / "CNAME").read_text(encoding="utf-8").strip()
-        except OSError:
-            pass
 
     # Lightweight CDN provider detection (without importing dns_cdn_ops)
     cdn_providers: list[str] = []
@@ -396,9 +392,9 @@ def probe_dns(root: Path) -> dict:
     # Count zone files in dns/ dir
     zone_files: list[str] = []
     if has_dns_dir:
-        for f in (root / "dns").iterdir():
-            if f.is_file() and f.suffix in (".zone", ".json"):
-                zone_files.append(f.name)
+        for entry in (root / "dns").iterdir():
+            if entry.is_file() and entry.suffix in (".zone", ".json"):
+                zone_files.append(entry.name)
 
     # Determine overall status
     effective_domain = domain or cname_domain
@@ -459,7 +455,7 @@ def suggest_next(statuses: dict) -> str | None:
                 for d in deps
             )
             if deps_met:
-                return key
+                return str(key)
     return None
 
 

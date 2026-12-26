@@ -249,8 +249,8 @@ class CustomBuilder(PageBuilder):
         cwd_mode = segment.config.get("build_cwd", "project_root")
 
         if cwd_mode == "workspace":
-            return workspace / output_rel
-        return self._resolve_project_root(workspace) / output_rel
+            return workspace / str(output_rel)
+        return self._resolve_project_root(workspace) / str(output_rel)
 
     # ── Default stages ──────────────────────────────────────────────
 

@@ -15,4 +15,4 @@ from flask import Blueprint
 
 testing_bp = Blueprint("testing", __name__)
 
-from . import status, actions  # noqa: E402, F401
+from . import actions, status  # noqa: E402, F401

@@ -28,11 +28,12 @@ description: Audits HTTP route quality across the project. Detects framework
 """
 
 from __future__ import annotations
+
 import argparse
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 
@@ -143,7 +144,7 @@ def _render_markdown(result) -> str:
     4. Init-file observations (routes in __init__)
     5. Per-blueprint detail tables
     """
-    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    timestamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
     parts: list[str] = []
 
     # ── Header ──
@@ -321,7 +322,7 @@ def _render_smart_markdown(result) -> str:
     """
     from collections import Counter, defaultdict
 
-    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    timestamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
     parts: list[str] = []
     all_routes = [r for bp in result.blueprints for r in bp.routes]
 
@@ -366,7 +367,7 @@ def _render_smart_markdown(result) -> str:
         parts.append(f"| {icon} {label} | **{pct:.0f}%** ({with_it}/{total}) |")
 
     # Unique decorators count
-    all_decos = set()
+    all_decos: set[str] = set()
     for r in all_routes:
         all_decos.update(d for d in r.decorators if d != "route")
     parts.append(f"| 🎭 Unique decorators | **{len(all_decos)}** |")
@@ -633,14 +634,14 @@ def _render_smart_markdown(result) -> str:
     doc_brief = sum(1 for r in all_routes if r.has_docstring and r.docstring_lines < 5)
     doc_detailed = sum(1 for r in all_routes if r.has_docstring and r.docstring_lines >= 5)
 
-    parts.append(f"| Tier | Count | Description |")
-    parts.append(f"|------|-------|-------------|")
+    parts.append("| Tier | Count | Description |")
+    parts.append("|------|-------|-------------|")
     parts.append(f"| 🟢 Detailed (5+ lines) | {doc_detailed} | Comprehensive documentation |")
     parts.append(f"| 🟡 Brief (1-4 lines) | {doc_brief} | Short description |")
     parts.append(f"| 🔴 Missing | {doc_none} | No docstring |")
 
     if doc_none > 0:
-        parts.append(f"\n**Missing docstrings:**")
+        parts.append("\n**Missing docstrings:**")
         for r in sorted((r for r in all_routes if not r.has_docstring), key=lambda x: x.blueprint):
             parts.append(f"- `{r.blueprint}.{r.function_name}` ({r.endpoint})")
     parts.append("")
@@ -768,10 +769,10 @@ def _render_smart_markdown(result) -> str:
         # Check for docstring gaps
         doc_count = sum(1 for r in bp.routes if r.has_docstring)
         if 0 < n - doc_count <= 5 and doc_count > 0:
-            missing = [r for r in bp.routes if not r.has_docstring]
+            undocumented = [r for r in bp.routes if not r.has_docstring]
             bp_anomalies.append(
-                f"📝 {doc_count}/{n} documented — missing: "
-                + ", ".join(f"`{r.function_name}`" for r in missing)
+                f"📝 {doc_count}/{n} documented — undocumented: "
+                + ", ".join(f"`{r.function_name}`" for r in undocumented)
             )
 
         if bp_anomalies:
@@ -797,7 +798,7 @@ def _render_json(result) -> str:
     from dataclasses import asdict
 
     data = {
-        "generated": datetime.now(timezone.utc).isoformat(),
+        "generated": datetime.now(UTC).isoformat(),
         "framework": result.framework,
         "total_blueprints": result.total_blueprints,
         "total_routes": result.total_routes,

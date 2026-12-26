@@ -18,8 +18,7 @@ from pathlib import Path
 
 import yaml
 
-from src.core.services.k8s_generate import generate_manifests
-
+from src.core.services.k8s.generate import generate_manifests
 
 # ═══════════════════════════════════════════════════════════════════
 #  Helpers

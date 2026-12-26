@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import logging
 from pathlib import Path
+from typing import Any
 
 from src.core.services.audit_helpers import make_auditor
 
@@ -94,7 +95,7 @@ def list_all_project_folders(project_root: Path) -> list[dict[str, str]]:
 def check_release_sidecar(
     target: Path,
     project_root: Path,
-) -> dict[str, object]:
+) -> dict[str, Any]:
     """Check for a release sidecar and detect stale/orphaned states.
 
     Args:
@@ -172,7 +173,7 @@ def save_encrypted_content(
     content: str,
     passphrase: str,
     rel_path: str,
-) -> dict[str, object]:
+) -> dict[str, Any]:
     """Decrypt, re-encrypt with new content, compute diff and audit.
 
     Args:

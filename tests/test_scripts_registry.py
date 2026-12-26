@@ -20,6 +20,8 @@ Covers:
 
 import textwrap
 
+import pytest
+
 from src.core.services.scripts.models import ScriptConfig
 from src.core.services.scripts.registry import (
     _parse_param_line,
@@ -610,32 +612,18 @@ class TestTemplateLoading:
         config = ScriptConfig(template_source="always")
         assert _should_load_templates(config) is True
 
-    def test_template_source_auto_without_dev(self, tmp_path):
-        """template_source='auto' without SCP_DEV → no templates."""
-        import os
-        from src.core.services.scripts.registry import _should_load_templates
-        old = os.environ.pop("SCP_DEV", None)
-        try:
-            config = ScriptConfig(template_source="auto")
-            assert _should_load_templates(config) is False
-        finally:
-            if old is not None:
-                os.environ["SCP_DEV"] = old
-
-    def test_template_source_auto_with_dev(self, tmp_path):
-        """template_source='auto' with SCP_DEV=1 → load templates."""
-        import os
-        from src.core.services.scripts.registry import _should_load_templates
-        old = os.environ.get("SCP_DEV")
-        os.environ["SCP_DEV"] = "1"
-        try:
-            config = ScriptConfig(template_source="auto")
-            assert _should_load_templates(config) is True
-        finally:
-            if old is None:
-                os.environ.pop("SCP_DEV", None)
-            else:
-                os.environ["SCP_DEV"] = old
+    @pytest.mark.parametrize("exists", [True, False])
+    def test_template_source_auto_follows_template_dir(
+        self, tmp_path, monkeypatch, exists,
+    ):
+        """template_source='auto' → load exactly when the template dir exists."""
+        from src.core.services.scripts import registry
+        template_dir = tmp_path / "templates"
+        if exists:
+            template_dir.mkdir()
+        monkeypatch.setattr(registry, "TEMPLATE_DIR", template_dir)
+        config = ScriptConfig(template_source="auto")
+        assert registry._should_load_templates(config) is exists
 
     def test_template_dir_scan(self, tmp_path):
         """Templates from a real directory get discovered with source='template'."""
@@ -860,8 +848,8 @@ class TestMergeEdgeCases:
 
     def test_override_nonexistent_template(self, tmp_path):
         """Override targeting a non-existent template → warning, still added."""
-        from src.core.services.scripts.registry import _merge_scripts
         from src.core.services.scripts.models import ScriptMeta
+        from src.core.services.scripts.registry import _merge_scripts
 
         root_script = ScriptMeta(
             id="custom_diagrams",

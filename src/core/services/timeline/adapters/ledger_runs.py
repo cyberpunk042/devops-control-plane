@@ -10,7 +10,6 @@ Sources produced: CI, TESTS, PLATFORM(other run types)
 
 from __future__ import annotations
 
-import json
 import logging
 from pathlib import Path
 

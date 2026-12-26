@@ -13,7 +13,7 @@ The pipeline is driven by the orchestrator (pages_engine / routes_pages_api):
       for log_line in builder.run_stage(stage_name, segment, workspace):
           send_to_client(log_line)
 
-Backward‑compatible methods (scaffold, build, preview, output_dir) remain
+Backward-compatible methods (scaffold, build, preview, output_dir) remain
 so that existing callers keep working while each builder is migrated to the
 stage model. New code should use `pipeline_stages()` + `run_stage()`.
 
@@ -37,10 +37,10 @@ import shutil
 import subprocess
 import time
 from abc import ABC, abstractmethod
+from collections.abc import Generator
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Generator
-
+from typing import Any
 
 # ── Data Models ─────────────────────────────────────────────────────
 
@@ -162,7 +162,7 @@ class PageBuilder(ABC):
       - detect()           — custom dependency detection
       - scaffold()         — legacy: generate config (for old callers)
       - build()            — legacy: run build process (for old callers)
-      - preview()          — start a dev server (hot‑reload for authoring)
+      - preview()          — start a dev server (hot-reload for authoring)
     """
 
     # ── Required methods ────────────────────────────────────────────
@@ -238,15 +238,12 @@ class PageBuilder(ABC):
 
     def detect(self) -> bool:
         """Check if this builder's dependencies are available."""
-        for dep in self.info().requires:
-            if shutil.which(dep) is None:
-                return False
-        return True
+        return all(shutil.which(dep) is not None for dep in self.info().requires)
 
     def preview(
         self, segment: SegmentConfig, workspace: Path,
     ) -> tuple[subprocess.Popen, int]:
-        """Start a dev server for local preview (hot‑reload).
+        """Start a dev server for local preview (hot-reload).
 
         This is separate from Flask's integrated static serving.
         Use this for live authoring (docusaurus start, mkdocs serve, etc.).

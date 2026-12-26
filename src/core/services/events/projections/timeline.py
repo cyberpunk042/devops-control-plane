@@ -21,7 +21,6 @@ from src.core.services.timeline.models import (
     TimelineEntry,
 )
 
-
 # ── Event type → (Source, subtype) mapping ────────────────────────────
 # The event type is a dotted string. We derive Source from the domain
 # and subtype from the specific operation.
@@ -149,9 +148,7 @@ def _should_suppress(event: Event) -> bool:
     if event.type in ("mediator.invalidated", "mediator.cached"):
         return True
     # Suppress internal node computations
-    if event.path and event.path.startswith(("timeline.", "detect.", "tabmesh.")):
-        return True
-    return False
+    return bool(event.path and event.path.startswith(("timeline.", "detect.", "tabmesh.")))
 
 
 class TimelineProjection:
@@ -160,8 +157,8 @@ class TimelineProjection:
     def __init__(self, store: EventStore) -> None:
         self._store = store
 
-    def build(self, limit: int = 5000) -> list[dict[str, Any]]:
-        """Build timeline entries from all events."""
+    def build(self, limit: int = 5000) -> list[tuple[str, TimelineEntry, dict[str, Any]]]:
+        """Build ``(domain, entry, entry as dict)`` for every event."""
         events = self._store.all_events()
         entries = []
 

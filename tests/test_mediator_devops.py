@@ -13,7 +13,6 @@ from src.core.services.mediator.registrations.index import register_index
 from src.core.services.mediator.registrations.posture import register_posture
 from src.core.services.mediator.tree import DataTree
 
-
 # ── Fixtures ───────────────────────────────────────────────────────
 
 
@@ -66,7 +65,7 @@ class TestDevopsRegistration:
     def test_devops_nodes_registered(
         self, mediator_devops_only: QueryMediator
     ) -> None:
-        """9 index + 14 detect + 14 devops = 37 total."""
+        """10 index + 14 detect + 14 devops = 38 total."""
         paths = set(mediator_devops_only.tree.all_paths())
         assert len(paths) == 38
         assert EXPECTED_DEVOPS_NODES.issubset(paths)
@@ -243,9 +242,9 @@ class TestCombinedTree:
     def test_total_nodes(
         self, mediator_full: QueryMediator
     ) -> None:
-        """Combined tree should have 43 registered nodes (6 posture + 9 index + 14 detect + 14 devops)."""
+        """Combined tree should have 45 registered nodes (7 posture + 10 index + 14 detect + 14 devops)."""
         paths = mediator_full.tree.all_paths()
-        assert len(paths) == 44
+        assert len(paths) == 45
 
     def test_four_top_level_branches(
         self, mediator_full: QueryMediator
@@ -280,9 +279,9 @@ class TestDevopsDiag:
     def test_diag_summary_shows_total(
         self, mediator_full: QueryMediator
     ) -> None:
-        """diag() should show 43 registered nodes."""
+        """diag() should show 45 registered nodes."""
         info = mediator_full.diag()
-        assert info["tree"]["registered"] == 44
+        assert info["tree"]["registered"] == 45
 
     def test_diag_devops_branch(
         self, mediator_full: QueryMediator
@@ -310,11 +309,36 @@ class TestDevopsDiag:
     def test_diag_persistent_count(
         self, mediator_full: QueryMediator
     ) -> None:
-        """Persistent count should be 31 (posture + detect + devops).
+        """Persistent count should be 32 (posture + detect + devops).
 
-        posture: platform, toolchain, project, full, summary = 5
+        posture: platform, toolchain, project, modules, full, summary = 6
         detect: all except git and env = 12 (13 probes + wizard - git - env)
         devops: all 14 persisted (13 cards + status) = 14
         """
         info = mediator_full.diag()
-        assert info["tree"]["persistent"] == 31
+        assert info["tree"]["persistent"] == 32
+
+
+# ── Trilateral bridge, end to end ──────────────────────────────────
+
+
+def test_new_file_reaches_cached_devops_card(tmp_path: Path) -> None:
+    """A file change seen by index.scan must refresh the matching card.
+
+    devops.* nodes have no TTL, so the cascade through detect.* is the only
+    thing that expires them.
+    """
+    (tmp_path / "app.py").write_text("x = 1\n")
+    m = QueryMediator(DataTree(), tmp_path)
+    register_index(m)
+    register_detect(m)
+    register_devops(m)
+
+    m.get("index.scan")
+    assert m.get("devops.docker")["data"]["has_dockerfile"] is False
+    assert m.get("devops.docker")["meta"]["source"] != "computed"
+
+    (tmp_path / "Dockerfile").write_text("FROM python:3.12-slim\n")
+    m.put("index.scan")  # what the index watcher does on a change
+
+    assert m.get("devops.docker")["data"]["has_dockerfile"] is True

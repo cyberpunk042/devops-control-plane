@@ -17,7 +17,6 @@ from __future__ import annotations
 import logging
 import re
 from pathlib import Path
-from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -193,10 +192,7 @@ def _should_scan(path: Path, project_root: Path) -> bool:
         return False
 
     # Skip binary-looking files
-    if not path.is_file():
-        return False
-
-    return True
+    return path.is_file()
 
 
 # Regex to detect inline nosec annotations:

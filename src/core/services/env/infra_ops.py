@@ -16,6 +16,7 @@ import logging
 import re
 import shutil
 from pathlib import Path
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -190,8 +191,9 @@ def env_card_status(project_root: Path) -> dict:
     """
     from src.core.config.loader import find_project_file, load_project
     from src.core.services import secrets_ops, vault_env_ops
-    from .ops import env_status
     from src.core.services.vault_io import list_env_keys
+
+    from .ops import env_status
 
     # ── 1. Project environments ─────────────────────────────────
     config_path = find_project_file(project_root)
@@ -200,7 +202,7 @@ def env_card_status(project_root: Path) -> dict:
                 "env_files": [], "has_env": False, "total_vars": 0}
 
     project = load_project(config_path)
-    env_defs = [{"name": e.name, "default": e.default} for e in project.environments]
+    env_defs: list[dict[str, Any]] = [{"name": e.name, "default": e.default} for e in project.environments]
 
     # ── 2. Active environment ───────────────────────────────────
     active = vault_env_ops.read_active_env(project_root)
@@ -227,10 +229,7 @@ def env_card_status(project_root: Path) -> dict:
         is_active = name == active
 
         # Resolve .env file path for this environment
-        if is_active:
-            env_path = project_root / ".env"
-        else:
-            env_path = project_root / f".env.{name}"
+        env_path = project_root / ".env" if is_active else project_root / f".env.{name}"
 
         vault_path = env_path.with_suffix(env_path.suffix + ".vault")
 

@@ -61,7 +61,7 @@ def _line_metrics(source: str, lines: list[str], use_hash: bool = False) -> tupl
         comment += len(_RE_LINE_COMMENT_HASH.findall(source))
     else:
         comment += len(_RE_LINE_COMMENT_SLASH.findall(source))
-    blank = sum(1 for l in lines if not l.strip())
+    blank = sum(1 for line in lines if not line.strip())
     code = max(0, total - blank - comment)
     return total, code, blank, comment
 
@@ -361,7 +361,7 @@ def _analyze_elixir(source: str, lines: list[str]) -> tuple[list[ImportInfo], li
 
     total = len(lines)
     comment = len(_RE_EX_COMMENT.findall(source))
-    blank = sum(1 for l in lines if not l.strip())
+    blank = sum(1 for line in lines if not line.strip())
     code = max(0, total - blank - comment)
     funcs = [s for s in symbols if s.kind == "function"]
     modules = [s for s in symbols if s.kind == "module"]

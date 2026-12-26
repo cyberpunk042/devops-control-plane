@@ -16,11 +16,9 @@ import logging
 
 from src.core.services.timeline.models import (
     EntryStatus,
-    Locality,
     Severity,
     SortBy,
     SortDir,
-    Source,
     TimelineEntry,
     TimelinePage,
     TimelineQuery,
@@ -46,9 +44,8 @@ def _matches(entry: TimelineEntry, q: TimelineQuery) -> bool:
         return False
 
     # severity filter (None in q.severities matches entries with no severity)
-    if q.severities:
-        if entry.severity not in q.severities:
-            return False
+    if q.severities and entry.severity not in q.severities:
+        return False
 
     # locality filter
     if q.locality and entry.locality != q.locality:
@@ -146,7 +143,8 @@ class TimelineService:
 
         mediator = get_mediator()
         try:
-            return mediator.get("timeline.data")["data"]
+            data: dict = mediator.get("timeline.data")["data"]
+            return data
         except Exception as exc:
             logger.warning("timeline: data failed: %s", exc)
             return {"entries": [], "facets": {}, "chains": [], "calendar": []}

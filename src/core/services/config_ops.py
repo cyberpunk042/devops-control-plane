@@ -12,11 +12,12 @@ from typing import Any
 
 import yaml
 
+from src.core.services.audit_helpers import make_auditor
+
 logger = logging.getLogger(__name__)
 
 # ── Audit helper ────────────────────────────────────────────────
 
-from src.core.services.audit_helpers import make_auditor
 
 _audit = make_auditor("config")
 
@@ -209,7 +210,7 @@ def save_config(
     # Other subsystems (e.g. Pages) store their config under their
     # own top-level key in project.yml.  We must not silently drop
     # those sections when the wizard saves.
-    _WIZARD_KEYS = {
+    _wizard_keys = {
         "version", "name", "description", "repository",
         "domains", "environments", "modules",
         "content_folders", "smart_folders", "external",
@@ -220,7 +221,7 @@ def save_config(
         except Exception:
             existing = {}
         for k, v in existing.items():
-            if k not in _WIZARD_KEYS and k not in yml:
+            if k not in _wizard_keys and k not in yml:
                 yml[k] = v
 
     # Add a comment header

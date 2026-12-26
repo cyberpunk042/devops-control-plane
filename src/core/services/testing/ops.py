@@ -15,17 +15,15 @@ rather than execution.
 
 from __future__ import annotations
 
-import ast
 import logging
 import re
-import subprocess
 from pathlib import Path
 from typing import Any
 
+from src.core.services.audit_helpers import make_auditor
+
 logger = logging.getLogger(__name__)
 
-
-from src.core.services.audit_helpers import make_auditor
 
 _audit = make_auditor("testing")
 
@@ -282,7 +280,8 @@ def _count_tests(project_root: Path, frameworks: list[dict]) -> dict:
             if file_idx % 20 == 0 and file_idx > 0:
                 try:
                     from src.core.services.mediator.work_queue import (
-                        current_yield_check, YIELD_SLEEP,
+                        YIELD_SLEEP,
+                        current_yield_check,
                     )
                     if current_yield_check():
                         import time as _time
@@ -399,10 +398,10 @@ def _count_tests(project_root: Path, frameworks: list[dict]) -> dict:
 # ═══════════════════════════════════════════════════════════════════
 
 from .run import (  # noqa: F401, E402
-    test_inventory,
-    test_coverage,
-    run_tests,
-    generate_test_template,
     generate_coverage_config,
+    generate_test_template,
+    run_tests,
+    test_coverage,
+    test_inventory,
 )
 

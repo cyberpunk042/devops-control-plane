@@ -143,7 +143,7 @@ Add a new page segment.
 
 ```bash
 controlplane pages add docs -b docusaurus -s site/docs
-controlplane pages add api -b mkdocs -s site/api -o build/api
+controlplane pages add app -b custom -s site/app -o dist
 controlplane pages add blog -b hugo -s content/blog --json
 ```
 
@@ -154,7 +154,7 @@ controlplane pages add blog -b hugo -s content/blog --json
 | `NAME` | argument | (required) | Segment name |
 | `-b/--builder` | string | (required) | Builder type |
 | `-s/--source` | path | (required) | Source directory |
-| `-o/--output` | path | (auto) | Custom output directory |
+| `-o/--output` | path | `build` | Output directory of the build command (`custom` builder only) |
 | `--json` | flag | off | JSON output |
 
 ---
@@ -218,7 +218,6 @@ controlplane pages deploy --json
 ```
 🚀 Deploying to GitHub Pages...
 ✅ Deployed to gh-pages
-   URL: https://user.github.io/repo
 ```
 
 ---
@@ -255,8 +254,7 @@ controlplane pages status --json
 ```
 📊 Build Status:
    ✅ docs: built
-   ⏳ api: building
-   ❌ blog: failed
+   ⬜ api: pending
 ```
 
 **Status icons:**
@@ -264,10 +262,7 @@ controlplane pages status --json
 | Icon | State |
 |------|-------|
 | ✅ | built |
-| ❌ | failed |
-| ⏳ | building |
-| ⬜ | pending |
-| ❓ | unknown |
+| ⬜ | pending (no successful build yet) |
 
 ---
 
@@ -496,13 +491,19 @@ segments, merge, and deploy). Separating them keeps each module focused.
 [
   {
     "name": "docs",
+    "source": "site/docs",
     "builder": "docusaurus",
-    "source_dir": "site/docs"
+    "path": "/docs",
+    "auto": false,
+    "config": {}
   },
   {
     "name": "api",
+    "source": "site/api",
     "builder": "mkdocs",
-    "source_dir": "site/api"
+    "path": "/api",
+    "auto": false,
+    "config": {}
   }
 ]
 ```
@@ -511,9 +512,12 @@ segments, merge, and deploy). Separating them keeps each module focused.
 
 ```json
 {
-  "success": true,
-  "output_dir": ".pages_build/docs",
-  "duration": 12.3
+  "ok": true,
+  "segment": "docs",
+  "output_dir": "/project/.pages/docs/build",
+  "duration_ms": 12300,
+  "error": "",
+  "log": ["..."]
 }
 ```
 
@@ -521,8 +525,8 @@ segments, merge, and deploy). Separating them keeps each module focused.
 
 ```json
 {
-  "success": true,
-  "url": "https://user.github.io/repo"
+  "ok": true,
+  "output": "To github.com:user/repo.git ..."
 }
 ```
 
@@ -549,8 +553,7 @@ segments, merge, and deploy). Separating them keeps each module focused.
 
 ```json
 {
-  "docs": {"state": "built"},
-  "api": {"state": "building"},
-  "blog": {"state": "failed"}
+  "docs": {"state": "built", "builder": "docusaurus", "duration_ms": 12300},
+  "api": {"state": "pending"}
 }
 ```

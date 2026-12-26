@@ -7,7 +7,6 @@ No I/O, no subprocess, no imports beyond stdlib.
 
 from __future__ import annotations
 
-
 _HIGH_RISK_LABELS = frozenset({
     "kernel", "driver", "grub", "bootloader", "dkms", "vfio",
     "modprobe", "nvidia",
@@ -33,7 +32,7 @@ def _infer_risk(step: dict) -> str:
         ``"low"`` | ``"medium"`` | ``"high"``
     """
     # Explicit risk always wins.
-    explicit = step.get("risk")
+    explicit: str = step.get("risk", "")
     if explicit in ("low", "medium", "high"):
         return explicit
 

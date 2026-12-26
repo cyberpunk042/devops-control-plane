@@ -26,9 +26,10 @@ import threading
 import time
 from pathlib import Path
 
+from src.core.services.audit_helpers import make_auditor
+
 logger = logging.getLogger(__name__)
 
-from src.core.services.audit_helpers import make_auditor
 
 _audit = make_auditor("content")
 
@@ -256,10 +257,7 @@ def upload_to_release_bg(
                 est_pct = min(95, int((elapsed / estimated_total_sec) * 100))
 
                 # Compute speed estimate based on elapsed time
-                if elapsed > 2:
-                    speed_str = f"{size_mb / elapsed:.1f} MB/s est."
-                else:
-                    speed_str = "starting..."
+                speed_str = f"{size_mb / elapsed:.1f} MB/s est." if elapsed > 2 else "starting..."
 
                 eta_sec = max(0, estimated_total_sec - elapsed)
                 if eta_sec > 60:
@@ -280,7 +278,7 @@ def upload_to_release_bg(
                 time.sleep(1)
 
             # Process exited — get output
-            stdout, stderr = proc.communicate(timeout=5)
+            _stdout, stderr = proc.communicate(timeout=5)
             _release_active_procs.pop(file_id, None)
 
             # Check if we were cancelled while waiting
@@ -400,11 +398,10 @@ def cancel_release_upload(file_id: str) -> dict:
 # ═══════════════════════════════════════════════════════════════════
 
 from .release_sync import (  # noqa: F401, E402
-    restore_large_files,
     list_release_assets,
     release_inventory,
+    restore_large_files,
 )
-
 
 # ── Delete ──────────────────────────────────────────────────────
 

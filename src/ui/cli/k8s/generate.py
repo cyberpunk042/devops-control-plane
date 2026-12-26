@@ -6,7 +6,7 @@ import sys
 
 import click
 
-from . import k8s, _resolve_project_root
+from . import _resolve_project_root, k8s
 
 
 @k8s.group("generate")
@@ -36,8 +36,8 @@ def gen_manifests(
     write: bool,
 ) -> None:
     """Generate Deployment, Service, and optional Ingress manifests."""
-    from src.core.services.k8s_ops import generate_manifests
     from src.core.services.docker_ops import write_generated_file
+    from src.core.services.k8s_ops import generate_manifests
 
     project_root = _resolve_project_root(ctx)
 

@@ -19,9 +19,9 @@ Usage:
 from __future__ import annotations
 
 import os
+import statistics
 import sys
 import time
-import statistics
 
 # Ensure project root is on Python path
 _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -110,7 +110,7 @@ def main() -> None:
     print(f"  Cached after hydration: {cached_count}/{len(all_paths)} nodes")
 
     # ── Inject key mapping (same as server.py) ─────────────────────
-    _KEY_TO_MEDIATOR = {
+    _key_to_mediator = {
         "docker": "devops.docker", "k8s": "devops.k8s",
         "git": "devops.git", "github": "devops.github",
         "ci": "devops.ci", "terraform": "devops.terraform",
@@ -131,7 +131,7 @@ def main() -> None:
     print("\n── B1: Warm peek latency (23 inject keys) ──")
 
     def _peek_all():
-        for _key, path in _KEY_TO_MEDIATOR.items():
+        for _key, path in _key_to_mediator.items():
             mediator.peek(path)
 
     r = _bench(_peek_all, rounds=1000, label="peek 23 keys")
@@ -235,7 +235,7 @@ def main() -> None:
         classify_copy = dict(classify_data)
 
         def _classify_compare_equal():
-            classify_copy == classify_data
+            return classify_copy == classify_data
 
         r = _bench(_classify_compare_equal, rounds=10000, label="classify == classify (equal)")
         _print_result(r)
@@ -244,7 +244,7 @@ def main() -> None:
         classify_diff["primary_language"] = "CHANGED"
 
         def _classify_compare_diff():
-            classify_diff == classify_data
+            return classify_diff == classify_data
 
         r = _bench(_classify_compare_diff, rounds=10000, label="classify != classify (different)")
         _print_result(r)
@@ -256,7 +256,7 @@ def main() -> None:
 
     def _inject_simulation():
         initial = {}
-        for key, mediator_path in _KEY_TO_MEDIATOR.items():
+        for key, mediator_path in _key_to_mediator.items():
             try:
                 result = mediator.peek(mediator_path)
                 if result is not None:
@@ -270,7 +270,7 @@ def main() -> None:
     r = _bench(_inject_simulation, rounds=1000, label="inject 23 keys (full context proc)")
     _print_result(r)
     injected = _inject_simulation()
-    print(f"  Keys injected: {len(injected)}/{len(_KEY_TO_MEDIATOR)}")
+    print(f"  Keys injected: {len(injected)}/{len(_key_to_mediator)}")
 
     # ── B7: dir_mtimes scan ────────────────────────────────────────
     print("\n── B7: Directory mtime scan (watcher poll) ──")

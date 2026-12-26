@@ -25,7 +25,6 @@ from src.core.services.mediator.work_queue import (
     current_yield_check,
 )
 
-
 # ── WeightedSemaphore ──────────────────────────────────────────────
 
 
@@ -170,7 +169,6 @@ class TestWorkQueue:
         gate = threading.Event()
         order: list[str] = []
         lock = threading.Lock()
-        done = threading.Event()
 
         def blocking_resolver():
             gate.wait(timeout=5.0)

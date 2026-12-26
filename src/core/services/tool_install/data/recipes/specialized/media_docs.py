@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from src.core.services.tool_install.data.constants import _PIP
 
-
 _MEDIA_DOCS_RECIPES: dict[str, dict] = {
     "ffmpeg": {
         "label": "FFmpeg",
@@ -90,11 +89,11 @@ _MEDIA_DOCS_RECIPES: dict[str, dict] = {
         "label": "Sphinx (Python docs)",
         "category": "docs",
         "cli": "sphinx-build",
-        "install": {"_default": _PIP + ["install", "sphinx"]},
+        "install": {"_default": [*_PIP, "install", "sphinx"]},
         "needs_sudo": {"_default": False},
         "install_via": {"_default": "pip"},
         "verify": ["sphinx-build", "--version"],
-        "update": {"_default": _PIP + ["install", "--upgrade", "sphinx"]},
+        "update": {"_default": [*_PIP, "install", "--upgrade", "sphinx"]},
     },
     "mdbook": {
         "label": "mdBook (Rust doc generator)",

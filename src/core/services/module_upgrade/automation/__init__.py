@@ -61,7 +61,6 @@ def get_handler_registry() -> dict:
         handle_scaffold_module_tests,
         handle_scaffold_parent_tests,
     )
-    from .test_env import handle_run_isolated_tests, handle_setup_test_env
     from .subprocess_ops import (
         handle_run_bundle_exec_rspec,
         handle_run_bundle_update,
@@ -72,15 +71,16 @@ def get_handler_registry() -> dict:
         handle_run_dotnet_restore,
         handle_run_dotnet_test,
         handle_run_go_mod_tidy,
-        handle_run_pip_install,
         handle_run_go_test,
         handle_run_mix_deps_get,
         handle_run_mix_test,
         handle_run_mvn_test,
         handle_run_npm_install,
         handle_run_npm_test,
+        handle_run_pip_install,
         handle_run_pytest,
     )
+    from .test_env import handle_run_isolated_tests, handle_setup_test_env
 
     return {
         # ── Python config ────────────────────────────────────────

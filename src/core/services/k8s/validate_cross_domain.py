@@ -9,11 +9,11 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from src.core.services.docker.detect import docker_status
 from src.core.services.ci_ops import ci_status, ci_workflows
+from src.core.services.docker.detect import docker_status
 from src.core.services.terraform.ops import terraform_status
-from .cluster import cluster_status
 
+from .cluster import cluster_status
 
 # ═══════════════════════════════════════════════════════════════════
 #  Layer 6 — Cross-domain validation (THE DIFFERENTIATOR)
@@ -125,16 +125,15 @@ def _validate_cross_domain(
 def _extract_pod_spec(res: dict) -> dict | None:
     """Extract the pod spec from a workload resource."""
     kind = res.get("kind", "")
-    spec = res.get("spec", {})
+    spec: dict = res.get("spec", {})
     if kind == "Pod":
         return spec
-    if kind in ("Deployment", "StatefulSet", "DaemonSet", "ReplicaSet"):
-        return spec.get("template", {}).get("spec", {})
-    if kind == "Job":
-        return spec.get("template", {}).get("spec", {})
     if kind == "CronJob":
-        return spec.get("jobTemplate", {}).get("spec", {}).get("template", {}).get("spec", {})
-    return None
+        spec = spec.get("jobTemplate", {}).get("spec", {})
+    elif kind not in ("Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Job"):
+        return None
+    pod_spec: dict = spec.get("template", {}).get("spec", {})
+    return pod_spec
 
 
 def _cross_docker_k8s(
@@ -222,7 +221,7 @@ def _cross_docker_k8s(
 
     # ── Check 2: Port alignment ─────────────────────────────────
     if all_docker_ports:
-        for img, refs in k8s_images.items():
+        for refs in k8s_images.values():
             for ref in refs:
                 container = ref["container"]
                 k8s_ports = set()
@@ -534,8 +533,8 @@ def _cross_docker_ci(
                 "file": "cross-domain",
                 "severity": "info",
                 "message": (
-                    f"Docker↔CI: Dockerfile has test stage (multi-stage) "
-                    f"but CI doesn't use --target for containerized tests"
+                    "Docker↔CI: Dockerfile has test stage (multi-stage) "
+                    "but CI doesn't use --target for containerized tests"
                 ),
             })
 
@@ -893,9 +892,8 @@ def _cross_terraform_ci(
                 job_text = " ".join(
                     _ci_step_text(s) for s in job.get("steps", [])
                 )
-                if any(p in job_text for p in _TF_APPLY_PATTERNS):
-                    if job.get("environment"):
-                        has_env_protection = True
+                if any(p in job_text for p in _TF_APPLY_PATTERNS) and job.get("environment"):
+                    has_env_protection = True
         if not has_env_protection:
             issues.append({
                 "file": "cross-domain",

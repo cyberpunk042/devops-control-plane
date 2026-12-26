@@ -60,9 +60,9 @@ def cache_plan(
         }
     """
     from src.core.services.tool_install.execution.script_verify import (
-        is_curl_pipe_command,
-        extract_script_url,
         download_and_verify_script,
+        extract_script_url,
+        is_curl_pipe_command,
     )
 
     cdir = cache_dir or get_cache_dir()

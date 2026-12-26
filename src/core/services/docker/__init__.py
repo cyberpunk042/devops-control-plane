@@ -17,49 +17,49 @@ from __future__ import annotations
 
 # ── Shared runners ──
 from .common import (  # noqa: F401
-    run_docker,
     run_compose,
-)
-
-# ── Detect ──
-from .detect import (  # noqa: F401
-    find_compose_file,
-    docker_status,
-    _parse_compose_services,
-    _parse_compose_service_details,
-    _env_list_to_dict,
-    _normalise_ports,
-    _long_volume_to_str,
+    run_docker,
 )
 
 # ── Observe + Act (containers) ──
 from .containers import (  # noqa: F401
     docker_action_stream,
-    docker_containers,
-    docker_images,
-    docker_compose_status,
-    docker_logs,
-    docker_stats,
     docker_build,
-    docker_up,
+    docker_compose_status,
+    docker_containers,
     docker_down,
-    docker_restart,
-    docker_prune,
-    docker_networks,
-    docker_volumes,
-    docker_inspect,
-    docker_pull,
     docker_exec_cmd,
+    docker_images,
+    docker_inspect,
+    docker_logs,
+    docker_networks,
+    docker_prune,
+    docker_pull,
+    docker_restart,
     docker_rm,
     docker_rmi,
+    docker_stats,
+    docker_up,
+    docker_volumes,
+)
+
+# ── Detect ──
+from .detect import (  # noqa: F401
+    _env_list_to_dict,
+    _long_volume_to_str,
+    _normalise_ports,
+    _parse_compose_service_details,
+    _parse_compose_services,
+    docker_status,
+    find_compose_file,
 )
 
 # ── Generate ──
 from .generate import (  # noqa: F401
-    generate_dockerfile,
-    generate_dockerignore,
     generate_compose,
     generate_compose_from_wizard,
+    generate_dockerfile,
+    generate_dockerignore,
     write_generated_file,
 )
 

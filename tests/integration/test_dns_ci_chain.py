@@ -11,8 +11,8 @@ Spec grounding:
 
 from __future__ import annotations
 
-import yaml
 import pytest
+import yaml
 
 from src.core.services.generators.github_workflow import generate_deploy_post_steps
 

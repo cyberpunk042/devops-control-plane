@@ -148,7 +148,8 @@ def setup_git(root: Path, data: dict) -> dict:
 
 def setup_github(root: Path, data: dict) -> dict:
     """Configure GitHub: environments, secrets, CODEOWNERS."""
-    from src.core.services.devops import cache as devops_cache, secrets_ops
+    from src.core.services import secrets_ops
+    from src.core.services.devops import cache as devops_cache
 
     results: dict = {
         "environments_created": [],

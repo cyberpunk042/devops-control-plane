@@ -13,8 +13,8 @@ import os
 import shutil
 import subprocess
 import time
+from collections.abc import Generator
 from pathlib import Path
-from typing import Generator
 
 from ..engine import ArtifactBuildResult, ArtifactTarget
 from .base import (
@@ -183,6 +183,7 @@ class PipBuilder(ArtifactBuilder):
                 env=build_env,
             )
 
+            assert proc.stdout is not None  # stdout=PIPE
             for line in iter(proc.stdout.readline, ""):
                 yield evt_log(line.rstrip("\n"), "build")
 

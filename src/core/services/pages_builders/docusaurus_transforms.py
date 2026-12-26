@@ -33,7 +33,7 @@ def convert_admonitions(content: str) -> str:
         re.MULTILINE,
     )
 
-    def _replace(m: re.Match) -> str:
+    def _replace(m: re.Match[str]) -> str:
         kind = m.group(1)
         title = m.group(2) or ""
         body = m.group(3)
@@ -88,7 +88,7 @@ def enrich_frontmatter(content: str, filepath: Path) -> str:
 
 def rewrite_links(content: str, segment_path: str, base_url: str) -> str:
     """Rewrite .md links to .mdx for Docusaurus internal linking."""
-    def _replace(m: re.Match) -> str:
+    def _replace(m: re.Match[str]) -> str:
         text = m.group(1)
         url = m.group(2)
         if url.startswith(("http://", "https://", "#", "/")):
@@ -342,7 +342,7 @@ def _relative_link(from_dir: str, to_path: str) -> str:
 
     # Find common prefix length
     common = 0
-    for a, b in zip(from_parts, to_parts):
+    for a, b in zip(from_parts, to_parts, strict=False):
         if a == b:
             common += 1
         else:

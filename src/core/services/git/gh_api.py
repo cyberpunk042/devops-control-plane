@@ -10,6 +10,8 @@ from __future__ import annotations
 import json
 import logging
 import shutil
+import time
+import urllib.request
 from pathlib import Path
 
 from src.core.services.git.ops import repo_slug, run_gh, run_git
@@ -260,8 +262,6 @@ def gh_repo_info(project_root: Path) -> dict:
 #  GitHub Status — check githubstatus.com for outages
 # ═══════════════════════════════════════════════════════════════════
 
-import time
-import urllib.request
 
 _gh_status_cache: dict = {}
 _gh_status_cache_ts: float = 0

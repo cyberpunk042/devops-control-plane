@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 
 from flask import jsonify, request
@@ -38,10 +39,8 @@ def chat_poll():
 
         # 1. Pull from remote (non-fatal)
         pulled = False
-        try:
+        with contextlib.suppress(Exception):
             pulled = pull_chat(root)
-        except Exception:
-            pass
 
         # 2. Read threads with message_count and last_message_at
         threads = list_threads(root)
@@ -82,8 +81,8 @@ def chat_poll():
                 d = m.model_dump(mode="json")
                 if d.get("trace_id") and d.get("source") == "trace":
                     from src.core.services.trace import get_trace
-                    t = get_trace(root, d["trace_id"])
-                    d["trace_shared"] = t.shared if t else False
+                    trace = get_trace(root, d["trace_id"])
+                    d["trace_shared"] = trace.shared if trace else False
                 messages.append(d)
 
         return jsonify({

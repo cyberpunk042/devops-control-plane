@@ -18,9 +18,9 @@ Event types:
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import Generator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Generator
 
 from ..engine import ArtifactBuildResult, ArtifactTarget
 

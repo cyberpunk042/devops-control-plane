@@ -5,6 +5,8 @@ Pod security, RBAC, privilege checks, production readiness.
 
 from __future__ import annotations
 
+from .cluster import cluster_status
+from .validate_cluster import _LOCAL_CLUSTER_TYPES
 
 # ═══════════════════════════════════════════════════════════════════
 #  Layer 5 — Security & production readiness
@@ -29,7 +31,7 @@ def _validate_security(
     has_pdb = False
     network_policy_namespaces: set[str] = set()
 
-    for rel_path, res in all_resources:
+    for _rel_path, res in all_resources:
         kind = res.get("kind", "")
         name = res.get("metadata", {}).get("name", "?")
         namespace = res.get("metadata", {}).get("namespace", "")

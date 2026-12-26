@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import logging
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from fnmatch import fnmatch
 from pathlib import Path
 from typing import Any
@@ -75,7 +75,7 @@ def discover(
                 stat = filepath.stat()
                 size_bytes = stat.st_size
                 modified = datetime.fromtimestamp(
-                    stat.st_mtime, tz=timezone.utc
+                    stat.st_mtime, tz=UTC
                 ).isoformat()
             except OSError:
                 size_bytes = 0
@@ -115,10 +115,12 @@ def _match_module(
         # Normalize: ensure no trailing slash for prefix matching
         mod_path = mod_path.rstrip("/")
         # Check if source_path starts with module path
-        if source_path == mod_path or source_path.startswith(mod_path + "/"):
-            if len(mod_path) > best_len:
-                best = mod
-                best_len = len(mod_path)
+        if (
+            (source_path == mod_path or source_path.startswith(mod_path + "/"))
+            and len(mod_path) > best_len
+        ):
+            best = mod
+            best_len = len(mod_path)
 
     if best:
         mod_path = best["path"].rstrip("/")
@@ -259,7 +261,7 @@ def _glob_walk(directory: Path, pattern: str) -> list[Path]:
     Supports ``**`` for recursive matching (e.g. ``**/README.md``).
     Ignores common non-content directories.
     """
-    _SKIP = {
+    _skip = {
         "__pycache__", ".git", ".venv", "node_modules",
         ".mypy_cache", ".pytest_cache", ".tox", "dist", "build",
     }
@@ -268,7 +270,7 @@ def _glob_walk(directory: Path, pattern: str) -> list[Path]:
 
     for dirpath, dirnames, filenames in os.walk(directory):
         # Prune skipped directories
-        dirnames[:] = [d for d in dirnames if d not in _SKIP]
+        dirnames[:] = [d for d in dirnames if d not in _skip]
 
         current = Path(dirpath)
         for filename in filenames:

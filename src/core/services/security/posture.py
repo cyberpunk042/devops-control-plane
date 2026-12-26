@@ -5,6 +5,8 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
+from .scan import detect_sensitive_files, gitignore_analysis, scan_secrets
+
 logger = logging.getLogger(__name__)
 
 def security_posture(project_root: Path) -> dict:

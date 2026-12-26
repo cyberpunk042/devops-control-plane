@@ -18,8 +18,9 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +48,7 @@ _VALID_TRANSITIONS: dict[StepState, set[StepState]] = {
 }
 
 
-class InvalidTransition(Exception):
+class InvalidTransitionError(Exception):
     """Raised when an invalid state transition is attempted."""
     def __init__(self, step_id: str, from_state: StepState, to_state: StepState):
         self.step_id = step_id
@@ -219,7 +220,7 @@ class StepStateMachine:
         step_id: str,
         new_state: StepState,
         trigger: str = "execution",
-        **kwargs: object,
+        **kwargs: Any,
     ) -> StepStatus:
         """Transition a step to a new state.
 
@@ -227,7 +228,7 @@ class StepStateMachine:
         Updates status fields from kwargs.
         Records transition in history.
 
-        Raises InvalidTransition if not allowed.
+        Raises InvalidTransitionError if not allowed.
         """
         status = self._steps.get(step_id)
         if not status:
@@ -237,7 +238,7 @@ class StepStateMachine:
 
         # Validate transition
         if new_state not in _VALID_TRANSITIONS.get(old_state, set()):
-            raise InvalidTransition(step_id, old_state, new_state)
+            raise InvalidTransitionError(step_id, old_state, new_state)
 
         # Check: only one RUNNING at a time
         if new_state == StepState.RUNNING:
@@ -246,11 +247,11 @@ class StepStateMachine:
                 if s.state == StepState.RUNNING and sid != step_id
             ]
             if running:
-                raise InvalidTransition(step_id, old_state, new_state)
+                raise InvalidTransitionError(step_id, old_state, new_state)
 
         # Apply transition
         status.state = new_state
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
 
         if new_state == StepState.RUNNING:
             status.last_run_at = now
@@ -296,8 +297,9 @@ class StepStateMachine:
 
         # Publish state transition via EventBus for SSE → frontend
         try:
-            from src.core.services.event_bus import bus
             import time as _time
+
+            from src.core.services.event_bus import bus
 
             bus.publish("compat:step:transition", key=step_id, data={
                 "module": self._module_name,

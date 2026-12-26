@@ -37,6 +37,7 @@ Design patterns
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import queue
 import threading
@@ -166,7 +167,7 @@ class WeightedSemaphore:
         Maximum total weight units that can be held simultaneously.
     """
 
-    __slots__ = ("_capacity", "_used", "_lock", "_condition")
+    __slots__ = ("_capacity", "_condition", "_lock", "_used")
 
     def __init__(self, capacity: int) -> None:
         if capacity < 1:
@@ -550,20 +551,16 @@ class WorkQueue:
             result_box["value"] = result
             result_box["ok"] = True
             if original_callback is not None:
-                try:
+                with contextlib.suppress(Exception):
                     original_callback(result)
-                except Exception:
-                    pass
             result_event.set()
 
         def _on_error(exc: Exception) -> None:
             result_box["error"] = exc
             result_box["ok"] = False
             if original_error_callback is not None:
-                try:
+                with contextlib.suppress(Exception):
                     original_error_callback(exc)
-                except Exception:
-                    pass
             result_event.set()
 
         item.callback = _on_result
@@ -745,10 +742,8 @@ class WorkQueue:
 
         # Send poison pills — one per worker
         for _ in self._workers:
-            try:
+            with contextlib.suppress(Exception):
                 self._queue.put(_POISON)
-            except Exception:
-                pass
 
         if wait:
             deadline = time.monotonic() + timeout
@@ -813,16 +808,17 @@ class WorkQueue:
                         if wait_s == 30:
                             # First notice: check for genuinely slow workers
                             from src.core.observability.console import (
-                                console_worker_slow, console_worker_stall,
+                                console_worker_slow,
+                                console_worker_stall,
                             )
                             with self._worker_activity_lock:
                                 for wid, info in self._worker_activity.items():
                                     if info and wid != worker_id:
-                                        elapsed = int(time.monotonic() - info["started_at"])
-                                        if elapsed >= 30:
+                                        running_s = int(time.monotonic() - info["started_at"])
+                                        if running_s >= 30:
                                             console_worker_slow(
                                                 wid, info["path"],
-                                                elapsed, info["size"],
+                                                running_s, info["size"],
                                             )
                         elif wait_s >= 60 and wait_s % 60 == 0:
                             # Escalate: this is a real stall
@@ -831,8 +827,8 @@ class WorkQueue:
                             with self._worker_activity_lock:
                                 for wid, info in self._worker_activity.items():
                                     if info and wid != worker_id:
-                                        elapsed = int(time.monotonic() - info["started_at"])
-                                        active.append(f"{info['path']}({elapsed}s)")
+                                        running_s = int(time.monotonic() - info["started_at"])
+                                        active.append(f"{info['path']}({running_s}s)")
                             console_worker_stall(
                                 worker_id, item.path, wait_s, active,
                             )

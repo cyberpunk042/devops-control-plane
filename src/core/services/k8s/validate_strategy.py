@@ -10,7 +10,6 @@ from pathlib import Path
 
 from .common import _K8S_KINDS
 
-
 # ═══════════════════════════════════════════════════════════════════
 #  Layer 7 — Deployment strategy validation
 # ═══════════════════════════════════════════════════════════════════
@@ -522,7 +521,7 @@ def _strategy_helm(
                 "file": chart_path,
                 "severity": "error",
                 "message": (
-                    f"Helm: Chart.yaml missing required field 'name'"
+                    "Helm: Chart.yaml missing required field 'name'"
                 ),
             })
         if not chart_data.get("version"):
@@ -530,7 +529,7 @@ def _strategy_helm(
                 "file": chart_path,
                 "severity": "error",
                 "message": (
-                    f"Helm: Chart.yaml missing required field 'version'"
+                    "Helm: Chart.yaml missing required field 'version'"
                 ),
             })
 
@@ -782,8 +781,8 @@ def _strategy_kustomize(
             "file": kust_path,
             "severity": "info",
             "message": (
-                f"Kustomize: deprecated 'bases' field used — "
-                f"migrate to 'resources' entries (deprecated since kustomize v2.1.0)"
+                "Kustomize: deprecated 'bases' field used — "
+                "migrate to 'resources' entries (deprecated since kustomize v2.1.0)"
             ),
         })
 
@@ -793,9 +792,9 @@ def _strategy_kustomize(
             "file": kust_path,
             "severity": "info",
             "message": (
-                f"Kustomize: commonLabels is used — label changes will "
-                f"break immutable selector fields (spec.selector.matchLabels) "
-                f"on existing Deployments"
+                "Kustomize: commonLabels is used — label changes will "
+                "break immutable selector fields (spec.selector.matchLabels) "
+                "on existing Deployments"
             ),
         })
 
@@ -930,8 +929,8 @@ def _strategy_skaffold(
                 "file": "skaffold.yaml",
                 "severity": "warning",
                 "message": (
-                    f"Skaffold: build section defined but no deploy "
-                    f"or manifests section — images are built but not deployed"
+                    "Skaffold: build section defined but no deploy "
+                    "or manifests section — images are built but not deployed"
                 ),
             })
         else:
@@ -940,8 +939,8 @@ def _strategy_skaffold(
                 "file": "skaffold.yaml",
                 "severity": "warning",
                 "message": (
-                    f"Skaffold: no deploy or manifests section "
-                    f"— skaffold has no deployment configuration"
+                    "Skaffold: no deploy or manifests section "
+                    "— skaffold has no deployment configuration"
                 ),
             })
 
@@ -1103,9 +1102,9 @@ def _strategy_mixed(
                 "file": "deployment-strategy",
                 "severity": "info",
                 "message": (
-                    f"Mixed: multiple deployment strategies detected "
-                    f"but no README or deployment docs found — "
-                    f"new contributors have no guide"
+                    "Mixed: multiple deployment strategies detected "
+                    "but no README or deployment docs found — "
+                    "new contributors have no guide"
                 ),
             })
 
@@ -1125,9 +1124,9 @@ def _strategy_mixed(
                 "file": "deployment-strategy",
                 "severity": "info",
                 "message": (
-                    f"Mixed: both Helm and Kustomize active but no "
-                    f"orchestrator (Skaffold/ArgoCD/Flux) detected — "
-                    f"unclear which tool applies what"
+                    "Mixed: both Helm and Kustomize active but no "
+                    "orchestrator (Skaffold/ArgoCD/Flux) detected — "
+                    "unclear which tool applies what"
                 ),
             })
 
@@ -1147,9 +1146,9 @@ def _strategy_mixed(
                         "file": "skaffold.yaml",
                         "severity": "warning",
                         "message": (
-                            f"Skaffold: uses both Helm releases and rawYaml "
-                            f"manifests — potential resource conflict in "
-                            f"same namespace"
+                            "Skaffold: uses both Helm releases and rawYaml "
+                            "manifests — potential resource conflict in "
+                            "same namespace"
                         ),
                     })
         except Exception:

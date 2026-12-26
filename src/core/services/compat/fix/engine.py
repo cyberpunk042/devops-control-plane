@@ -30,10 +30,10 @@ if TYPE_CHECKING:
     from ..analysis.finding import Finding
     from ..backends.base import LanguageBackend
     from ..database.registry import FeatureRegistry
-    from ..database.schema import FeatureEntry, Fix, Transform
+    from ..database.schema import FeatureEntry, Transform
 
 from .rollback import SnapshotManager
-from .verifier import Verifier, VerificationResult
+from .verifier import VerificationResult, Verifier
 
 logger = logging.getLogger(__name__)
 
@@ -642,10 +642,10 @@ class FixEngine:
                 for parent in ast.walk(tree):
                     for child in ast.iter_child_nodes(parent):
                         parent_map[id(child)] = parent
-                parent = parent_map.get(id(node))
-                if isinstance(parent, (ast.Import, ast.ImportFrom)):
+                owner = parent_map.get(id(node))
+                if isinstance(owner, (ast.Import, ast.ImportFrom)):
                     continue
-                if isinstance(parent, ast.alias):
+                if isinstance(owner, ast.alias):
                     continue
 
                 replacements.append((
@@ -708,15 +708,13 @@ class FixEngine:
         import_line = transform.replace.get("import_statement", "")
         if not import_line:
             import_line = transform.find.get("import_statement", "")
-        condition = transform.condition
 
         if not import_line:
             return None
 
-        # Check if already present
-        if condition == "not_already_present" or True:  # Always check
-            if import_line.strip() in source:
-                return None
+        # Already present — checked whatever transform.condition says
+        if import_line.strip() in source:
+            return None
 
         # Find insertion point (after existing imports or after docstring)
         lines = source.split("\n")
@@ -765,7 +763,7 @@ class FixEngine:
             return None
 
         lines = source.split("\n")
-        new_lines = [l for l in lines if l.strip() != pattern.strip()]
+        new_lines = [line for line in lines if line.strip() != pattern.strip()]
 
         if len(new_lines) < len(lines):
             return "\n".join(new_lines)
@@ -1255,7 +1253,6 @@ class FixEngine:
 
         Used for upgrade direction — modernize old typing imports.
         """
-        find_type = transform.find.get("annotation_type", "")
         find_value = transform.find.get("annotation_value", "")
         template = transform.replace.get("template", "")
 
@@ -1293,19 +1290,21 @@ class FixEngine:
                                           node.end_col_offset or (node.col_offset + len(full)),
                                           replacement))
 
-            elif find_value == "Union":
+            elif (
+                find_value == "Union"
                 # Union[X, Y] → X | Y
-                if isinstance(node.slice, ast.Tuple):
-                    parts = []
-                    for elt in node.slice.elts:
-                        part = ast.get_source_segment(source, elt)
-                        if part:
-                            parts.append(part)
-                    if parts:
-                        replacement = template.replace("{args_joined_pipe}", " | ".join(parts))
-                        modifications.append((node.lineno - 1, node.col_offset,
-                                              node.end_col_offset or (node.col_offset + len(full)),
-                                              replacement))
+                and isinstance(node.slice, ast.Tuple)
+            ):
+                parts = []
+                for elt in node.slice.elts:
+                    part = ast.get_source_segment(source, elt)
+                    if part:
+                        parts.append(part)
+                if parts:
+                    replacement = template.replace("{args_joined_pipe}", " | ".join(parts))
+                    modifications.append((node.lineno - 1, node.col_offset,
+                                          node.end_col_offset or (node.col_offset + len(full)),
+                                          replacement))
 
         if not modifications:
             return None
@@ -1369,7 +1368,6 @@ class FixEngine:
                 # Need to remove the parentheses or leave empty ()
                 func_node = node.func
                 func_end_col = getattr(func_node, "end_col_offset", 0)
-                node_end_col = getattr(node, "end_col_offset", 0)
                 node_line = getattr(node, "lineno", 0) - 1
 
                 if node_line < len(lines):

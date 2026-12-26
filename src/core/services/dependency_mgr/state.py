@@ -16,11 +16,12 @@ Follows the project's existing ``.state/`` patterns:
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import shutil
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -57,10 +58,8 @@ def _atomic_write_json(path: Path, data: Any) -> None:
         tmp.rename(path)
     except Exception:
         # Clean up tmp on failure
-        try:
+        with contextlib.suppress(Exception):
             tmp.unlink(missing_ok=True)
-        except Exception:
-            pass
         raise
 
 
@@ -70,7 +69,7 @@ def _load_json(path: Path) -> Any:
         return None
     try:
         return json.loads(path.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, IOError) as exc:
+    except (OSError, json.JSONDecodeError) as exc:
         logger.warning("Failed to load %s: %s", path, exc)
         return None
 
@@ -102,7 +101,7 @@ def create_snapshot(
     Returns:
         ``Snapshot`` record describing what was backed up.
     """
-    snap_id = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H-%M-%S")
+    snap_id = datetime.now(UTC).strftime("%Y-%m-%dT%H-%M-%S")
     snap_dir = project_root / SNAPSHOT_DIR / snap_id
     snap_dir.mkdir(parents=True, exist_ok=True)
 
@@ -300,7 +299,7 @@ def set_note(
     notes[key] = {
         "note": note,
         "author": "user",
-        "ts": datetime.now(timezone.utc).isoformat(),
+        "ts": datetime.now(UTC).isoformat(),
         "dismiss_until": dismiss_until,
         "status": "acknowledged",
     }

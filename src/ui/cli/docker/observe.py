@@ -7,7 +7,7 @@ import sys
 
 import click
 
-from . import docker, _resolve_project_root
+from . import _resolve_project_root, docker
 
 
 @docker.command("containers")

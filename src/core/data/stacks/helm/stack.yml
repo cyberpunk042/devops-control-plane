@@ -11,6 +11,7 @@ detail: >
 domain: ops
 
 detection:
+  priority: -4  # often sits beside the code it serves
   files_all_of:
     - Chart.yaml
   files_any_of: []

@@ -6,7 +6,7 @@ import sys
 
 import click
 
-from . import terraform, _resolve_project_root
+from . import _resolve_project_root, terraform
 
 
 @terraform.command("generate")
@@ -23,8 +23,8 @@ def generate(
     write: bool,
 ) -> None:
     """Generate Terraform scaffolding (main, variables, outputs)."""
-    from src.core.services.terraform.ops import generate_terraform
     from src.core.services.docker_ops import write_generated_file
+    from src.core.services.terraform.generate import generate_terraform
 
     project_root = _resolve_project_root(ctx)
 

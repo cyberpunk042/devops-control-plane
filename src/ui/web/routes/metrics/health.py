@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from flask import jsonify, request
+from flask import jsonify
 
 from src.core.services.metrics import ops as metrics_ops
 from src.ui.web.helpers import project_root as _project_root
@@ -35,11 +35,10 @@ def project_health():  # type: ignore[no-untyped-def]
     from concurrent.futures import ThreadPoolExecutor, as_completed
 
     root = _project_root()
-    force = request.args.get("bust", "") == "1"
 
     # Run all 7 probes in parallel (each caches via the card-level key).
     probe_fns: dict[str, Callable] = {}
-    for probe_id, (cache_key, fn_name) in _HEALTH_PROBES.items():
+    for probe_id, (_cache_key, fn_name) in _HEALTH_PROBES.items():
         probe_fns[probe_id] = getattr(metrics_ops, fn_name)
 
     probes: dict[str, dict] = {}

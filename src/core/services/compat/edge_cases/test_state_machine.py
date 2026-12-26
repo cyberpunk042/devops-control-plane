@@ -8,11 +8,18 @@ from __future__ import annotations
 import pytest
 
 from ..lifecycle.state_machine import (
-    InvalidTransition,
+    InvalidTransitionError,
     StepState,
     StepStateMachine,
+    StepStatus,
     determine_state,
 )
+
+
+def _status(sm: StepStateMachine, step_id: str) -> StepStatus:
+    status = sm.get_status(step_id)
+    assert status is not None
+    return status
 
 
 class TestStepStates:
@@ -30,7 +37,7 @@ class TestStepStates:
         sm.transition("s1", StepState.RUNNING)
         sm.transition("s1", StepState.PASSED, summary="Done")
         assert sm.get_state("s1") == StepState.PASSED
-        assert sm.get_status("s1").is_done
+        assert _status(sm, "s1").is_done
 
     def test_running_to_failed(self):
         sm = StepStateMachine("test")
@@ -38,7 +45,7 @@ class TestStepStates:
         sm.transition("s1", StepState.RUNNING)
         sm.transition("s1", StepState.FAILED, error_message="Broke")
         assert sm.get_state("s1") == StepState.FAILED
-        assert sm.get_status("s1").error_message == "Broke"
+        assert _status(sm, "s1").error_message == "Broke"
 
     def test_running_to_needs_attention(self):
         sm = StepStateMachine("test")
@@ -46,7 +53,7 @@ class TestStepStates:
         sm.transition("s1", StepState.RUNNING)
         sm.transition("s1", StepState.NEEDS_ATTENTION, findings_count=5)
         assert sm.get_state("s1") == StepState.NEEDS_ATTENTION
-        assert sm.get_status("s1").findings_count == 5
+        assert _status(sm, "s1").findings_count == 5
 
     def test_running_to_blocked(self):
         sm = StepStateMachine("test")
@@ -54,7 +61,7 @@ class TestStepStates:
         sm.transition("s1", StepState.RUNNING)
         sm.transition("s1", StepState.BLOCKED, blocked_by="core")
         assert sm.get_state("s1") == StepState.BLOCKED
-        assert sm.get_status("s1").blocked_by == "core"
+        assert _status(sm, "s1").blocked_by == "core"
 
 
 class TestInvalidTransitions:
@@ -65,7 +72,7 @@ class TestInvalidTransitions:
         sm.load_from_plan([{"id": "s1", "label": "Step 1"}])
         sm.transition("s1", StepState.RUNNING)
         sm.transition("s1", StepState.PASSED)
-        with pytest.raises(InvalidTransition):
+        with pytest.raises(InvalidTransitionError):
             sm.transition("s1", StepState.RUNNING)
 
     def test_failed_to_passed_rejected(self):
@@ -73,21 +80,21 @@ class TestInvalidTransitions:
         sm.load_from_plan([{"id": "s1", "label": "Step 1"}])
         sm.transition("s1", StepState.RUNNING)
         sm.transition("s1", StepState.FAILED)
-        with pytest.raises(InvalidTransition):
+        with pytest.raises(InvalidTransitionError):
             sm.transition("s1", StepState.PASSED)
 
     def test_skipped_is_terminal(self):
         sm = StepStateMachine("test")
         sm.load_from_plan([{"id": "s1", "label": "Step 1"}])
         sm.transition("s1", StepState.SKIPPED)
-        with pytest.raises(InvalidTransition):
+        with pytest.raises(InvalidTransitionError):
             sm.transition("s1", StepState.RUNNING)
 
     def test_blocked_to_passed_rejected(self):
         sm = StepStateMachine("test")
         sm.load_from_plan([{"id": "s1", "label": "Step 1"}])
         sm.transition("s1", StepState.BLOCKED)
-        with pytest.raises(InvalidTransition):
+        with pytest.raises(InvalidTransitionError):
             sm.transition("s1", StepState.PASSED)
 
 
@@ -101,7 +108,7 @@ class TestRetryFlow:
         sm.transition("s1", StepState.FAILED)
         sm.transition("s1", StepState.RUNNING)  # Retry
         assert sm.get_state("s1") == StepState.RUNNING
-        assert sm.get_status("s1").run_count == 2
+        assert _status(sm, "s1").run_count == 2
 
     def test_needs_attention_to_running(self):
         sm = StepStateMachine("test")
@@ -125,7 +132,7 @@ class TestDetermineState:
     """Test the determine_state function."""
 
     def test_ok_no_findings_passes(self):
-        state, meta = determine_state({"ok": True, "summary": "Done"})
+        state, _meta = determine_state({"ok": True, "summary": "Done"})
         assert state == StepState.PASSED
 
     def test_not_ok_fails(self):
@@ -147,7 +154,7 @@ class TestDetermineState:
             fix_available = True
             is_transitive = True
             source_module = "core"
-        state, meta = determine_state(
+        state, _meta = determine_state(
             {"ok": True},
             findings=[F()],
             blocking_modules=["core"],
@@ -155,7 +162,7 @@ class TestDetermineState:
         assert state == StepState.BLOCKED
 
     def test_verification_failed(self):
-        state, meta = determine_state({"ok": True}, verification_passed=False)
+        state, _meta = determine_state({"ok": True}, verification_passed=False)
         assert state == StepState.FAILED
 
 

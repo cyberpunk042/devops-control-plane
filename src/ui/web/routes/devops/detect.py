@@ -17,8 +17,6 @@ from flask import jsonify, request
 from . import devops_bp
 
 
-
-
 @devops_bp.route("/wizard/detect")
 def wizard_detect():  # type: ignore[no-untyped-def]
     """Detect available integrations, tools, and project characteristics.

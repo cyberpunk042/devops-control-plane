@@ -18,7 +18,6 @@ from collections.abc import Sequence
 
 from src.core.services.changelog.models import CCMessage
 
-
 # ═══════════════════════════════════════════════════════════════════
 #  CC type → (emoji, section title)
 #

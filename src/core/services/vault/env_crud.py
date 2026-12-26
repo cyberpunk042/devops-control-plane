@@ -127,10 +127,7 @@ def update_key(env_path: Path, key: str, value: str) -> dict:
     content = env_path.read_text(encoding="utf-8")
     lines = content.splitlines()
 
-    if " " in value or "#" in value or "=" in value:
-        formatted_val = f'"{value}"'
-    else:
-        formatted_val = value
+    formatted_val = f'"{value}"' if " " in value or "#" in value or "=" in value else value
 
     found = False
     for i, line in enumerate(lines):

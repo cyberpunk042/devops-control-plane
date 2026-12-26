@@ -7,7 +7,6 @@ Pure data, no logic.
 
 from __future__ import annotations
 
-
 _CARGO_HANDLERS: list[dict] = [
             # ── Raspbian: 64-bit kernel + 32-bit userland ───────
             # uname -m says aarch64 so rustup installs 64-bit binaries,

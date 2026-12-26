@@ -4,15 +4,14 @@ Tests for k8s_pod_builder — probes, volumes, env vars, mesh, API versions.
 These are pure unit tests: dict in → dict out, no subprocess, no network.
 """
 
-from src.core.services.k8s_pod_builder import (
-    _build_probe,
-    _build_wizard_volume,
-    _build_pod_template,
+from src.core.services.k8s.pod_builder import (
+    _api_version_for_kind,
     _build_env_vars,
     _build_mesh_annotations,
-    _api_version_for_kind,
+    _build_pod_template,
+    _build_probe,
+    _build_wizard_volume,
 )
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  _build_probe
@@ -197,7 +196,7 @@ class TestBuildWizardVolume:
 
     def test_auto_generated_name_from_index(self):
         """PVC volume with no name → name derived from index."""
-        pod_vol, vm = _build_wizard_volume(
+        pod_vol, _vm = _build_wizard_volume(
             {"type": "pvc-dynamic", "mountPath": "/data"},
             index=3,
             svc_name="web",
@@ -211,7 +210,7 @@ class TestBuildWizardVolume:
         K8s VolumeMount spec: readOnly field controls whether the volume
         is mounted read-only. Must be boolean true, not a string.
         """
-        pod_vol, vm = _build_wizard_volume(
+        _pod_vol, vm = _build_wizard_volume(
             {"type": "secret", "secretName": "creds", "mountPath": "/etc/creds", "readOnly": True},
             index=0,
             svc_name="api",
@@ -222,7 +221,7 @@ class TestBuildWizardVolume:
 
     def test_readonly_absent_when_not_set(self):
         """Without readOnly flag, mount should NOT have readOnly key."""
-        pod_vol, vm = _build_wizard_volume(
+        _pod_vol, vm = _build_wizard_volume(
             {"type": "emptyDir", "name": "tmp", "mountPath": "/tmp"},
             index=0,
             svc_name="api",

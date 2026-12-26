@@ -19,6 +19,7 @@ Usage by git runners::
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import subprocess
@@ -279,19 +280,18 @@ def _classify_error(
                 "needs": "ssh_passphrase",
                 "error": stderr.strip(),
             }
-    elif remote_type == "https":
-        if any(s in lower for s in (
-            "authentication", "403", "401", "credential",
-            "could not read username",
-        )):
-            return {
-                "ok": False,
-                "remote_type": remote_type,
-                "remote_url": remote_url,
-                "ssh_key": ssh_key,
-                "needs": "https_credentials",
-                "error": stderr.strip(),
-            }
+    elif remote_type == "https" and any(s in lower for s in (
+        "authentication", "403", "401", "credential",
+        "could not read username",
+    )):
+        return {
+            "ok": False,
+            "remote_type": remote_type,
+            "remote_url": remote_url,
+            "ssh_key": ssh_key,
+            "needs": "https_credentials",
+            "error": stderr.strip(),
+        }
 
     return {
         "ok": False,
@@ -422,10 +422,8 @@ def add_ssh_key(project_root: Path, passphrase: str) -> dict:
         return {"ok": False, "error": r.stderr.strip()}
 
     finally:
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(askpass_path)
-        except OSError:
-            pass
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -530,8 +528,8 @@ def _get_or_create_askpass_script(token: str) -> Path | None:
     Returns the path to the script, or None on failure.
     The script is cached in /tmp so we don't create one per git call.
     """
-    import tempfile
     import stat
+    import tempfile
 
     askpass_path = Path(tempfile.gettempdir()) / ".dcp_git_askpass.sh"
     try:

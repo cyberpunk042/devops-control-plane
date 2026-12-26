@@ -5,6 +5,8 @@ target-version = "py311"
 line-length = 100
 
 [lint]
+# Typographic characters used on purpose in UI text and comments
+allowed-confusables = ["–", "×", "ℹ", "➕"]
 select = [
     "E",     # pycodestyle errors
     "W",     # pycodestyle warnings
@@ -23,6 +25,9 @@ ignore = [
 
 [lint.isort]
 known-first-party = ["src"]
+combine-as-imports = true
 
 [lint.per-file-ignores]
 "tests/**" = ["B011", "SIM"]  # allow assert True, simpler test code
+# Look-alikes are the point: they replace characters Mermaid would parse
+"**/*mermaid_generator.py" = ["RUF001"]

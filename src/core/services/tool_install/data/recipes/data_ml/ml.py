@@ -11,7 +11,6 @@ import sys
 
 from src.core.services.tool_install.data.constants import _PIP
 
-
 _ML_RECIPES: dict[str, dict] = {
     #
     # Spec: domain-ml-ai §Recipes.
@@ -154,16 +153,16 @@ _ML_RECIPES: dict[str, dict] = {
     "jupyter": {
         "label": "Jupyter Notebook",
         "category": "ml",
-        "install": {"_default": _PIP + ["install", "jupyter"]},
+        "install": {"_default": [*_PIP, "install", "jupyter"]},
         "needs_sudo": {"_default": False},
         "install_via": {"_default": "pip"},
         "verify": ["jupyter", "--version"],
-        "update": {"_default": _PIP + ["install", "--upgrade", "jupyter"]},
+        "update": {"_default": [*_PIP, "install", "--upgrade", "jupyter"]},
     },
     "numpy": {
         "label": "NumPy",
         "category": "ml",
-        "install": {"_default": _PIP + ["install", "numpy"]},
+        "install": {"_default": [*_PIP, "install", "numpy"]},
         "needs_sudo": {"_default": False},
         "install_via": {"_default": "pip"},
         "verify": [sys.executable, "-c", "import numpy; print(numpy.__version__)"],
@@ -171,7 +170,7 @@ _ML_RECIPES: dict[str, dict] = {
     "pandas": {
         "label": "Pandas",
         "category": "ml",
-        "install": {"_default": _PIP + ["install", "pandas"]},
+        "install": {"_default": [*_PIP, "install", "pandas"]},
         "needs_sudo": {"_default": False},
         "install_via": {"_default": "pip"},
         "verify": [sys.executable, "-c", "import pandas; print(pandas.__version__)"],
@@ -179,7 +178,7 @@ _ML_RECIPES: dict[str, dict] = {
     "tensorflow": {
         "label": "TensorFlow",
         "category": "ml",
-        "install": {"_default": _PIP + ["install", "tensorflow"]},
+        "install": {"_default": [*_PIP, "install", "tensorflow"]},
         "needs_sudo": {"_default": False},
         "install_via": {"_default": "pip"},
         "verify": [sys.executable, "-c",
@@ -226,7 +225,7 @@ _ML_RECIPES: dict[str, dict] = {
         "category": "ml",
         "risk": "low",
         "install": {
-            "_default": _PIP + ["install", "pytesseract", "Pillow"],
+            "_default": [*_PIP, "install", "pytesseract", "Pillow"],
         },
         "needs_sudo": {"_default": False},
         "install_via": {"_default": "pip"},

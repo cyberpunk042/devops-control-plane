@@ -17,18 +17,18 @@ Channels (in typical speed order):
 
 from __future__ import annotations
 
-import json
 import logging
-import time
 import threading
-import urllib.request
+import time
 import urllib.error
-from dataclasses import dataclass, field
+import urllib.request
+from dataclasses import dataclass
+from typing import ClassVar
 from urllib.parse import urlparse
 
-from .environment import get_environment, WslEnvironment
-from .network import resolve_host_ip, is_mirrored
 from .curl_bridge import curl_get, curl_put
+from .environment import WslEnvironment, get_environment
+from .network import is_mirrored, resolve_host_ip
 from .websocket import PyWebSocket
 
 logger = logging.getLogger(__name__)
@@ -222,13 +222,13 @@ class TransportRouter:
     # ── Adaptive timeouts ──────────────────────────────────────
 
     # Timeout profiles: ~3-5x expected latency per channel
-    _TIMEOUT_PROFILES: dict[str, dict[str, float | None]] = {
+    _TIMEOUT_PROFILES: ClassVar[dict[str, dict[str, float | None]]] = {
         "native":  {"port_check": 0.010, "http_get": 0.050, "ws_connect": 0.100},
         "tunnel":  {"port_check": 0.050, "http_get": 0.100, "ws_connect": 0.200},
         "direct":  {"port_check": 0.050, "http_get": 0.100, "ws_connect": 0.200},
         "curl":    {"port_check": 0.500, "http_get": 1.000, "ws_connect": None},
     }
-    _FALLBACK_PROFILE: dict[str, float] = {
+    _FALLBACK_PROFILE: ClassVar[dict[str, float]] = {
         "port_check": 0.500, "http_get": 1.000, "ws_connect": 1.000,
     }
 
@@ -368,7 +368,6 @@ class TransportRouter:
         port = parsed.port
         if not port:
             raise ValueError(f"ws_url has no port: {ws_url}")
-        path = parsed.path or "/"
 
         self._ensure_probed(port)
         channels = self._ranked_channels(port)
@@ -500,7 +499,7 @@ class TransportRouter:
         try:
             req = urllib.request.Request(url)
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                body = resp.read().decode("utf-8")
+                body: str = resp.read().decode("utf-8")
             lat = (time.monotonic() - t0) * 1000
             self._health[channel].record_success(lat)
             logger.debug(
@@ -531,7 +530,7 @@ class TransportRouter:
         try:
             req = urllib.request.Request(url, method="PUT")
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                body = resp.read().decode("utf-8")
+                body: str = resp.read().decode("utf-8")
             lat = (time.monotonic() - t0) * 1000
             self._health[channel].record_success(lat)
             return body

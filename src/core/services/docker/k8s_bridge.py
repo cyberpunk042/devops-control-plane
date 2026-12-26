@@ -9,6 +9,7 @@ This is pure data transformation — no I/O, no subprocess calls.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 from typing import Any
 
@@ -59,11 +60,8 @@ def _from_compose(compose_details: list[dict]) -> list[dict]:
         build_info = svc.get("build")
 
         if not image:
-            # If compose has build context but no image tag → {name}:latest
-            if build_info:
-                image = f"{name}:latest"
-            else:
-                image = f"{name}:latest"
+            # No image tag (e.g. compose build context) → {name}:latest
+            image = f"{name}:latest"
 
         # Port: first container port from normalised ports list
         port = None
@@ -74,10 +72,8 @@ def _from_compose(compose_details: list[dict]) -> list[dict]:
                 port = first.get("container")
             elif isinstance(first, (int, str)):
                 # raw "3000:3000" shouldn't happen (normalised), but fallback
-                try:
+                with contextlib.suppress(ValueError, IndexError):
                     port = int(str(first).split(":")[-1].split("/")[0])
-                except (ValueError, IndexError):
-                    pass
 
         # Build args
         build_args = None
@@ -114,10 +110,7 @@ def _from_dockerfiles(dockerfile_details: list[dict]) -> list[dict]:
         # Derive a name from the path
         # "Dockerfile" → "app", "services/api/Dockerfile" → "api"
         parts = path_str.replace("\\", "/").split("/")
-        if len(parts) >= 2:
-            name = parts[-2]  # parent directory
-        else:
-            name = "app"
+        name = parts[-2] if len(parts) >= 2 else "app"  # parent directory
 
         # Port: last EXPOSE port (closest to final stage)
         ports = df.get("ports", [])

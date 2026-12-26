@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from src.core.services.tool_install.data.constants import _PIP
 
-
 _BUILD_TOOLS_RECIPES: dict[str, dict] = {
 
     "build-essential": {
@@ -163,19 +162,18 @@ _BUILD_TOOLS_RECIPES: dict[str, dict] = {
         "category": "embedded",
         "cli": "pio",
         "install": {
-            "_default": _PIP + ["install", "platformio"],
+            "_default": [*_PIP, "install", "platformio"],
         },
         "needs_sudo": {"_default": False},
         "install_via": {"_default": "pip"},
         "verify": ["pio", "--version"],
-        "update": {"_default": _PIP + ["install", "--upgrade",
-                                       "platformio"]},
+        "update": {"_default": [*_PIP, "install", "--upgrade", "platformio"]},
     },
     "esptool": {
         "label": "esptool (ESP8266/ESP32 flasher)",
         "category": "embedded",
         "install": {
-            "_default": _PIP + ["install", "esptool"],
+            "_default": [*_PIP, "install", "esptool"],
         },
         "needs_sudo": {"_default": False},
         "install_via": {"_default": "pip"},

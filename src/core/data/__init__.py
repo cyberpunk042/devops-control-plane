@@ -23,13 +23,14 @@ import json
 import logging
 from functools import cached_property
 from pathlib import Path
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
 _DATA_DIR = Path(__file__).parent
 
 
-def _load_json(relative_path: str) -> list | dict:
+def _load_json(relative_path: str) -> Any:
     """Load a JSON file relative to the data directory."""
     path = _DATA_DIR / relative_path
     if not path.exists():
@@ -53,14 +54,14 @@ class DataRegistry:
     @cached_property
     def infra_services(self) -> list[dict]:
         """60+ infrastructure service definitions (Postgres, Redis, …)."""
-        data = _load_json("catalogs/infra_services.json")
+        data: list[dict] = _load_json("catalogs/infra_services.json")
         logger.debug("Loaded %d infrastructure service definitions", len(data))
         return data
 
     @cached_property
     def infra_categories(self) -> dict[str, str]:
         """Category key → display label mapping (e.g. 'db-rel' → '🗄️ …')."""
-        data = _load_json("catalogs/infra_categories.json")
+        data: dict[str, str] = _load_json("catalogs/infra_categories.json")
         logger.debug("Loaded %d infrastructure categories", len(data))
         return data
 
@@ -69,14 +70,14 @@ class DataRegistry:
     @cached_property
     def docker_defaults(self) -> dict[str, dict]:
         """Stack family → Dockerfile defaults (images, cmd, port, …)."""
-        data = _load_json("catalogs/docker_defaults.json")
+        data: dict[str, dict] = _load_json("catalogs/docker_defaults.json")
         logger.debug("Loaded %d Docker stack family defaults", len(data))
         return data
 
     @cached_property
     def docker_options(self) -> dict[str, list]:
         """Docker wizard options (restart policies, platforms)."""
-        data = _load_json("catalogs/docker_options.json")
+        data: dict[str, list] = _load_json("catalogs/docker_options.json")
         logger.debug("Loaded Docker options: %s", list(data.keys()))
         return data
 
@@ -85,14 +86,14 @@ class DataRegistry:
     @cached_property
     def storage_classes(self) -> list[dict]:
         """Well-known K8s StorageClass catalog, grouped by provider."""
-        data = _load_json("catalogs/storage_classes.json")
+        data: list[dict] = _load_json("catalogs/storage_classes.json")
         logger.debug("Loaded %d StorageClass groups", len(data))
         return data
 
     @cached_property
     def k8s_kinds(self) -> list[str]:
         """K8s resource kinds for the manifest wizard."""
-        data = _load_json("catalogs/k8s_kinds.json")
+        data: list[str] = _load_json("catalogs/k8s_kinds.json")
         logger.debug("Loaded %d K8s resource kinds", len(data))
         return data
 
@@ -101,7 +102,7 @@ class DataRegistry:
     @cached_property
     def card_labels(self) -> dict[str, str]:
         """Card key → display label (e.g. 'security' → '🔐 Security Posture')."""
-        data = _load_json("catalogs/card_labels.json")
+        data: dict[str, str] = _load_json("catalogs/card_labels.json")
         logger.debug("Loaded %d card labels", len(data))
         return data
 
@@ -110,7 +111,7 @@ class DataRegistry:
     @cached_property
     def iac_providers(self) -> dict[str, dict]:
         """IaC provider detection catalog (Terraform, K8s, Helm, …)."""
-        data = _load_json("catalogs/iac_providers.json")
+        data: dict[str, dict] = _load_json("catalogs/iac_providers.json")
         logger.debug("Loaded %d IaC provider definitions", len(data))
         return data
 
@@ -119,7 +120,7 @@ class DataRegistry:
     @cached_property
     def mesh_annotations(self) -> dict[str, dict]:
         """Service mesh annotation prefixes (Istio, Linkerd, Consul, Kuma)."""
-        data = _load_json("catalogs/mesh_annotations.json")
+        data: dict[str, dict] = _load_json("catalogs/mesh_annotations.json")
         logger.debug("Loaded %d mesh annotation providers", len(data))
         return data
 
@@ -128,21 +129,21 @@ class DataRegistry:
     @cached_property
     def terraform_providers(self) -> dict[str, dict]:
         """Cloud provider configs for Terraform scaffolding."""
-        data = _load_json("catalogs/terraform_providers.json")
+        data: dict[str, dict] = _load_json("catalogs/terraform_providers.json")
         logger.debug("Loaded %d Terraform provider configs", len(data))
         return data
 
     @cached_property
     def terraform_backends(self) -> dict[str, str]:
         """HCL backend templates for Terraform scaffolding."""
-        data = _load_json("catalogs/terraform_backends.json")
+        data: dict[str, str] = _load_json("catalogs/terraform_backends.json")
         logger.debug("Loaded %d Terraform backend templates", len(data))
         return data
 
     @cached_property
     def terraform_k8s(self) -> dict[str, dict]:
         """Per-provider Terraform HCL templates for K8s cluster provisioning."""
-        data = _load_json("catalogs/terraform_k8s.json")
+        data: dict[str, dict] = _load_json("catalogs/terraform_k8s.json")
         logger.debug("Loaded %d Terraform K8s provider templates", len(data))
         return data
 
@@ -151,14 +152,14 @@ class DataRegistry:
     @cached_property
     def sensitive_files(self) -> list[list]:
         """Sensitive file detection patterns [glob, description]."""
-        data = _load_json("catalogs/sensitive_files.json")
+        data: list[list] = _load_json("catalogs/sensitive_files.json")
         logger.debug("Loaded %d sensitive file patterns", len(data))
         return data
 
     @cached_property
     def gitignore_patterns(self) -> dict:
         """Stack-specific + universal .gitignore patterns."""
-        data = _load_json("catalogs/gitignore_patterns.json")
+        data: dict = _load_json("catalogs/gitignore_patterns.json")
         logger.debug("Loaded gitignore patterns for %d stacks",
                       len(data.get("stacks", {})))
         return data
@@ -168,7 +169,7 @@ class DataRegistry:
     @cached_property
     def api_spec_files(self) -> list[list]:
         """API spec file detection patterns [filename, type, format]."""
-        data = _load_json("catalogs/api_spec_files.json")
+        data: list[list] = _load_json("catalogs/api_spec_files.json")
         logger.debug("Loaded %d API spec patterns", len(data))
         return data
 
@@ -177,7 +178,7 @@ class DataRegistry:
     @cached_property
     def env_files(self) -> list[str]:
         """Standard .env file variants to scan for."""
-        data = _load_json("catalogs/env_files.json")
+        data: list[str] = _load_json("catalogs/env_files.json")
         logger.debug("Loaded %d env file patterns", len(data))
         return data
 
@@ -186,7 +187,7 @@ class DataRegistry:
     @cached_property
     def health_weights(self) -> dict[str, int]:
         """Health score weights per dimension (sums to 100)."""
-        data = _load_json("catalogs/health_weights.json")
+        data: dict[str, int] = _load_json("catalogs/health_weights.json")
         logger.debug("Loaded %d health weight dimensions", len(data))
         return data
 
@@ -195,7 +196,7 @@ class DataRegistry:
     @cached_property
     def integration_graph(self) -> dict:
         """Integration setup order and dependency map."""
-        data = _load_json("catalogs/integration_graph.json")
+        data: dict = _load_json("catalogs/integration_graph.json")
         logger.debug("Loaded integration graph: %d integrations",
                       len(data.get("order", [])))
         return data
@@ -205,7 +206,7 @@ class DataRegistry:
     @cached_property
     def secret_file_patterns(self) -> list[str]:
         """Static secret file patterns for vault detection."""
-        data = _load_json("catalogs/secret_file_patterns.json")
+        data: list[str] = _load_json("catalogs/secret_file_patterns.json")
         logger.debug("Loaded %d secret file patterns", len(data))
         return data
 
@@ -214,7 +215,7 @@ class DataRegistry:
     @cached_property
     def secret_patterns(self) -> frozenset[str]:
         """Substrings that indicate a key holds a secret value."""
-        data = _load_json("patterns/secret_patterns.json")
+        data: frozenset[str] = _load_json("patterns/secret_patterns.json")
         result = frozenset(data)
         logger.debug("Loaded %d secret key patterns", len(result))
         return result
@@ -224,7 +225,7 @@ class DataRegistry:
     @cached_property
     def env_templates(self) -> list[dict]:
         """.env template sections (Content Vault, Database, API Keys, …)."""
-        data = _load_json("templates/env_sections.json")
+        data: list[dict] = _load_json("templates/env_sections.json")
         logger.debug("Loaded %d .env template sections", len(data))
         return data
 
@@ -237,7 +238,7 @@ class DataRegistry:
         Keys are stack name prefixes. ``_default`` applies to all stacks.
         Stacks inherit from their base prefix (python-flask → python).
         """
-        data = _load_json("catalogs/publish_targets.json")
+        data: dict[str, list[dict]] = _load_json("catalogs/publish_targets.json")
         logger.debug("Loaded publish targets for %d stack prefixes", len(data))
         return data
 
@@ -274,7 +275,7 @@ def get_registry() -> DataRegistry:
     same object.  Thread-safe enough for CPython (GIL protects the
     simple attribute check).
     """
-    global _registry  # noqa: PLW0603
+    global _registry
     if _registry is None:
         _registry = DataRegistry()
     return _registry

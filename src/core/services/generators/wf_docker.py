@@ -74,14 +74,11 @@ def _docker_ci_job(
           password: ${{{{ secrets.REGISTRY_PASSWORD }}}}""")
 
     # Build image tag
-    if registry:
-        full_image = f"{registry}/{image_name}"
-    else:
-        full_image = image_name
+    full_image = f"{registry}/{image_name}" if registry else image_name
 
     # Build command
     build_parts: list[str] = []
-    build_parts.append(f"          docker build")
+    build_parts.append("          docker build")
     build_parts.append(f"            -f {dockerfile}")
     build_parts.append(f"            -t {full_image}:${{{{{{ github.sha }}}}}}")
     build_parts.append(f"            -t {full_image}:latest")

@@ -4,14 +4,12 @@
 from __future__ import annotations
 
 import logging
-import re
 from pathlib import Path
-from typing import Any
 
+from src.core.services.audit_helpers import make_auditor
 
 logger = logging.getLogger(__name__)
 
-from src.core.services.audit_helpers import make_auditor
 
 _audit = make_auditor("k8s")
 
@@ -186,12 +184,12 @@ def generate_manifests(
 # ═══════════════════════════════════════════════════════════════════
 
 from .pod_builder import (  # noqa: F401, E402
-    _build_probe,
-    _build_wizard_volume,
-    _build_pod_template,
+    _api_version_for_kind,
     _build_env_vars,
     _build_mesh_annotations,
+    _build_pod_template,
+    _build_probe,
+    _build_wizard_volume,
     _mesh_annotation_prefixes,
-    _api_version_for_kind,
 )
 

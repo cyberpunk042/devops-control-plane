@@ -15,8 +15,8 @@ import os
 import re
 import subprocess
 import time
+from collections.abc import Generator
 from pathlib import Path
-from typing import Generator
 
 from ..engine import ArtifactBuildResult, ArtifactTarget
 from .base import (
@@ -228,6 +228,7 @@ class MakefileBuilder(ArtifactBuilder):
                 env=env,
             )
 
+            assert proc.stdout is not None  # stdout=PIPE
             for line in iter(proc.stdout.readline, ""):
                 yield evt_log(line.rstrip("\n"), stage_info.name)
 

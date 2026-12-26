@@ -69,8 +69,8 @@ def plans_create():
     Body (JSON): ExecutionPlan fields (name, steps, mode, browser_config, etc.)
     The ``id`` field is auto-generated if not provided.
     """
-    from src.core.services.scripts.plans import ExecutionPlan
     from src.core.services.scripts.plan_storage import save_plan
+    from src.core.services.scripts.plans import ExecutionPlan
 
     root = _project_root()
     data = request.get_json(silent=True) or {}
@@ -95,12 +95,12 @@ def plans_update(plan_id: str):
 
     Body (JSON): fields to update.  Steps can be replaced entirely.
     """
+    from src.core.services.scripts.plan_storage import get_plan, save_plan
     from src.core.services.scripts.plans import (
         BrowserConfig,
         PlanStep,
         _now_iso,
     )
-    from src.core.services.scripts.plan_storage import get_plan, save_plan
 
     root = _project_root()
     plan = get_plan(root, plan_id)
@@ -157,8 +157,8 @@ def plans_duplicate(plan_id: str):
     """
     import uuid
 
-    from src.core.services.scripts.plans import _now_iso
     from src.core.services.scripts.plan_storage import get_plan, save_plan
+    from src.core.services.scripts.plans import _now_iso
 
     root = _project_root()
     original = get_plan(root, plan_id)

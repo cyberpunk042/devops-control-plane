@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from src.core.services.tool_install.data.constants import _PIP
 
-
 _DEVTOOLS_RECIPES: dict[str, dict] = {
 
     "direnv": {
@@ -361,7 +360,7 @@ _DEVTOOLS_RECIPES: dict[str, dict] = {
         "label": "yamllint (YAML linter)",
         "category": "formatting",
         "install": {
-            "_default": _PIP + ["install", "yamllint"],
+            "_default": [*_PIP, "install", "yamllint"],
             "apt": ["apt-get", "install", "-y", "yamllint"],
             "brew": ["brew", "install", "yamllint"],
         },
@@ -493,7 +492,7 @@ _DEVTOOLS_RECIPES: dict[str, dict] = {
         "label": "Locust (Python load testing)",
         "category": "testing",
         "install": {
-            "_default": _PIP + ["install", "locust"],
+            "_default": [*_PIP, "install", "locust"],
         },
         "needs_sudo": {"_default": False},
         "install_via": {"_default": "pip"},
@@ -631,7 +630,7 @@ _DEVTOOLS_RECIPES: dict[str, dict] = {
         "label": "py-spy (Python profiler)",
         "category": "profiling",
         "install": {
-            "_default": _PIP + ["install", "py-spy"],
+            "_default": [*_PIP, "install", "py-spy"],
             "brew": ["brew", "install", "py-spy"],
         },
         "needs_sudo": {"_default": False, "brew": False},

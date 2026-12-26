@@ -100,9 +100,9 @@ def build_tree(
         )
 
         # Add package children if Phase 2 data is available
-        pm = parsed_index.get((eco_id, rel_path))
-        if pm is not None:
-            _add_package_children(eco_node, pm, notes, version_intel, installed_packages)
+        manifest = parsed_index.get((eco_id, rel_path))
+        if manifest is not None:
+            _add_package_children(eco_node, manifest, notes, version_intel, installed_packages)
 
         root.children.append(eco_node)
 

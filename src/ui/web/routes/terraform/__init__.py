@@ -15,4 +15,4 @@ from flask import Blueprint
 
 terraform_bp = Blueprint("terraform", __name__)
 
-from . import status, actions  # noqa: E402, F401
+from . import actions, status  # noqa: E402, F401

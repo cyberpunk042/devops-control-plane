@@ -184,14 +184,14 @@ def _wizard_pages_status(root: Path) -> dict:
         "builders_available": [],
     }
     try:
-        from src.core.services.pages.engine import get_pages_meta, get_segments
+        # Existing segments (with build status from build.json)
+        import json as _json
+
         from src.core.services.pages.discovery import (
             detect_best_builder,
             list_builders_detail,
         )
-
-        # Existing segments (with build status from build.json)
-        import json as _json
+        from src.core.services.pages.engine import get_pages_meta, get_segments
         segments = get_segments(root)
         pages_dir = root / ".pages"
         result["segments"] = []
@@ -229,8 +229,8 @@ def _wizard_pages_status(root: Path) -> dict:
 
         # Content folders — scan directly to avoid circular import
         # with content_listing ↔ content_crypto
-        _DEFAULT_DIRS = ["docs", "content", "media", "assets", "archive"]
-        dir_names = _DEFAULT_DIRS
+        _default_dirs = ["docs", "content", "media", "assets", "archive"]
+        dir_names = _default_dirs
         try:
             import yaml as _yaml
             pf = root / "project.yml"

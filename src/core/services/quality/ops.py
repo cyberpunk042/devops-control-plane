@@ -10,7 +10,6 @@ Does NOT run builds. Focuses on fast, incremental quality checks.
 
 from __future__ import annotations
 
-import json
 import logging
 import shutil
 import subprocess
@@ -327,10 +326,7 @@ def quality_run(
         if not shutil.which(spec["cli"]):
             continue
 
-        if fix and spec.get("fix_args"):
-            args = spec["fix_args"]
-        else:
-            args = spec["run_args"]
+        args = spec["fix_args"] if fix and spec.get("fix_args") else spec["run_args"]
 
         try:
             r = _run(args, cwd=project_root, timeout=120)

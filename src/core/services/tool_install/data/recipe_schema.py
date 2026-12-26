@@ -15,11 +15,10 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any
 
 from src.core.services.tool_install.data.remediation_handlers import (
-    VALID_STRATEGIES,
     VALID_CATEGORIES,
+    VALID_STRATEGIES,
 )
 
 logger = logging.getLogger(__name__)
@@ -34,6 +33,10 @@ VALID_METHOD_KEYS = {
     "_default", "apt", "dnf", "yum", "apk", "pacman",
     "zypper", "brew", "snap", "pip", "pipx", "npm", "cargo", "source",
 }
+
+# Valid OS keys for an OS-variant ``_default`` install command
+# (values of ``platform.system().lower()`` the resolver dispatches on)
+VALID_OS_KEYS = {"linux", "darwin"}
 
 # Valid distro family keys (for packages map)
 VALID_FAMILIES = {
@@ -136,6 +139,8 @@ _COMMON_FIELDS = {
     "description",     # str: optional longer description
     "category",        # str: UI grouping (e.g. "security", "k8s")
     "risk",            # str: "low" | "medium" | "high" | "critical"
+    "risk_detail",     # str: what exactly is risky about it
+    "notes",           # str: background for maintainers / operators
     "cli",             # str: binary name to check on PATH (default: recipe key)
     "verify",          # list[str]: command to verify installation
     "update",          # dict: method-keyed update commands
@@ -196,6 +201,29 @@ _REQUIRED_BY_TYPE = {
     "data_pack": {"label", "steps"},
     "config": {"label", "config_templates"},
 }
+
+
+# ── OS-variant command validator ────────────────────────────────
+
+
+def _validate_os_variants(variants: dict, prefix: str) -> list[str]:
+    """Validate an OS-keyed command dict (``{"linux": [...], "darwin": [...]}``).
+
+    The resolver picks the entry matching the current OS, so each value must
+    be a complete, non-empty command.
+    """
+    errors: list[str] = []
+    if not variants:
+        errors.append(f"{prefix}: OS-variant dict is empty")
+    for os_key, cmd in variants.items():
+        if os_key not in VALID_OS_KEYS:
+            errors.append(
+                f"{prefix}: unknown OS '{os_key}' — "
+                f"must be one of {sorted(VALID_OS_KEYS)}"
+            )
+        if not isinstance(cmd, list) or not cmd:
+            errors.append(f"{prefix}['{os_key}'] must be a non-empty list")
+    return errors
 
 
 # ── Source spec validator ───────────────────────────────────────
@@ -261,12 +289,11 @@ def _validate_source_spec(
     # default_version — required when tarball_url contains {version}
     if has_tarball:
         url = source_spec.get("tarball_url", "")
-        if "{version}" in url:
-            if "default_version" not in source_spec:
-                errors.append(
-                    f"{prefix}: tarball_url contains '{{version}}' but "
-                    f"no 'default_version' is specified"
-                )
+        if "{version}" in url and "default_version" not in source_spec:
+            errors.append(
+                f"{prefix}: tarball_url contains '{{version}}' but "
+                f"no 'default_version' is specified"
+            )
 
     # branch/depth — only valid with git_repo
     if has_tarball:
@@ -371,12 +398,11 @@ def _validate_option(
             )
 
     # install_packages special case: must have packages OR dynamic_packages
-    if strat == "install_packages":
-        if "packages" not in opt and not opt.get("dynamic_packages"):
-            errors.append(
-                f"{prefix}: strategy 'install_packages' requires "
-                f"'packages' or 'dynamic_packages: True'"
-            )
+    if strat == "install_packages" and "packages" not in opt and not opt.get("dynamic_packages"):
+        errors.append(
+            f"{prefix}: strategy 'install_packages' requires "
+            f"'packages' or 'dynamic_packages: True'"
+        )
 
     # Unknown field check — allow common + strategy-specific
     all_valid = (
@@ -407,9 +433,8 @@ def _validate_option(
             errors.append(f"{prefix}: 'method' must be a non-empty string")
 
     # modifier must be a dict
-    if "modifier" in opt:
-        if not isinstance(opt["modifier"], dict):
-            errors.append(f"{prefix}: 'modifier' must be a dict")
+    if "modifier" in opt and not isinstance(opt["modifier"], dict):
+        errors.append(f"{prefix}: 'modifier' must be a dict")
 
     # packages must be family-keyed dict of lists
     if "packages" in opt:
@@ -457,19 +482,16 @@ def _validate_option(
                         )
 
     # instructions must be a string
-    if "instructions" in opt:
-        if not isinstance(opt["instructions"], str):
-            errors.append(f"{prefix}: 'instructions' must be a string")
+    if "instructions" in opt and not isinstance(opt["instructions"], str):
+        errors.append(f"{prefix}: 'instructions' must be a string")
 
     # env_override must be a dict
-    if "env_override" in opt:
-        if not isinstance(opt["env_override"], dict):
-            errors.append(f"{prefix}: 'env_override' must be a dict")
+    if "env_override" in opt and not isinstance(opt["env_override"], dict):
+        errors.append(f"{prefix}: 'env_override' must be a dict")
 
     # arch_exclude must be a list
-    if "arch_exclude" in opt:
-        if not isinstance(opt["arch_exclude"], list):
-            errors.append(f"{prefix}: 'arch_exclude' must be a list")
+    if "arch_exclude" in opt and not isinstance(opt["arch_exclude"], list):
+        errors.append(f"{prefix}: 'arch_exclude' must be a list")
 
     # requires_binary must be a string
     if "requires_binary" in opt:
@@ -480,7 +502,7 @@ def _validate_option(
             )
 
     # requires must be dict of known conditions → bool
-    _VALID_REQUIRES_CONDITIONS = {
+    _valid_requires_conditions = {
         "has_systemd",      # capabilities.has_systemd == True
         "has_openrc",       # init system is OpenRC (Alpine, Gentoo)
         "is_linux",         # system == "Linux"
@@ -495,11 +517,11 @@ def _validate_option(
             errors.append(f"{prefix}: 'requires' must be a dict")
         else:
             for cond, val in req.items():
-                if cond not in _VALID_REQUIRES_CONDITIONS:
+                if cond not in _valid_requires_conditions:
                     errors.append(
                         f"{prefix}: unknown requires condition "
                         f"'{cond}' — valid: "
-                        f"{sorted(_VALID_REQUIRES_CONDITIONS)}"
+                        f"{sorted(_valid_requires_conditions)}"
                     )
                 if not isinstance(val, bool):
                     errors.append(
@@ -547,7 +569,7 @@ def validate_recipe(tool_id: str, recipe: dict) -> list[str]:
         elif recipe.get("config_templates"):
             rtype = "config"
         else:
-            errors.append(f"Cannot infer type: no 'install', 'steps', or 'config_templates' key")
+            errors.append("Cannot infer type: no 'install', 'steps', or 'config_templates' key")
             return errors
 
     if rtype not in RECIPE_TYPES:
@@ -591,13 +613,16 @@ def validate_recipe(tool_id: str, recipe: dict) -> list[str]:
                 # Source method can be a dict (structured) or a list (legacy)
                 if isinstance(cmd, dict):
                     errors.extend(
-                        _validate_source_spec(cmd, f"install['source']")
+                        _validate_source_spec(cmd, "install['source']")
                     )
                 elif not isinstance(cmd, list):
                     errors.append(
                         f"install['source'] must be a list or dict, "
                         f"got {type(cmd).__name__}"
                     )
+            elif method == "_default" and isinstance(cmd, dict):
+                # OS-variant form: {"linux": [...], "darwin": [...]}
+                errors.extend(_validate_os_variants(cmd, "install['_default']"))
             else:
                 if not isinstance(cmd, list):
                     errors.append(
@@ -616,7 +641,7 @@ def validate_recipe(tool_id: str, recipe: dict) -> list[str]:
             # binaries must be a list
             binaries = requires.get("binaries", [])
             if not isinstance(binaries, list):
-                errors.append(f"requires.binaries must be a list")
+                errors.append("requires.binaries must be a list")
 
             # packages must be family-keyed
             packages = requires.get("packages", {})

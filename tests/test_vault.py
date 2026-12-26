@@ -1,5 +1,5 @@
 """
-Tests for src.ui.web.vault — secrets vault core.
+Tests for src.core.services.vault — secrets vault core.
 
 Covers:
   - Lock / unlock round-trip
@@ -26,14 +26,13 @@ import pytest
 @pytest.fixture(autouse=True)
 def _reset_vault_state():
     """Reset all vault module-level state between tests."""
-    from src.ui.web import vault
+    from src.core.services.vault import core as vault
 
-    vault._session_passphrase = None
+    vault._session_passphrases.clear()
     vault._auto_lock_minutes = 30
     vault._failed_attempts = 0
     vault._last_failed_time = 0
     vault._cancel_auto_lock_timer()
-    vault._project_root_ref = None
     yield
     vault._cancel_auto_lock_timer()
 
@@ -61,10 +60,9 @@ def project_dir(tmp_path: Path) -> Path:
 
 class TestLockUnlock:
     def test_lock_creates_vault_and_removes_env(self, project_dir: Path) -> None:
-        from src.ui.web.vault import lock_vault
+        from src.core.services.vault import lock_vault
 
         env_path = project_dir / ".env"
-        original_content = env_path.read_bytes()
 
         result = lock_vault(env_path, "test-passphrase")
 
@@ -79,7 +77,7 @@ class TestLockUnlock:
         assert vault_data["algorithm"] == "aes-256-gcm"
 
     def test_unlock_restores_env(self, project_dir: Path) -> None:
-        from src.ui.web.vault import lock_vault, unlock_vault
+        from src.core.services.vault import lock_vault, unlock_vault
 
         env_path = project_dir / ".env"
         original_content = env_path.read_bytes()
@@ -95,7 +93,7 @@ class TestLockUnlock:
         assert not (project_dir / ".env.vault").exists(), "vault file should be deleted"
 
     def test_round_trip_preserves_content_exactly(self, project_dir: Path) -> None:
-        from src.ui.web.vault import lock_vault, unlock_vault
+        from src.core.services.vault import lock_vault, unlock_vault
 
         env_path = project_dir / ".env"
         original = env_path.read_bytes()
@@ -107,7 +105,7 @@ class TestLockUnlock:
 
     def test_lock_requires_no_existing_vault(self, project_dir: Path) -> None:
         """Lock should overwrite any existing vault file silently."""
-        from src.ui.web.vault import lock_vault
+        from src.core.services.vault import lock_vault
 
         env_path = project_dir / ".env"
         vault_path = project_dir / ".env.vault"
@@ -131,25 +129,25 @@ class TestLockUnlock:
 
 class TestErrors:
     def test_lock_missing_env_raises(self, tmp_path: Path) -> None:
-        from src.ui.web.vault import lock_vault
+        from src.core.services.vault import lock_vault
 
         with pytest.raises(ValueError, match="not found"):
             lock_vault(tmp_path / ".env", "pass")
 
     def test_lock_short_passphrase_raises(self, project_dir: Path) -> None:
-        from src.ui.web.vault import lock_vault
+        from src.core.services.vault import lock_vault
 
         with pytest.raises(ValueError, match="at least 4"):
             lock_vault(project_dir / ".env", "ab")
 
     def test_unlock_no_vault_raises(self, tmp_path: Path) -> None:
-        from src.ui.web.vault import unlock_vault
+        from src.core.services.vault import unlock_vault
 
         with pytest.raises(ValueError, match="No vault file"):
             unlock_vault(tmp_path / ".env", "pass")
 
     def test_unlock_env_exists_raises(self, project_dir: Path) -> None:
-        from src.ui.web.vault import lock_vault, unlock_vault
+        from src.core.services.vault import lock_vault, unlock_vault
 
         env_path = project_dir / ".env"
         lock_vault(env_path, "pass1234")
@@ -161,7 +159,7 @@ class TestErrors:
             unlock_vault(env_path, "pass1234")
 
     def test_wrong_passphrase_raises(self, project_dir: Path) -> None:
-        from src.ui.web.vault import lock_vault, unlock_vault
+        from src.core.services.vault import lock_vault, unlock_vault
 
         env_path = project_dir / ".env"
         lock_vault(env_path, "correct-password")
@@ -177,8 +175,7 @@ class TestErrors:
 
 class TestRateLimiting:
     def test_rate_limit_after_three_failures(self, project_dir: Path) -> None:
-        from src.ui.web import vault
-        from src.ui.web.vault import lock_vault, unlock_vault
+        from src.core.services.vault import core as vault, lock_vault, unlock_vault
 
         env_path = project_dir / ".env"
         lock_vault(env_path, "correct")
@@ -197,7 +194,7 @@ class TestRateLimiting:
         assert status["rate_limited"] is True
 
     def test_rate_limit_resets_on_success(self, project_dir: Path) -> None:
-        from src.ui.web import vault
+        from src.core.services.vault import core as vault
 
         vault._failed_attempts = 2
         vault._last_failed_time = time.time() - 100  # Long ago
@@ -205,10 +202,7 @@ class TestRateLimiting:
         env_path = project_dir / ".env"
         vault.lock_vault(env_path, "pass1234")
 
-        # Restore for unlock test
-        env_path2 = project_dir / ".env"
-        # Need to re-create env so we can't test unlock easily
-        # But we can test that _reset_rate_limit works
+        # The success path calls _reset_rate_limit; exercise it directly
         vault._reset_rate_limit()
         assert vault._failed_attempts == 0
 
@@ -220,13 +214,13 @@ class TestRateLimiting:
 
 class TestVaultStatus:
     def test_status_unlocked(self, project_dir: Path) -> None:
-        from src.ui.web.vault import vault_status
+        from src.core.services.vault import vault_status
 
         status = vault_status(project_dir / ".env")
         assert status["locked"] is False
 
     def test_status_locked(self, project_dir: Path) -> None:
-        from src.ui.web.vault import lock_vault, vault_status
+        from src.core.services.vault import lock_vault, vault_status
 
         env_path = project_dir / ".env"
         lock_vault(env_path, "pass1234")
@@ -236,7 +230,7 @@ class TestVaultStatus:
         assert status["vault_file"] == ".env.vault"
 
     def test_status_empty(self, tmp_path: Path) -> None:
-        from src.ui.web.vault import vault_status
+        from src.core.services.vault import vault_status
 
         status = vault_status(tmp_path / ".env")
         assert status["locked"] is False
@@ -250,7 +244,7 @@ class TestVaultStatus:
 
 class TestDetectSecrets:
     def test_detects_env_file(self, project_dir: Path) -> None:
-        from src.ui.web.vault import detect_secret_files
+        from src.core.services.vault import detect_secret_files
 
         files = detect_secret_files(project_dir)
         names = [f["name"] for f in files]
@@ -261,7 +255,7 @@ class TestDetectSecrets:
         assert env_info["locked"] is False
 
     def test_detects_locked_vault(self, project_dir: Path) -> None:
-        from src.ui.web.vault import detect_secret_files, lock_vault
+        from src.core.services.vault import detect_secret_files, lock_vault
 
         lock_vault(project_dir / ".env", "pass1234")
 
@@ -271,7 +265,7 @@ class TestDetectSecrets:
         assert env_info["exists"] is False
 
     def test_ignores_nonexistent(self, tmp_path: Path) -> None:
-        from src.ui.web.vault import detect_secret_files
+        from src.core.services.vault import detect_secret_files
 
         files = detect_secret_files(tmp_path)
         assert len(files) == 0
@@ -284,7 +278,7 @@ class TestDetectSecrets:
 
 class TestListEnvKeys:
     def test_lists_keys_with_masking(self, project_dir: Path) -> None:
-        from src.ui.web.vault import list_env_keys
+        from src.core.services.vault import list_env_keys
 
         keys = list_env_keys(project_dir / ".env")
 
@@ -301,7 +295,7 @@ class TestListEnvKeys:
         assert "postgres://localhost/mydb" not in db_key["masked"]  # nosec: Testing Key
 
     def test_empty_var(self, project_dir: Path) -> None:
-        from src.ui.web.vault import list_env_keys
+        from src.core.services.vault import list_env_keys
 
         keys = list_env_keys(project_dir / ".env")
         empty = next(k for k in keys if k["key"] == "EMPTY_VAR")
@@ -309,13 +303,13 @@ class TestListEnvKeys:
         assert empty["masked"] == "(empty)"
 
     def test_missing_file_returns_empty(self, tmp_path: Path) -> None:
-        from src.ui.web.vault import list_env_keys
+        from src.core.services.vault import list_env_keys
 
         keys = list_env_keys(tmp_path / ".env")
         assert keys == []
 
     def test_comments_skipped(self, project_dir: Path) -> None:
-        from src.ui.web.vault import list_env_keys
+        from src.core.services.vault import list_env_keys
 
         keys = list_env_keys(project_dir / ".env")
         names = [k["key"] for k in keys]
@@ -329,7 +323,7 @@ class TestListEnvKeys:
 
 class TestExportImport:
     def test_export_creates_valid_envelope(self, project_dir: Path) -> None:
-        from src.ui.web.vault import export_vault_file
+        from src.core.services.vault import export_vault_file
 
         env_path = project_dir / ".env"
         envelope = export_vault_file(env_path, "export-password-8")
@@ -345,13 +339,13 @@ class TestExportImport:
         assert env_path.exists()
 
     def test_export_requires_min_8_chars(self, project_dir: Path) -> None:
-        from src.ui.web.vault import export_vault_file
+        from src.core.services.vault import export_vault_file
 
         with pytest.raises(ValueError, match="at least 8"):
             export_vault_file(project_dir / ".env", "short")
 
     def test_import_round_trip(self, project_dir: Path) -> None:
-        from src.ui.web.vault import export_vault_file, import_vault_file
+        from src.core.services.vault import export_vault_file, import_vault_file
 
         env_path = project_dir / ".env"
         original = env_path.read_text()
@@ -366,7 +360,7 @@ class TestExportImport:
         assert env_path.read_text() == original
 
     def test_import_wrong_password(self, project_dir: Path) -> None:
-        from src.ui.web.vault import export_vault_file, import_vault_file
+        from src.core.services.vault import export_vault_file, import_vault_file
 
         envelope = export_vault_file(project_dir / ".env", "correct-pw-long")
 
@@ -376,10 +370,9 @@ class TestExportImport:
             )
 
     def test_import_dry_run(self, project_dir: Path) -> None:
-        from src.ui.web.vault import export_vault_file, import_vault_file
+        from src.core.services.vault import export_vault_file, import_vault_file
 
         env_path = project_dir / ".env"
-        original = env_path.read_text()
 
         envelope = export_vault_file(env_path, "export-password-8")
 
@@ -395,7 +388,7 @@ class TestExportImport:
         assert env_path.read_text() == "DIFFERENT=true\n"
 
     def test_import_shows_changes(self, project_dir: Path) -> None:
-        from src.ui.web.vault import export_vault_file, import_vault_file
+        from src.core.services.vault import export_vault_file, import_vault_file
 
         env_path = project_dir / ".env"
         envelope = export_vault_file(env_path, "export-password-8")
@@ -425,22 +418,22 @@ class TestExportImport:
 
 class TestRegisterPassphrase:
     def test_register_stores_passphrase(self, project_dir: Path) -> None:
-        from src.ui.web import vault
+        from src.core.services.vault import core as vault
 
         env_path = project_dir / ".env"
         result = vault.register_passphrase("my-pass", env_path)
 
         assert result["success"] is True
-        assert vault._session_passphrase == "my-pass"
+        assert vault.get_passphrase(env_path) == "my-pass"
 
     def test_register_empty_raises(self, project_dir: Path) -> None:
-        from src.ui.web.vault import register_passphrase
+        from src.core.services.vault import register_passphrase
 
         with pytest.raises(ValueError, match="cannot be empty"):
             register_passphrase("", project_dir / ".env")
 
     def test_register_validates_against_vault(self, project_dir: Path) -> None:
-        from src.ui.web import vault
+        from src.core.services.vault import core as vault
 
         env_path = project_dir / ".env"
 
@@ -461,19 +454,19 @@ class TestRegisterPassphrase:
 
 class TestAutoLock:
     def test_set_auto_lock_minutes(self) -> None:
-        from src.ui.web import vault
+        from src.core.services.vault import core as vault
 
         vault.set_auto_lock_minutes(15)
         assert vault._auto_lock_minutes == 15
 
     def test_disable_auto_lock(self) -> None:
-        from src.ui.web import vault
+        from src.core.services.vault import core as vault
 
         vault.set_auto_lock_minutes(0)
         assert vault._auto_lock_minutes == 0
 
     def test_auto_lock_uses_stored_passphrase(self, project_dir: Path) -> None:
-        from src.ui.web import vault
+        from src.core.services.vault import core as vault
 
         env_path = project_dir / ".env"
         vault.set_project_root(project_dir)
@@ -489,7 +482,7 @@ class TestAutoLock:
         assert (project_dir / ".env.vault").exists()
 
     def test_auto_lock_no_passphrase(self) -> None:
-        from src.ui.web import vault
+        from src.core.services.vault import core as vault
 
         result = vault.auto_lock()
         assert result["success"] is False
@@ -559,7 +552,7 @@ class TestVaultRoutes:
         names = [k["key"] for k in data["keys"]]
         assert "DATABASE_URL" in names
 
-        # Verify sections are returned  
+        # Verify sections are returned
         assert "sections" in data
         assert isinstance(data["sections"], list)
         # Flat .env without section comments → all keys in one "General" section

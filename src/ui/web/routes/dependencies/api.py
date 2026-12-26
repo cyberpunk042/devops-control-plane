@@ -33,7 +33,6 @@ from src.ui.web.helpers import project_root as _project_root
 
 from . import dep_bp
 
-
 # ═════════════════════════════════════════════════════════════════
 #  Read endpoints (mediator-backed)
 # ═════════════════════════════════════════════════════════════════
@@ -156,7 +155,7 @@ def dep_impact():
         package: e.g. "requests"
         to_version: e.g. "2.32.3"
     """
-    from src.core.services.dependency_mgr.graph import build_graph, analyze_impact
+    from src.core.services.dependency_mgr.graph import analyze_impact, build_graph
     from src.core.services.mediator import get_mediator
 
     ecosystem = request.args.get("ecosystem", "")
@@ -185,19 +184,19 @@ def dep_history():
     try:
         from src.core.services.mediator import get_mediator
         m = get_mediator()
-        if not m or not getattr(m, '_event_store', None):
+        if not m or not m._event_store:
             return jsonify({"events": []})
         # Only show completed/failed user operations, not starts or cache recomputations
-        _OP_SUFFIXES = (".completed", ".failed")
-        _OP_PREFIXES = (
+        _op_suffixes = (".completed", ".failed")
+        _op_prefixes = (
             "dependency.install.", "dependency.update.",
             "dependency.clean.", "dependency.rollback.",
         )
         raw = m._event_store.query(types=["dependency."], limit=50)
         events = []
         for evt in raw:
-            if (any(evt.type.startswith(p) for p in _OP_PREFIXES)
-                    and any(evt.type.endswith(s) for s in _OP_SUFFIXES)):
+            if (any(evt.type.startswith(p) for p in _op_prefixes)
+                    and any(evt.type.endswith(s) for s in _op_suffixes)):
                 events.append({
                     "type": evt.type,
                     "summary": evt.summary,
@@ -256,7 +255,6 @@ def dep_full_graph():
                 if venv and target_installed:
                     inst_ver = target_installed.get(name.lower(), "")
                     latest = pkg.get("latestVersion", "")
-                    declared_ver = pkg.get("version", "")
                     if not inst_ver:
                         status = "missing"
                     elif latest and inst_ver != latest:
@@ -311,7 +309,7 @@ def dep_full_graph():
     edges = []  # {source, target}
 
     # Add declared packages as nodes
-    for key, info in declared.items():
+    for _key, info in declared.items():
         nodes[info["name"].lower()] = {
             "id": info["name"],
             "label": info["name"],
@@ -381,7 +379,6 @@ def dep_subdeps(package_name):
 @dep_bp.route("/dependencies/snapshots/<snapshot_id>/packages")
 def dep_snapshot_packages(snapshot_id):
     """Parse the backed up manifest in a snapshot to show what packages were at what versions."""
-    from pathlib import Path as _P
     snap_dir = _project_root() / ".state" / "dependency_snapshots" / snapshot_id
     if not snap_dir.is_dir():
         return jsonify({"error": "Snapshot not found"}), 404
@@ -392,12 +389,7 @@ def dep_snapshot_packages(snapshot_id):
         if not f.is_file() or f.name == "manifest.json":
             continue
         try:
-            if f.name == "pyproject.toml":
-                from src.core.services.dependency_mgr.adapters.pip_adapter import PipAdapter
-                pm = PipAdapter().parse_manifest(f, None)
-                for dep in list(pm.dependencies) + list(pm.dev_dependencies):
-                    packages.append({"name": dep.name, "version": dep.version_spec, "group": dep.group})
-            elif f.name == "requirements.txt":
+            if f.name == "pyproject.toml" or f.name == "requirements.txt":
                 from src.core.services.dependency_mgr.adapters.pip_adapter import PipAdapter
                 pm = PipAdapter().parse_manifest(f, None)
                 for dep in list(pm.dependencies) + list(pm.dev_dependencies):
@@ -434,7 +426,7 @@ def _get_registry():
 
 def _stream_operation(action):
     """Shared SSE streaming handler for install/update/rollback."""
-    from src.core.services.dependency_mgr.pipeline import run_operation, run_batch_operation
+    from src.core.services.dependency_mgr.pipeline import run_batch_operation, run_operation
 
     body = request.get_json(silent=True) or {}
     scope = body.get("scope", "")

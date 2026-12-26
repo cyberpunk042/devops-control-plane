@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 from .analysis.engine import DetectionEngine
 from .analysis.finding import AnalysisResult
@@ -142,9 +141,11 @@ class CompatOrchestrator:
         """Analyze a module for version compatibility."""
         module_dir = self._resolve_module_dir(module_name)
         if not module_dir:
-            from .analysis.finding import AnalysisResult as AR
-            return AR(module_dir="", language="python", target_version=target_version,
-                      direction=direction)
+            from .analysis.finding import AnalysisResult
+            return AnalysisResult(
+                module_dir="", language="python",
+                target_version=target_version, direction=direction,
+            )
 
         if include_transitive:
             return self.detection.analyze_transitive(
@@ -366,7 +367,7 @@ class CompatOrchestrator:
         """Resolve module name to directory path."""
         for mod in self.module_configs:
             if mod.get("name") == module_name:
-                d = self.project_root / mod["path"]
+                d: Path = self.project_root / mod["path"]
                 if d.is_dir():
                     return d
         return None

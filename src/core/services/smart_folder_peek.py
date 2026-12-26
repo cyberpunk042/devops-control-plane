@@ -216,7 +216,8 @@ def peek_topic(
 
 def _find_group(resolved: dict, module_name: str) -> dict | None:
     """Find a module group by name in the resolved smart folder."""
-    for g in resolved.get("groups", []):
+    groups: list[dict] = resolved.get("groups", [])
+    for g in groups:
         if g["module"] == module_name:
             return g
     return None
@@ -239,7 +240,8 @@ def _find_first_doc(node: dict, max_depth: int) -> dict | None:
         return None
     # This node's own files
     if node.get("files"):
-        return node["files"][0]
+        first: dict = node["files"][0]
+        return first
     # Recurse into children
     for child in node.get("children", []):
         found = _find_first_doc(child, max_depth - 1)
@@ -405,7 +407,7 @@ def _get_references(
     Falls back to empty list on any error.
     """
     try:
-        from src.core.services.peek import scan_and_resolve_all, build_symbol_index
+        from src.core.services.peek import build_symbol_index, scan_and_resolve_all
         sym_idx = build_symbol_index(project_root, block=False) or None
         refs, _unresolved, _pending = scan_and_resolve_all(
             content, doc_path, project_root, sym_idx,

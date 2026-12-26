@@ -13,6 +13,10 @@ This file re-exports everything so existing imports continue to work:
 """
 
 # ── Parsing (refs_parse.py) ─────────────────────────────────────
+# ── Autocomplete (refs_autocomplete.py) ─────────────────────────
+from src.core.services.chat.refs_autocomplete import (  # noqa: F401
+    autocomplete,
+)
 from src.core.services.chat.refs_parse import (  # noqa: F401
     _REF_PATTERN,
     _VALID_TYPES,
@@ -33,9 +37,4 @@ from src.core.services.chat.refs_resolve import (  # noqa: F401
     _resolve_thread,
     _resolve_trace,
     resolve_ref,
-)
-
-# ── Autocomplete (refs_autocomplete.py) ─────────────────────────
-from src.core.services.chat.refs_autocomplete import (  # noqa: F401
-    autocomplete,
 )

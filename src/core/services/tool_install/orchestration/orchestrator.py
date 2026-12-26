@@ -7,36 +7,30 @@ steps, handle failures, and coordinate full install workflows.
 
 from __future__ import annotations
 
-import json
 import logging
-import os
 import shutil
-import time
 import uuid as _uuid_mod
-from pathlib import Path
 from typing import Any
 
 from src.core.services.audit_helpers import make_auditor
-
-from src.core.services.tool_install.data.recipes import TOOL_RECIPES
-from src.core.services.tool_install.domain.dag import (
-    _add_implicit_deps, _validate_dag, _get_ready_steps, _enforce_parallel_safety,
-)
-from src.core.services.tool_install.domain.restart import detect_restart_needs, _batch_restarts
-from src.core.services.tool_install.domain.risk import _infer_risk
-from src.core.services.tool_install.domain.rollback import _generate_rollback
 from src.core.services.tool_install.detection.hardware import _detect_secure_boot
 from src.core.services.tool_install.detection.install_failure import _analyse_install_failure
-from src.core.services.tool_install.detection.tool_version import get_tool_version
+from src.core.services.tool_install.domain.dag import (
+    _add_implicit_deps,
+    _enforce_parallel_safety,
+    _get_ready_steps,
+    _validate_dag,
+)
+from src.core.services.tool_install.domain.rollback import _generate_rollback
 from src.core.services.tool_install.execution.backup import _backup_before_step
 from src.core.services.tool_install.execution.build_helpers import (
-    _execute_source_step,
     _execute_build_step,
+    _execute_source_step,
 )
-from src.core.services.tool_install.execution.plan_state import save_plan_state, load_plan_state
+from src.core.services.tool_install.execution.plan_state import save_plan_state
 from src.core.services.tool_install.execution.step_executors import (
-    _execute_command_step,
     _execute_cleanup_step,
+    _execute_command_step,
     _execute_config_step,
     _execute_download_step,
     _execute_github_release_step,
@@ -271,7 +265,7 @@ def execute_plan(
                             "action": "retry",
                         },
                         {
-                            "label": f"Refresh server PATH and re-check",
+                            "label": "Refresh server PATH and re-check",
                             "command": ["which", cli],
                             "action": "remediate",
                         },
@@ -434,7 +428,6 @@ def execute_plan_dag(
         return {"ok": False, "error": f"Invalid plan: {', '.join(dag_errors)}"}
 
     # Build step lookup
-    step_by_id = {s["id"]: s for s in steps}
 
     completed: set[str] = set()
     failed: set[str] = set()
@@ -622,10 +615,12 @@ def install_tool(
                 target=tool,
             )
         else:
+            from src.core.services.audit.l0_detection import _detect_os
+
             remediation = _analyse_install_failure(
                 tool, cli, result.get("stderr", ""),
                 exit_code=result.get("exit_code", 1),
-                system_profile=system_profile,
+                system_profile=_detect_os(),
             )
             if remediation:
                 result["remediation"] = remediation

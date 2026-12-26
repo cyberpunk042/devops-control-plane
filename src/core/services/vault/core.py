@@ -25,20 +25,19 @@ Features:
 from __future__ import annotations
 
 import base64
-import hashlib
+import contextlib
 import json
 import logging
 import os
 import time
 from pathlib import Path
-from threading import Lock as ThreadLock
-from threading import Timer
-from typing import Any, Optional
+from threading import Lock as ThreadLock, Timer
+from typing import Any
+
+from src.core.services.audit_helpers import make_auditor
 
 logger = logging.getLogger(__name__)
 
-
-from src.core.services.audit_helpers import make_auditor
 
 _audit = make_auditor("vault")
 
@@ -55,7 +54,7 @@ VAULT_SUFFIX = ".vault"
 # Passphrases are stored per-env-file so each vault can have its own
 # password.  Key = str(path.resolve()), value = passphrase.
 _session_passphrases: dict[str, str] = {}
-_auto_lock_timer: Optional[Timer] = None
+_auto_lock_timer: Timer | None = None
 _auto_lock_minutes: int = 30
 _lock = ThreadLock()
 
@@ -65,7 +64,7 @@ def _pp_key(path: Path) -> str:
     return str(path.resolve())
 
 
-def get_passphrase(secret_path: Path) -> Optional[str]:
+def get_passphrase(secret_path: Path) -> str | None:
     """Return the session passphrase for *secret_path*, or None."""
     return _session_passphrases.get(_pp_key(secret_path))
 
@@ -114,7 +113,7 @@ def _vault_path_for(secret_path: Path) -> Path:
 
 # ── Rate limiting ────────────────────────────────────────────────────
 
-def _check_rate_limit() -> Optional[dict]:
+def _check_rate_limit() -> dict | None:
     """Check if unlock attempts are rate-limited.
 
     Returns:
@@ -201,13 +200,13 @@ def touch_activity(request_path: str = "", request_method: str = "GET") -> None:
         return
 
     # Ignore background polling endpoints
-    _POLLING_ENDPOINTS = {
+    _polling_endpoints = {
         "/api/status",
         "/api/health",
         "/api/vault/status",
     }
 
-    if request_path in _POLLING_ENDPOINTS and request_method in ("GET", "POST"):
+    if request_path in _polling_endpoints and request_method in ("GET", "POST"):
         return
 
     if request_path.startswith("/static/"):
@@ -227,10 +226,8 @@ def _secure_delete(path: Path) -> None:
                 os.fsync(f.fileno())
         path.unlink()
     except Exception:
-        try:
+        with contextlib.suppress(Exception):
             path.unlink()
-        except Exception:
-            pass
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -404,23 +401,21 @@ def unlock_vault(secret_path: Path, passphrase: str) -> dict:
 
     try:
         plaintext = aesgcm.decrypt(iv, ciphertext + tag, None)
-    except Exception:
+    except Exception as e:
         _record_failed_attempt()
         _audit(
             "❌ Vault Unlock Failed",
             f"{secret_path.name}: Wrong passphrase",
             detail={"file": secret_path.name, "error": "Wrong passphrase — decryption failed"},
         )
-        raise ValueError("Wrong passphrase — decryption failed")
+        raise ValueError("Wrong passphrase — decryption failed") from e
 
     _reset_rate_limit()
 
     secret_path.write_bytes(plaintext)
 
-    try:
+    with contextlib.suppress(Exception):
         vault_path.unlink()
-    except Exception:
-        pass
 
     with _lock:
         _session_passphrases[_pp_key(secret_path)] = passphrase
@@ -533,18 +528,18 @@ def register_passphrase(passphrase: str, secret_path: Path) -> dict:
             aesgcm = AESGCM(key)
             aesgcm.decrypt(iv, ciphertext + tag, None)  # Validate only
 
-        except (KeyError, json.JSONDecodeError):
-            raise ValueError("Invalid vault file — cannot validate passphrase")
+        except (KeyError, json.JSONDecodeError) as e:
+            raise ValueError("Invalid vault file — cannot validate passphrase") from e
         except ValueError:
             raise
-        except Exception:
+        except Exception as e:
             _record_failed_attempt()
             _audit(
                 "❌ Passphrase Registration Failed",
                 f"{secret_path.name}: Wrong passphrase",
                 detail={"file": secret_path.name, "error": "Wrong passphrase"},
             )
-            raise ValueError("Wrong passphrase")
+            raise ValueError("Wrong passphrase") from e
 
         _reset_rate_limit()
 
@@ -611,7 +606,7 @@ def set_project_root(root: Path) -> None:
     _ctx_set(root)
 
 
-def get_project_root() -> Optional[Path]:
+def get_project_root() -> Path | None:
     """Return the registered project root (delegates to core.context)."""
     from src.core.context import get_project_root as _ctx_get
     return _ctx_get()

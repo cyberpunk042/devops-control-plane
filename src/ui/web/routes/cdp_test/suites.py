@@ -402,7 +402,6 @@ def cdp_test_screenshot(filename: str):
     Screenshots are stored in ``.state/cdp-tests/screenshots/``.
     Only serves .png files from that directory (no path traversal).
     """
-    import os
     from pathlib import Path
 
     from flask import send_file

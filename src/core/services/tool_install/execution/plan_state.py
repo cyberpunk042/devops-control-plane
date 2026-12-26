@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 import logging
-import time
 import uuid as _uuid_mod
 from pathlib import Path
 
@@ -66,7 +65,7 @@ def save_plan_state(state: dict) -> Path:
 
     import datetime as _dt
 
-    state.setdefault("updated_at", _dt.datetime.now(_dt.timezone.utc).isoformat())
+    state.setdefault("updated_at", _dt.datetime.now(_dt.UTC).isoformat())
 
     # Strip sensitive values before persisting
     safe_state = json.loads(json.dumps(state, default=str))
@@ -99,7 +98,8 @@ def load_plan_state(plan_id: str) -> dict | None:
     if not path.is_file():
         return None
     try:
-        return json.loads(path.read_text())
+        data: dict = json.loads(path.read_text())
+        return data
     except (json.JSONDecodeError, OSError) as exc:
         logger.warning("Failed to load plan state %s: %s", plan_id, exc)
         return None
@@ -139,7 +139,7 @@ def cancel_plan(plan_id: str) -> bool:
     if state is None:
         return False
     state["status"] = "cancelled"
-    state["cancelled_at"] = _dt.datetime.now(_dt.timezone.utc).isoformat()
+    state["cancelled_at"] = _dt.datetime.now(_dt.UTC).isoformat()
     save_plan_state(state)
     return True
 
@@ -185,7 +185,7 @@ def resume_plan(plan_id: str) -> dict:
     # Mark the state as resuming
     import datetime as _dt
     state["status"] = "running"
-    state["resumed_at"] = _dt.datetime.now(_dt.timezone.utc).isoformat()
+    state["resumed_at"] = _dt.datetime.now(_dt.UTC).isoformat()
     save_plan_state(state)
 
     return {

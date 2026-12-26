@@ -17,9 +17,8 @@ Integrations consumed:
 from __future__ import annotations
 
 import logging
-from datetime import datetime, UTC
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -45,7 +44,6 @@ def _probe_git(project_root: Path) -> dict:
     """Git health: is repo clean? on main? has remote?"""
     try:
         from src.core.services.mediator import get_mediator
-        from src.core.services.git_ops import git_status
 
         m = get_mediator()
         result = m.get("devops.git")["data"]
@@ -85,7 +83,6 @@ def _probe_docker(project_root: Path) -> dict:
     """Docker health: Dockerfile exists? compose? daemon running?"""
     try:
         from src.core.services.mediator import get_mediator
-        from src.core.services.docker_ops import docker_status
 
         m = get_mediator()
         result = m.get("devops.docker")["data"]
@@ -130,8 +127,8 @@ def _probe_docker(project_root: Path) -> dict:
 def _probe_ci(project_root: Path) -> dict:
     """CI health: has CI? workflows valid? coverage?"""
     try:
+        from src.core.services.ci_ops import ci_workflows
         from src.core.services.mediator import get_mediator
-        from src.core.services.ci_ops import ci_status, ci_workflows
 
         m = get_mediator()
         status = m.get("devops.ci")["data"]
@@ -188,7 +185,7 @@ def _probe_packages(project_root: Path) -> dict:
     """Package health: has lock file? outdated count?"""
     try:
         from src.core.services.mediator import get_mediator
-        from src.core.services.packages_svc.ops import package_status, package_outdated
+        from src.core.services.packages_svc.ops import package_outdated
 
         m = get_mediator()
         status = m.get("devops.packages")["data"]
@@ -239,8 +236,8 @@ def _probe_packages(project_root: Path) -> dict:
 def _probe_env(project_root: Path) -> dict:
     """Environment health: has .env? has .env.example? in sync?"""
     try:
+        from src.core.services.env.ops import env_diff
         from src.core.services.mediator import get_mediator
-        from src.core.services.env.ops import env_status, env_diff
 
         m = get_mediator()
         status = m.get("devops.env")["data"]

@@ -52,4 +52,4 @@ def _handle_generated(project_root: Path, file_data: dict, write: bool) -> None:
         click.secho("   (use --write to save to disk)", fg="yellow")
 
 
-from . import env, iac, detect  # noqa: E402, F401
+from . import detect, env, iac  # noqa: E402, F401

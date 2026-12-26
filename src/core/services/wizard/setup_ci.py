@@ -11,6 +11,7 @@ Channel-independent: no Flask or HTTP dependency.
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -23,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 def _build_test_jobs_from_stacks(
     stacks: list[str],
-    resolve_job: callable,
+    resolve_job: Callable[[str], Callable[..., str] | None],
 ) -> dict[str, dict]:
     """Bridge stack generators (YAML strings) → workflow job dicts.
 

@@ -11,17 +11,18 @@ for targeted kill, and CDP ready-state polling.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import signal
 import subprocess
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
+from datetime import UTC
 
 from src.core.services.chrome.detection import (
     find_chrome_linux,
-    get_curl_exe,
     get_windows_user,
     has_display,
     is_docker,
@@ -42,7 +43,7 @@ class ChromeLaunchError(RuntimeError):
         self.remediation = remediation or {}
 
 
-class ChromeNotInstalled(ChromeLaunchError):
+class ChromeNotInstalledError(ChromeLaunchError):
     """Chrome binary not found on this system."""
 
     def __init__(self, *, install_plan: dict | None = None):
@@ -61,7 +62,7 @@ class ChromeNotInstalled(ChromeLaunchError):
         self.install_plan = install_plan
 
 
-class ChromeNoDisplay(ChromeLaunchError):
+class ChromeNoDisplayError(ChromeLaunchError):
     """No graphical display available for headed Chrome."""
 
     def __init__(self) -> None:
@@ -80,7 +81,7 @@ class ChromeNoDisplay(ChromeLaunchError):
         )
 
 
-class ChromeStartupFailed(ChromeLaunchError):
+class ChromeStartupFailedError(ChromeLaunchError):
     """Chrome process started but exited or CDP never responded."""
 
     def __init__(
@@ -220,6 +221,7 @@ def _get_browser_id(port: int) -> str | None:
     Returns None if nothing responds.
     """
     import json as _json
+
     from src.core.services.chrome.detection import is_wsl
 
     if is_wsl():
@@ -228,7 +230,7 @@ def _get_browser_id(port: int) -> str | None:
         if raw:
             try:
                 data = _json.loads(raw)
-                return data.get("webSocketDebuggerUrl", "")
+                return str(data.get("webSocketDebuggerUrl", ""))
             except (ValueError, AttributeError):
                 return raw[:80] if isinstance(raw, str) else None
         return None
@@ -236,7 +238,7 @@ def _get_browser_id(port: int) -> str | None:
         from src.ui.web.cdp_client import get_version
         info = get_version(port=port)
         if info:
-            return info.get("webSocketDebuggerUrl", "")
+            return str(info.get("webSocketDebuggerUrl", ""))
         return None
 
 
@@ -322,9 +324,9 @@ class ChromeLauncher:
         6. Returns the tracked ChromeInstance
 
         Raises:
-            ChromeNotInstalled: Chrome binary not found.
-            ChromeNoDisplay: No display and headless not set.
-            ChromeStartupFailed: Chrome launched but crashed or CDP timeout.
+            ChromeNotInstalledError: Chrome binary not found.
+            ChromeNoDisplayError: No display and headless not set.
+            ChromeStartupFailedError: Chrome launched but crashed or CDP timeout.
             RuntimeError: Other launch failures.
         """
         # ── Step 1: Port ──
@@ -376,7 +378,7 @@ class ChromeLauncher:
                         port, new_browser_id,
                     )
                     if new_browser_id == existing_browser_id:
-                        raise ChromeStartupFailed(
+                        raise ChromeStartupFailedError(
                             f"Port {port} still has the same browser "
                             f"(id={existing_browser_id[:40]}…). "
                             f"New Chrome failed to bind the debug port. "
@@ -455,7 +457,7 @@ class ChromeLauncher:
         if os.path.isfile(wsl_chrome_path):
             try:
                 proc = subprocess.Popen(
-                    [wsl_chrome_path] + chrome_args,
+                    [wsl_chrome_path, *chrome_args],
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
                     start_new_session=True,
@@ -539,21 +541,17 @@ class ChromeLauncher:
                 capture_output=True, text=True, timeout=15,
             )
 
-            try:
+            with contextlib.suppress(OSError):
                 os.remove(script_path_wsl)
-            except OSError:
-                pass
 
             for line in r.stdout.splitlines():
                 if line.startswith("PID:"):
-                    try:
+                    with contextlib.suppress(ValueError):
                         pid = int(line[4:].strip())
-                    except ValueError:
-                        pass
                     break
 
             if r.returncode != 0:
-                raise ChromeStartupFailed(
+                raise ChromeStartupFailedError(
                     f"PS1 launch failed (rc={r.returncode}): "
                     f"{r.stderr.strip()}",
                     stderr=r.stderr,
@@ -566,14 +564,14 @@ class ChromeLauncher:
             )
 
         # Build instance
-        from datetime import datetime, timezone
+        from datetime import datetime
         return ChromeInstance(
             pid=pid,
             port=port,
             profile_dir=profile_dir,
             headless=config.headless,
             email=config.email,
-            started_at=datetime.now(timezone.utc).isoformat(),
+            started_at=datetime.now(UTC).isoformat(),
         )
 
     # ── Native Linux Launch Path ─────────────────────────────
@@ -587,18 +585,18 @@ class ChromeLauncher:
         ``--no-sandbox`` in Docker, and captures PID from Popen.pid.
 
         Raises:
-            ChromeNotInstalled: Chrome binary not found.
-            ChromeNoDisplay: No display and headless not set.
-            ChromeStartupFailed: Chrome process exited immediately.
+            ChromeNotInstalledError: Chrome binary not found.
+            ChromeNoDisplayError: No display and headless not set.
+            ChromeStartupFailedError: Chrome process exited immediately.
         """
         # Find Chrome binary
         chrome_path = config.chrome_exe or find_chrome_linux()
         if not chrome_path:
-            raise ChromeNotInstalled()
+            raise ChromeNotInstalledError()
 
         # Display check (skip for headless)
         if not config.headless and not has_display():
-            raise ChromeNoDisplay()
+            raise ChromeNoDisplayError()
 
         # Profile dir (Linux path — use /tmp for isolation)
         from src.core.services.chrome.profiles import create_temp_profile_dir
@@ -634,13 +632,13 @@ class ChromeLauncher:
                 stderr=subprocess.PIPE,
                 start_new_session=True,  # detach from parent process group
             )
-        except FileNotFoundError:
-            raise ChromeNotInstalled()
+        except FileNotFoundError as exc:
+            raise ChromeNotInstalledError() from exc
         except OSError as exc:
-            raise ChromeStartupFailed(
+            raise ChromeStartupFailedError(
                 f"Failed to start Chrome: {exc}",
                 exit_code=1,
-            )
+            ) from exc
 
         # Give Chrome a moment to start (or crash)
         time.sleep(1)
@@ -649,11 +647,10 @@ class ChromeLauncher:
         exit_code = proc.poll()
         if exit_code is not None:
             stderr = ""
-            try:
+            with contextlib.suppress(Exception):
+                assert proc.stderr is not None  # stderr=PIPE
                 stderr = proc.stderr.read().decode("utf-8", errors="replace")
-            except Exception:
-                pass
-            raise ChromeStartupFailed(
+            raise ChromeStartupFailedError(
                 f"Chrome exited immediately (code={exit_code})",
                 stderr=stderr,
                 exit_code=exit_code,
@@ -666,14 +663,14 @@ class ChromeLauncher:
         )
 
         # Build instance
-        from datetime import datetime, timezone
+        from datetime import datetime
         return ChromeInstance(
             pid=pid,
             port=port,
             profile_dir=profile_dir,
             headless=config.headless,
             email=config.email,
-            started_at=datetime.now(timezone.utc).isoformat(),
+            started_at=datetime.now(UTC).isoformat(),
         )
 
     # ── Ready-State Polling ──────────────────────────────────
@@ -723,7 +720,7 @@ class ChromeLauncher:
                 # Browser.close to shut down the instance cleanly.
                 killed = False
                 try:
-                    from src.ui.web.cdp_client import get_version, CdpSession
+                    from src.ui.web.cdp_client import CdpSession, get_version
 
                     # Get browser WS URL via transport router
                     version = get_version(port=instance.port)
@@ -747,12 +744,11 @@ class ChromeLauncher:
                             # Browser.close drops the WS immediately,
                             # so send_command's recv may fail — that's OK,
                             # the close command is delivered before the drop.
-                            try:
+                            # expected — connection drops
+                            with contextlib.suppress(Exception):
                                 session.send_command(
                                     "Browser.close", {},
                                 )
-                            except Exception:
-                                pass  # expected — connection drops
                             logger.info("Browser.close sent OK")
                             killed = True
                             logger.info(

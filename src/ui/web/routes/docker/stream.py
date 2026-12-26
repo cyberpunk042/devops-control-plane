@@ -12,7 +12,6 @@ from src.ui.web.helpers import project_root as _project_root
 
 from . import docker_bp
 
-
 _ALLOWED_STREAM_ACTIONS = frozenset({"up", "down", "restart", "build", "build-nc", "prune"})
 
 

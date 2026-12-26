@@ -35,7 +35,9 @@ Consumers: ParserRegistry → l2_quality (_rubrics "template"), l2_structure
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from src.core.services.audit.parsers._base import (
     BaseParser,
@@ -566,7 +568,7 @@ def _analyze_generic(source: str, engine: str) -> dict:
 
 
 # Engine → analyzer function
-_ANALYZERS: dict[str, object] = {
+_ANALYZERS: dict[str, Callable[..., Any]] = {
     "jinja2": _analyze_jinja2,
     "twig": _analyze_jinja2,     # Twig uses similar syntax
     "erb": _analyze_erb,
@@ -658,10 +660,7 @@ class TemplateParser(BaseParser):
         analyzer = _ANALYZERS.get(engine)
         if analyzer is not None:
             # Pug needs lines for indentation analysis
-            if engine == "pug":
-                tmpl_metrics = _analyze_pug(source, lines)
-            else:
-                tmpl_metrics = analyzer(source)
+            tmpl_metrics = _analyze_pug(source, lines) if engine == "pug" else analyzer(source)
         else:
             tmpl_metrics = _analyze_generic(source, engine)
 

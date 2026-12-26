@@ -62,7 +62,7 @@ def resolve_host_ip() -> str | None:
             socket.AF_INET, socket.SOCK_STREAM,
         )
         if infos:
-            _host_ip = infos[0][4][0]
+            _host_ip = str(infos[0][4][0])
             logger.info(
                 "Windows host IP resolved: %s → %s",
                 fqdn, _host_ip,
