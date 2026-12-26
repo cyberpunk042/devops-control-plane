@@ -36,7 +36,11 @@ def _python_ci_job(version_matrix: list[str] | None = None) -> str:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev]" 2>/dev/null || pip install -e .
+          if [ -f requirements.txt ] && [ ! -f setup.py ] && ! grep -qsE '^[[](project|build-system|tool.poetry)' pyproject.toml; then
+            pip install -r requirements.txt
+          else
+            pip install -e ".[dev]" 2>/dev/null || pip install -e .
+          fi
           pip install ruff mypy pytest 2>/dev/null || true
 
       - name: Lint (ruff)
