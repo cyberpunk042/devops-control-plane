@@ -65,15 +65,15 @@ Key locations:
 
 | Purpose | Path |
 |---------|------|
-| CLI entrypoint | `src/main.py` |
-| Domain models | `src/core/models/` |
-| Business logic | `src/core/services/` |
-| Adapters | `src/adapters/` |
-| Web admin | `src/ui/web/` |
-| Page builders | `src/core/services/pages_builders/` |
-| Templates (HTML) | `src/ui/web/templates/partials/` |
-| Templates (JS) | `src/ui/web/templates/scripts/` |
-| CSS | `src/ui/web/static/css/admin.css` |
+| CLI entrypoint | `devops_control_plane/main.py` |
+| Domain models | `devops_control_plane/core/models/` |
+| Business logic | `devops_control_plane/core/services/` |
+| Adapters | `devops_control_plane/adapters/` |
+| Web admin | `devops_control_plane/ui/web/` |
+| Page builders | `devops_control_plane/core/services/pages_builders/` |
+| Templates (HTML) | `devops_control_plane/ui/web/templates/partials/` |
+| Templates (JS) | `devops_control_plane/ui/web/templates/scripts/` |
+| CSS | `devops_control_plane/ui/web/static/css/admin.css` |
 | Stack definitions | `stacks/` |
 | Tests | `tests/` |
 | Documentation | `docs/` |
@@ -142,10 +142,10 @@ chore: update dependencies
 
 ### New CLI Command
 
-1. Create package: `src/ui/cli/mydomain/`
+1. Create package: `devops_control_plane/ui/cli/mydomain/`
 2. Add `__init__.py` with Click group, command files as needed
-3. Register with Click group in `src/main.py`
-4. Call services from `src/core/services/mydomain/`
+3. Register with Click group in `devops_control_plane/main.py`
+4. Call services from `devops_control_plane/core/services/mydomain/`
 5. Add tests in `tests/test_cli_mydomain.py`
 
 ### New Web Tab

@@ -10,19 +10,19 @@ install: ## Install package in editable mode with dev deps
 	$(VENV)pip install -e ".[dev]"
 
 lint: ## Run ruff linter
-	$(VENV)ruff check src/ tests/
+	$(VENV)ruff check devops_control_plane/ tests/
 
 format: ## Run ruff formatter
-	$(VENV)ruff format src/ tests/
+	$(VENV)ruff format devops_control_plane/ tests/
 
 test: ## Run tests with pytest
 	$(VENV)pytest
 
 test-cov: ## Run tests with coverage report
-	$(VENV)pytest --cov=src --cov-report=term-missing
+	$(VENV)pytest --cov=devops_control_plane --cov-report=term-missing
 
 types: ## Run mypy type checker
-	$(VENV)mypy src/
+	$(VENV)mypy devops_control_plane/
 
 check: lint types test ## Run all checks (lint + types + test)
 	@echo ""

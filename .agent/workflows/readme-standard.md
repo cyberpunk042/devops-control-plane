@@ -107,7 +107,7 @@ Depending on the domain, add:
 
 4. Identify consumers by grepping for imports:
    ```
-   grep -r "from.*<domain>" src/ --include="*.py" -l
+   grep -r "from.*<domain>" devops_control_plane/ --include="*.py" -l
    ```
 
 5. Write the README following the required sections above

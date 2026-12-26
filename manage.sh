@@ -23,7 +23,7 @@ else
     VENV_DIR="${SCRIPT_DIR}/.venv"
 fi
 PYTHON="${VENV_DIR}/bin/python"
-CLI_MODULE="src.main"
+CLI_MODULE="devops_control_plane.main"
 # Tells the server that this script re-launches it (exit code 42)
 export DCP_SUPERVISED=1
 

@@ -2,19 +2,19 @@
 
 import json
 
-from src.core.data.script_templates.lib.code_analyzer import (
+from devops_control_plane.core.data.script_templates.lib.code_analyzer import (
     ClassInfo,
     FieldInfo,
     MethodInfo,
     ProjectAnalysis,
 )
-from src.core.data.script_templates.lib.graph_builder import (
+from devops_control_plane.core.data.script_templates.lib.graph_builder import (
     ClassGraph,
     GraphEdge,
     GraphNode,
     RelationType,
 )
-from src.core.data.script_templates.lib.report_formatter import (
+from devops_control_plane.core.data.script_templates.lib.report_formatter import (
     _arrow_for_table,
     _class_to_dict,
     _generate_class_index,

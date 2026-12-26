@@ -5,9 +5,9 @@ Tests for persistence — state file and audit ledger.
 import json
 from pathlib import Path
 
-from src.core.models.state import ProjectState
-from src.core.persistence.audit import AuditEntry, AuditWriter
-from src.core.persistence.state_file import load_state, save_state
+from devops_control_plane.core.models.state import ProjectState
+from devops_control_plane.core.persistence.audit import AuditEntry, AuditWriter
+from devops_control_plane.core.persistence.state_file import load_state, save_state
 
 
 class TestStateFile:

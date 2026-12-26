@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from src.core.services.k8s.helm_generate import (
+from devops_control_plane.core.services.k8s.helm_generate import (
     _build_values_yaml,
     _chart_name,
     _sanitize_chart_name,
@@ -283,7 +283,7 @@ class TestNamespaceInHelmReleases:
 
     def test_namespace_in_release(self):
         """Namespace → Helm release namespace field."""
-        from src.core.services.k8s.wizard_generate import _build_helm_releases
+        from devops_control_plane.core.services.k8s.wizard_generate import _build_helm_releases
         data = {
             "namespace": "production",
             "_services": [_svc()],
@@ -295,14 +295,14 @@ class TestNamespaceInHelmReleases:
 
     def test_no_namespace_no_field(self):
         """No namespace → no namespace field in release."""
-        from src.core.services.k8s.wizard_generate import _build_helm_releases
+        from devops_control_plane.core.services.k8s.wizard_generate import _build_helm_releases
         data = {"_services": [_svc()]}
         releases = _build_helm_releases(data)
         assert "namespace" not in releases[0]
 
     def test_helm_chart_path(self):
         """helmChartPath → release chartPath."""
-        from src.core.services.k8s.wizard_generate import _build_helm_releases
+        from devops_control_plane.core.services.k8s.wizard_generate import _build_helm_releases
         data = {
             "helmChartPath": "charts/api",
             "_services": [_svc()],
@@ -312,7 +312,7 @@ class TestNamespaceInHelmReleases:
 
     def test_values_files_flow(self):
         """helmValuesFiles → release valuesFiles."""
-        from src.core.services.k8s.wizard_generate import _build_helm_releases
+        from devops_control_plane.core.services.k8s.wizard_generate import _build_helm_releases
         data = {
             "helmValuesFiles": ["values.yaml", "values-prod.yaml"],
             "_services": [_svc()],

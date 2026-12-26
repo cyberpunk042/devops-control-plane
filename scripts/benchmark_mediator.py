@@ -86,10 +86,10 @@ def main() -> None:
     print("\n[init] Initializing mediator...")
     t0 = time.perf_counter()
 
-    from src.core.services.mediator import init as mediator_init
+    from devops_control_plane.core.services.mediator import init as mediator_init
     mediator = mediator_init(str(project_root))
 
-    from src.core.services.mediator.registrations import register_all
+    from devops_control_plane.core.services.mediator.registrations import register_all
     register_all(mediator)
 
     init_elapsed = time.perf_counter() - t0
@@ -99,7 +99,7 @@ def main() -> None:
     # ── B0: Hydration ──────────────────────────────────────────────
     print("\n── B0: Hydration (loading from disk shards) ──")
     t0 = time.perf_counter()
-    from src.core.services.mediator.persistence import hydrate_cache
+    from devops_control_plane.core.services.mediator.persistence import hydrate_cache
     hydrated = hydrate_cache(mediator, project_root)
     hydrate_elapsed = time.perf_counter() - t0
     print(f"  Hydrated {hydrated} entries in {_fmt_ms(hydrate_elapsed)}")
@@ -183,7 +183,7 @@ def main() -> None:
     # ── B4: mtime_paths check ──────────────────────────────────────
     print("\n── B4: mtime_paths staleness check ──")
 
-    from src.core.services.mediator.core import _check_mtime
+    from devops_control_plane.core.services.mediator.core import _check_mtime
 
     docker_mtime_paths = [
         "Dockerfile", "docker-compose.yml", "docker-compose.yaml",
@@ -275,7 +275,7 @@ def main() -> None:
     # ── B7: dir_mtimes scan ────────────────────────────────────────
     print("\n── B7: Directory mtime scan (watcher poll) ──")
 
-    from src.core.services.mediator.index_watcher import scan_dir_mtimes
+    from devops_control_plane.core.services.mediator.index_watcher import scan_dir_mtimes
 
     def _dir_scan():
         scan_dir_mtimes(project_root)

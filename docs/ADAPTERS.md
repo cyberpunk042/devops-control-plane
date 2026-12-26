@@ -19,12 +19,12 @@ Adapters **never raise exceptions**. All failures are captured in the `Receipt`.
 
 | Adapter | Module | Tool | Description |
 |---|---|---|---|
-| `shell` | `src.adapters.shell.command` | `sh` | Execute arbitrary shell commands |
-| `filesystem` | `src.adapters.shell.filesystem` | — | File and directory operations |
-| `git` | `src.adapters.vcs.git` | `git` | Version control operations (status, commit, push, pull, log, branch, diff) |
-| `docker` | `src.adapters.containers.docker` | `docker` | Container and Docker Compose operations (ps, images, build, up, down, logs) |
-| `python` | `src.adapters.languages.python` | `python3` | Python toolchain (version, run, venv, pip install) |
-| `node` | `src.adapters.languages.node` | `node` | Node.js toolchain (version, run, install, npm scripts) with auto-detect for npm/yarn/pnpm |
+| `shell` | `devops_control_plane.adapters.shell.command` | `sh` | Execute arbitrary shell commands |
+| `filesystem` | `devops_control_plane.adapters.shell.filesystem` | — | File and directory operations |
+| `git` | `devops_control_plane.adapters.vcs.git` | `git` | Version control operations (status, commit, push, pull, log, branch, diff) |
+| `docker` | `devops_control_plane.adapters.containers.docker` | `docker` | Container and Docker Compose operations (ps, images, build, up, down, logs) |
+| `python` | `devops_control_plane.adapters.languages.python` | `python3` | Python toolchain (version, run, venv, pip install) |
+| `node` | `devops_control_plane.adapters.languages.node` | `node` | Node.js toolchain (version, run, install, npm scripts) with auto-detect for npm/yarn/pnpm |
 
 All adapters are registered automatically when the engine starts. Each adapter's
 `is_available()` method checks if the underlying CLI tool exists on the system.
@@ -33,11 +33,11 @@ All adapters are registered automatically when the engine starts. Each adapter's
 
 ## The Adapter Protocol
 
-Every adapter extends the `Adapter` ABC from `src/adapters/base.py`:
+Every adapter extends the `Adapter` ABC from `devops_control_plane/adapters/base.py`:
 
 ```python
-from src.adapters.base import Adapter, ExecutionContext
-from src.core.models.action import Receipt
+from devops_control_plane.adapters.base import Adapter, ExecutionContext
+from devops_control_plane.core.models.action import Receipt
 
 
 class MyAdapter(Adapter):
@@ -127,7 +127,7 @@ Receipt fields: `status` ("ok" | "failed" | "skipped"), `output`, `error`,
 Register your adapter with the `AdapterRegistry`:
 
 ```python
-from src.adapters.registry import AdapterRegistry
+from devops_control_plane.adapters.registry import AdapterRegistry
 
 registry = AdapterRegistry()
 registry.register(MyAdapter())
@@ -135,7 +135,7 @@ registry.register(MyAdapter())
 # The adapter is selected when action.adapter == "my-adapter"
 ```
 
-All built-in adapters are auto-registered in `src/core/use_cases/run.py`.
+All built-in adapters are auto-registered in `devops_control_plane/core/use_cases/run.py`.
 To add a new adapter to the default set, add it there.
 
 In a stack definition, reference your adapter by name:
@@ -172,8 +172,8 @@ are short-circuited with a failure receipt until the breaker recovers.
 Use mock mode or direct instantiation:
 
 ```python
-from src.adapters.registry import AdapterRegistry
-from src.core.models.action import Action
+from devops_control_plane.adapters.registry import AdapterRegistry
+from devops_control_plane.core.models.action import Action
 
 def test_my_adapter():
     adapter = MyAdapter()

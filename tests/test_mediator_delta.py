@@ -16,8 +16,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.core.services.mediator.core import QueryMediator
-from src.core.services.mediator.tree import DataTree, TreeRegistration
+from devops_control_plane.core.services.mediator.core import QueryMediator
+from devops_control_plane.core.services.mediator.tree import DataTree, TreeRegistration
 
 # ── Fixtures ───────────────────────────────────────────────────────
 
@@ -194,13 +194,13 @@ class TestEventBusPublishing:
         """Writing data publishes a mediator:write event."""
         mock_bus = MagicMock()
         with patch(
-            "src.core.services.mediator.core.bus",
+            "devops_control_plane.core.services.mediator.core.bus",
             mock_bus,
             create=True,
         ):
             # Patch the deferred import
             with patch(
-                "src.core.services.event_bus.bus",
+                "devops_control_plane.core.services.event_bus.bus",
                 mock_bus,
             ):
                 mediator.put("test.d", data={"v": 1}, notify=True)
@@ -224,7 +224,7 @@ class TestEventBusPublishing:
 
         mock_bus = MagicMock()
         with patch(
-            "src.core.services.event_bus.bus",
+            "devops_control_plane.core.services.event_bus.bus",
             mock_bus,
         ):
             mediator.put("test.d", notify=True)
@@ -247,7 +247,7 @@ class TestEventBusPublishing:
 
         mock_bus = MagicMock()
         with patch(
-            "src.core.services.event_bus.bus",
+            "devops_control_plane.core.services.event_bus.bus",
             mock_bus,
         ):
             mediator.put("test.a", cascade=True, notify=True)
@@ -268,7 +268,7 @@ class TestEventBusPublishing:
         """notify=False suppresses all EventBus publishing."""
         mock_bus = MagicMock()
         with patch(
-            "src.core.services.event_bus.bus",
+            "devops_control_plane.core.services.event_bus.bus",
             mock_bus,
         ):
             mediator.put("test.d", data={"v": 1}, notify=False)
@@ -281,7 +281,7 @@ class TestEventBusPublishing:
         """Verify the exact payload structure of mediator events."""
         mock_bus = MagicMock()
         with patch(
-            "src.core.services.event_bus.bus",
+            "devops_control_plane.core.services.event_bus.bus",
             mock_bus,
         ):
             mediator.put("test.d", data={"v": 1}, notify=True)
@@ -317,7 +317,7 @@ class TestBatchMode:
         """During batch, individual put() calls don't publish."""
         mock_bus = MagicMock()
         with patch(
-            "src.core.services.event_bus.bus",
+            "devops_control_plane.core.services.event_bus.bus",
             mock_bus,
         ):
             with mediator.batch():
@@ -335,7 +335,7 @@ class TestBatchMode:
         """On batch exit, one aggregate event is published."""
         mock_bus = MagicMock()
         with patch(
-            "src.core.services.event_bus.bus",
+            "devops_control_plane.core.services.event_bus.bus",
             mock_bus,
         ):
             with mediator.batch():
@@ -361,7 +361,7 @@ class TestBatchMode:
 
         mock_bus = MagicMock()
         with patch(
-            "src.core.services.event_bus.bus",
+            "devops_control_plane.core.services.event_bus.bus",
             mock_bus,
         ):
             with mediator.batch():
@@ -399,7 +399,7 @@ class TestBatchMode:
         """Empty batch (no put calls) doesn't publish any event."""
         mock_bus = MagicMock()
         with patch(
-            "src.core.services.event_bus.bus",
+            "devops_control_plane.core.services.event_bus.bus",
             mock_bus,
         ):
             with mediator.batch():

@@ -30,6 +30,12 @@ controlplane detect | grep -q "python-flask" || fail "detect did not find the mo
 echo "SECRET=1" > .env
 controlplane vault lock .env -p "check-package-1" > /dev/null || fail "vault lock failed"
 
+echo "▸ project with its own src folder"
+mkdir src
+echo "OWNER = 'project'" > src/app.py
+python -c "from src.app import OWNER" || fail "the package hides the project's src folder"
+rm -r src
+
 echo "▸ dashboard without the web extra"
 OUT="$(controlplane web 2>&1)" && fail "web started without Flask"
 grep -q "devops-control-plane\[web\]" <<< "$OUT" || fail "no install hint: $OUT"

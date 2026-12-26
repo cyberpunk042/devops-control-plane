@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from src.core.services.terraform_generate import generate_terraform_k8s
+from devops_control_plane.core.services.terraform_generate import generate_terraform_k8s
 
 pytestmark = pytest.mark.integration
 

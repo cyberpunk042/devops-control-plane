@@ -197,40 +197,40 @@ classDiagram
 
 ## Class Index
 
-### src.adapters.base
+### devops_control_plane.adapters.base
 
 - **Adapter** `abstract` (0 fields, 5 methods) — Abstract base class for all adapters.
 - **ExecutionContext** (6 fields, 1 methods) — Everything an adapter needs to execute an action.
 
-### src.adapters.containers.docker
+### devops_control_plane.adapters.containers.docker
 
 - **DockerAdapter** (0 fields, 13 methods) — Docker and Docker Compose container operations.
 
-### src.adapters.languages.node
+### devops_control_plane.adapters.languages.node
 
 - **NodeAdapter** (0 fields, 12 methods) — Node.js language toolchain adapter.
 
-### src.adapters.languages.python
+### devops_control_plane.adapters.languages.python
 
 - **PythonAdapter** (0 fields, 12 methods) — Python language toolchain adapter.
 
-### src.adapters.mock
+### devops_control_plane.adapters.mock
 
 - **MockAdapter** (5 fields, 10 methods) — Universal mock adapter for testing.
 
-### src.adapters.registry
+### devops_control_plane.adapters.registry
 
 - **AdapterRegistry** (4 fields, 9 methods) — Central registry and dispatcher for adapters.
 
-### src.adapters.shell.command
+### devops_control_plane.adapters.shell.command
 
 - **ShellCommandAdapter** (0 fields, 4 methods) — Execute shell commands and capture output.
 
-### src.adapters.shell.filesystem
+### devops_control_plane.adapters.shell.filesystem
 
 - **FilesystemAdapter** (0 fields, 9 methods) — File and directory operations with receipts.
 
-### src.adapters.vcs.git
+### devops_control_plane.adapters.vcs.git
 
 - **GitAdapter** (0 fields, 14 methods) — Git version control operations.
 

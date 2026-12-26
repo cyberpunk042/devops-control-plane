@@ -1,13 +1,13 @@
 """Tests for graph_builder shared library module."""
 
 
-from src.core.data.script_templates.lib.code_analyzer import (
+from devops_control_plane.core.data.script_templates.lib.code_analyzer import (
     ClassInfo,
     FieldInfo,
     MethodInfo,
     ProjectAnalysis,
 )
-from src.core.data.script_templates.lib.graph_builder import (
+from devops_control_plane.core.data.script_templates.lib.graph_builder import (
     ClassGraph,
     GraphEdge,
     GraphNode,

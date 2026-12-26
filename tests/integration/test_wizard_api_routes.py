@@ -18,7 +18,7 @@ pytestmark = pytest.mark.integration
 @pytest.fixture
 def client(tmp_path):
     """Flask test client with a temp project root."""
-    from src.ui.web.server import create_app
+    from devops_control_plane.ui.web.server import create_app
 
     app = create_app(project_root=tmp_path)
     app.config["TESTING"] = True
@@ -233,7 +233,7 @@ class TestDeleteConfigSkaffold:
 
     def test_delete_skaffold(self, tmp_path):
         """Skaffold target removes skaffold.yaml via API."""
-        from src.ui.web.server import create_app
+        from devops_control_plane.ui.web.server import create_app
 
         (tmp_path / "skaffold.yaml").write_text("apiVersion: skaffold/v4\n")
         (tmp_path / "Dockerfile").write_text("FROM python:3.12\n")

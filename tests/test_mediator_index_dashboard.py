@@ -15,9 +15,9 @@ from pathlib import Path
 
 import pytest
 
-from src.core.services.mediator.core import QueryMediator
-from src.core.services.mediator.registrations.index import register_index
-from src.core.services.mediator.tree import DataTree
+from devops_control_plane.core.services.mediator.core import QueryMediator
+from devops_control_plane.core.services.mediator.registrations.index import register_index
+from devops_control_plane.core.services.mediator.tree import DataTree
 
 # ── Fixtures ────────────────────────────────────────────────────
 
@@ -52,7 +52,7 @@ def app(project: Path, mediator: QueryMediator, monkeypatch: pytest.MonkeyPatch)
     """Create a Flask test app with mediator routes."""
     from flask import Flask
 
-    import src.core.services.mediator as med_mod
+    import devops_control_plane.core.services.mediator as med_mod
 
     monkeypatch.setattr(med_mod, "mediator", mediator)
 
@@ -60,7 +60,7 @@ def app(project: Path, mediator: QueryMediator, monkeypatch: pytest.MonkeyPatch)
     app.config["TESTING"] = True
     app.config["PROJECT_ROOT"] = project
 
-    from src.ui.web.routes.mediator import mediator_bp
+    from devops_control_plane.ui.web.routes.mediator import mediator_bp
 
     app.register_blueprint(mediator_bp, url_prefix="/api")
 

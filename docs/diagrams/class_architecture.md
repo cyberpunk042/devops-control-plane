@@ -3087,25 +3087,25 @@ classDiagram
 
 |-------|------------|--------|
 
-| **FileAnalysis** | 16 | src.core.services.audit.parsers._base |
+| **FileAnalysis** | 16 | devops_control_plane.core.services.audit.parsers._base |
 
-| **BaseParser** | 14 | src.core.services.audit.parsers._base |
+| **BaseParser** | 14 | devops_control_plane.core.services.audit.parsers._base |
 
-| **OutlineStrategy** | 14 | src.core.services.content.outline |
+| **OutlineStrategy** | 14 | devops_control_plane.core.services.content.outline |
 
-| **ArtifactBuilder** | 12 | src.core.services.artifacts.builders.base |
+| **ArtifactBuilder** | 12 | devops_control_plane.core.services.artifacts.builders.base |
 
-| **Adapter** | 10 | src.adapters.base |
+| **Adapter** | 10 | devops_control_plane.adapters.base |
 
-| **Receipt** | 10 | src.core.models.action |
+| **Receipt** | 10 | devops_control_plane.core.models.action |
 
-| **PageBuilder** | 7 | src.core.services.pages_builders.base |
+| **PageBuilder** | 7 | devops_control_plane.core.services.pages_builders.base |
 
-| **Project** | 7 | src.core.models.project |
+| **Project** | 7 | devops_control_plane.core.models.project |
 
-| **BuilderInfo** | 7 | src.core.services.pages_builders.base |
+| **BuilderInfo** | 7 | devops_control_plane.core.services.pages_builders.base |
 
-| **L0Result** | 6 | src.core.services.audit.models |
+| **L0Result** | 6 | devops_control_plane.core.services.audit.models |
 
 
 ## Orphan Index
@@ -3116,69 +3116,69 @@ classDiagram
 
 |-------|--------|------|--------|--------|
 
-| ConfigError | src.core.config.loader | class | 0 | 0 |
+| ConfigError | devops_control_plane.core.config.loader | class | 0 | 0 |
 
-| DataRegistry | src.core.data | class | 0 | 23 |
+| DataRegistry | devops_control_plane.core.data | class | 0 | 23 |
 
-| MermaidConfig | src.core.data.script_templates.lib.mermaid_generator | dataclass | 9 | 0 |
+| MermaidConfig | devops_control_plane.core.data.script_templates.lib.mermaid_generator | dataclass | 9 | 0 |
 
-| GeneratedFile | src.core.models.template | class | 4 | 0 |
+| GeneratedFile | devops_control_plane.core.models.template | class | 4 | 0 |
 
-| AuditEntry | src.core.persistence.audit | class | 13 | 0 |
+| AuditEntry | devops_control_plane.core.persistence.audit | class | 13 | 0 |
 
-| AuditWriter | src.core.persistence.audit | class | 1 | 6 |
+| AuditWriter | devops_control_plane.core.persistence.audit | class | 1 | 6 |
 
-| ArtifactStageInfo | src.core.services.artifacts.builders.base | dataclass | 3 | 0 |
+| ArtifactStageInfo | devops_control_plane.core.services.artifacts.builders.base | dataclass | 3 | 0 |
 
-| ArtifactBuildResult | src.core.services.artifacts.engine | dataclass | 6 | 0 |
+| ArtifactBuildResult | devops_control_plane.core.services.artifacts.engine | dataclass | 6 | 0 |
 
-| ArtifactTarget | src.core.services.artifacts.engine | dataclass | 9 | 0 |
+| ArtifactTarget | devops_control_plane.core.services.artifacts.engine | dataclass | 9 | 0 |
 
-| ArtifactPublishResult | src.core.services.artifacts.publishers.base | dataclass | 8 | 0 |
+| ArtifactPublishResult | devops_control_plane.core.services.artifacts.publishers.base | dataclass | 8 | 0 |
 
-| LibraryInfo | src.core.services.audit.catalog | class | 5 | 0 |
+| LibraryInfo | devops_control_plane.core.services.audit.catalog | class | 5 | 0 |
 
-| Observation | src.core.services.audit.narrative | dataclass | 4 | 0 |
+| Observation | devops_control_plane.core.services.audit.narrative | dataclass | 4 | 0 |
 
-| Recommendation | src.core.services.audit.narrative | dataclass | 3 | 0 |
+| Recommendation | devops_control_plane.core.services.audit.narrative | dataclass | 3 | 0 |
 
-| QualityDimension | src.core.services.audit.parsers._rubrics | dataclass | 4 | 0 |
+| QualityDimension | devops_control_plane.core.services.audit.parsers._rubrics | dataclass | 4 | 0 |
 
-| CCMessage | src.core.services.changelog.models | dataclass | 8 | 2 |
+| CCMessage | devops_control_plane.core.services.changelog.models | dataclass | 8 | 2 |
 
-| ChangelogEntry | src.core.services.changelog.models | dataclass | 4 | 0 |
+| ChangelogEntry | devops_control_plane.core.services.changelog.models | dataclass | 4 | 0 |
 
-| Thread | src.core.services.chat.models | class | 6 | 1 |
+| Thread | devops_control_plane.core.services.chat.models | class | 6 | 1 |
 
-| EventBus | src.core.services.event_bus | class | 7 | 11 |
+| EventBus | devops_control_plane.core.services.event_bus | class | 7 | 11 |
 
-| Run | src.core.services.ledger.models | class | 13 | 3 |
+| Run | devops_control_plane.core.services.ledger.models | class | 13 | 3 |
 
-| RunEvent | src.core.services.ledger.models | class | 9 | 0 |
+| RunEvent | devops_control_plane.core.services.ledger.models | class | 9 | 0 |
 
-| GitIdentityError | src.core.services.ledger.worktree | class | 0 | 0 |
+| GitIdentityError | devops_control_plane.core.services.ledger.worktree | class | 0 | 0 |
 
-| AuditDataBundle | src.core.services.pages_builders.audit_directive | dataclass | 9 | 0 |
+| AuditDataBundle | devops_control_plane.core.services.pages_builders.audit_directive | dataclass | 9 | 0 |
 
-| DirectiveMatch | src.core.services.pages_builders.audit_directive | dataclass | 5 | 0 |
+| DirectiveMatch | devops_control_plane.core.services.pages_builders.audit_directive | dataclass | 5 | 0 |
 
-| BuildResult | src.core.services.pages_builders.base | dataclass | 6 | 0 |
+| BuildResult | devops_control_plane.core.services.pages_builders.base | dataclass | 6 | 0 |
 
-| ConfigField | src.core.services.pages_builders.base | dataclass | 9 | 0 |
+| ConfigField | devops_control_plane.core.services.pages_builders.base | dataclass | 9 | 0 |
 
-| StageInfo | src.core.services.pages_builders.base | dataclass | 3 | 0 |
+| StageInfo | devops_control_plane.core.services.pages_builders.base | dataclass | 3 | 0 |
 
-| PeekCandidate | src.core.services.peek | dataclass | 5 | 0 |
+| PeekCandidate | devops_control_plane.core.services.peek | dataclass | 5 | 0 |
 
-| PeekReference | src.core.services.peek | dataclass | 5 | 0 |
+| PeekReference | devops_control_plane.core.services.peek | dataclass | 5 | 0 |
 
-| SymbolEntry | src.core.services.peek | dataclass | 4 | 0 |
+| SymbolEntry | devops_control_plane.core.services.peek | dataclass | 4 | 0 |
 
-| IndexSymbolEntry | src.core.services.project_index | dataclass | 4 | 0 |
+| IndexSymbolEntry | devops_control_plane.core.services.project_index | dataclass | 4 | 0 |
 
-| ProjectIndex | src.core.services.project_index | dataclass | 16 | 0 |
+| ProjectIndex | devops_control_plane.core.services.project_index | dataclass | 16 | 0 |
 
-| ScriptConfig | src.core.services.scripts.models | dataclass | 9 | 0 |
+| ScriptConfig | devops_control_plane.core.services.scripts.models | dataclass | 9 | 0 |
 
-| ScanTask | src.ui.web.routes.audit.async_scan | dataclass | 10 | 0 |
+| ScanTask | devops_control_plane.ui.web.routes.audit.async_scan | dataclass | 10 | 0 |
 

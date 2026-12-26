@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from src.core.services.dns_cdn_ops import dns_cdn_status, generate_dns_records
+from devops_control_plane.core.services.dns_cdn_ops import dns_cdn_status, generate_dns_records
 
 pytestmark = pytest.mark.integration
 

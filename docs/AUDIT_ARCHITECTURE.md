@@ -191,10 +191,10 @@ A dedicated sub-section that characterizes the runtime environment:
 │  ✅ docker  ❌ kubectl  ✅ ffmpeg  ✅ gzip  ❌ cargo         │
 │                                                            │
 │  📦 Solution Contains                                      │
-│  → src/core       python-lib     Domain models & services  │
-│  → src/adapters   python-lib     Tool bindings             │
-│  → src/ui/cli     python-cli     Click CLI ▸ 12 commands   │
-│  → src/ui/web     python-flask   Web admin  ▸ 18 routes    │
+│  → core           python-lib     Domain models & services  │
+│  → adapters       python-lib     Tool bindings             │
+│  → ui/cli         python-cli     Click CLI ▸ 12 commands   │
+│  → ui/web         python-flask   Web admin  ▸ 18 routes    │
 │  → docs           markdown       Documentation             │
 └────────────────────────────────────────────────────────────┘
 ```
@@ -274,13 +274,13 @@ Deeper:        "View all calls to Session.query" → full call map
 │  📦 flask — Web Framework                          [✕]     │
 │────────────────────────────────────────────────────────────│
 │  Version: 3.1.0    Category: Framework    Type: Web        │
-│  Installed: ✅      Used in: src/ui/web                     │
+│  Installed: ✅      Used in: devops_control_plane/ui/web    │
 │                                                            │
 │  📍 Import Sites (12 files)                                │
 │  ┌──────────────────────────────────────────────────────┐  │
-│  │ src/ui/web/server.py:8      from flask import Flask  │  │
-│  │ src/ui/web/routes_api.py:3  from flask import ...    │  │
-│  │ src/ui/web/routes_vault.py  from flask import ...    │  │
+│  │ ui/web/server.py:8          from flask import Flask  │  │
+│  │ ui/web/routes_api.py:3      from flask import ...    │  │
+│  │ ui/web/routes_vault.py      from flask import ...    │  │
 │  │ ... (9 more)                                         │  │
 │  └──────────────────────────────────────────────────────┘  │
 │                                                            │
@@ -298,10 +298,10 @@ Deeper:        "View all calls to Session.query" → full call map
 │  🔗 Module Coupling Map                            [✕]     │
 │────────────────────────────────────────────────────────────│
 │                                                            │
-│  src/core/services ←→ src/core/models    Strong (28)       │
-│  src/ui/web        ←→ src/core/services  Moderate (15)     │
-│  src/ui/cli        ←→ src/core/services  Moderate (12)     │
-│  src/adapters      ←→ src/core           Weak (3)          │
+│  core/services     ←→ core/models        Strong (28)       │
+│  ui/web            ←→ core/services      Moderate (15)     │
+│  ui/cli            ←→ core/services      Moderate (12)     │
+│  adapters          ←→ core               Weak (3)          │
 │                                                            │
 │  ⚠️ Circular Dependencies: 0 detected                      │
 │  ✅ All module relationships are acyclic                    │
@@ -320,7 +320,7 @@ Deeper:        "View all calls to Session.query" → full call map
 ### 7.1 File Organization
 
 ```
-src/core/services/audit/
+devops_control_plane/core/services/audit/
 ├── __init__.py              # Public API: run_audit(), run_layer()
 ├── models.py                # Pydantic result models for all layers
 ├── catalog.py               # Library knowledge base (~500 entries)
@@ -363,7 +363,7 @@ def l3_deep_analysis(project_root: Path, l2_result: dict) -> dict:
 ### 7.3 Route Structure
 
 ```python
-# src/ui/web/routes_audit.py
+# devops_control_plane/ui/web/routes_audit.py
 
 GET  /audit/system           # L0 — system profile
 GET  /audit/dependencies     # L0+L1 — library inventory + classification
@@ -389,7 +389,7 @@ All endpoints use the `devops_cache` system we just built.
 |---|---|---|---|
 | L0 | `pyproject.toml`, `package.json`, `go.mod`, etc. | `audit:l0:system` | Rare (install/uninstall) |
 | L1 | Same as L0 + `requirements.txt`, lock files | `audit:l1:deps` | Rare |
-| L2 | `src/**/*.py`, `src/**/*.js` (dir mtimes) | `audit:l2:structure` | On code change |
+| L2 | `<source>/**/*.py`, `<source>/**/*.js` (dir mtimes) | `audit:l2:structure` | On code change |
 | L3 | Depends on L2 | `audit:l3:coupling` | On code change |
 
 ---
@@ -400,7 +400,7 @@ All endpoints use the `devops_cache` system we just built.
 
 **Effort:** ~2-3 sessions
 
-1. Create `src/core/services/audit/` package
+1. Create `devops_control_plane/core/services/audit/` package
 2. Implement L0: system profiler (OS, Python, Node, tools)
 3. Implement L1: manifest parsers (pyproject.toml, package.json, etc.)
 4. Build library catalog (start with 200 entries, grow)

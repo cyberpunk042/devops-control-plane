@@ -12,8 +12,11 @@ Covers:
 
 import yaml
 
-from src.core.services.scripts.config import load_scripts_config, save_scripts_config
-from src.core.services.scripts.models import ScriptConfig
+from devops_control_plane.core.services.scripts.config import (
+    load_scripts_config,
+    save_scripts_config,
+)
+from devops_control_plane.core.services.scripts.models import ScriptConfig
 
 
 class TestLoadScriptsConfig:

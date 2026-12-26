@@ -10,12 +10,12 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from src.core.services.mediator.core import QueryMediator
-from src.core.services.mediator.subscribers.eventbus_bridge import (
+from devops_control_plane.core.services.mediator.core import QueryMediator
+from devops_control_plane.core.services.mediator.subscribers.eventbus_bridge import (
     _on_computed,
     register_eventbus_bridge,
 )
-from src.core.services.mediator.tree import DataTree, TreeRegistration
+from devops_control_plane.core.services.mediator.tree import DataTree, TreeRegistration
 
 # ── Callback tests ─────────────────────────────────────────────────
 
@@ -25,13 +25,13 @@ class TestOnComputed:
 
     def test_ignores_non_computed_events(self):
         """Only 'computed' events are bridged."""
-        with patch("src.core.services.event_bus.bus") as mock_bus:
+        with patch("devops_control_plane.core.services.event_bus.bus") as mock_bus:
             _on_computed({"type": "write", "paths": ["devops.docker"]})
             mock_bus.publish.assert_not_called()
 
     def test_ignores_events_without_meta(self):
         """Events without compute_meta are skipped."""
-        with patch("src.core.services.event_bus.bus") as mock_bus:
+        with patch("devops_control_plane.core.services.event_bus.bus") as mock_bus:
             _on_computed({"type": "computed", "paths": ["devops.docker"]})
             mock_bus.publish.assert_not_called()
 
@@ -47,7 +47,7 @@ class TestOnComputed:
                 "computed_at": 1000000.0,
             },
         }
-        with patch("src.core.services.event_bus.bus") as mock_bus:
+        with patch("devops_control_plane.core.services.event_bus.bus") as mock_bus:
             _on_computed(event)
             mock_bus.publish.assert_called_once_with(
                 "cache:done",
@@ -68,7 +68,7 @@ class TestOnComputed:
                 "computed_at": 1000000.0,
             },
         }
-        with patch("src.core.services.event_bus.bus") as mock_bus:
+        with patch("devops_control_plane.core.services.event_bus.bus") as mock_bus:
             _on_computed(event)
             mock_bus.publish.assert_called_once_with(
                 "cache:error",
@@ -89,7 +89,7 @@ class TestOnComputed:
                 "computed_at": 1000000.0,
             },
         }
-        with patch("src.core.services.event_bus.bus") as mock_bus:
+        with patch("devops_control_plane.core.services.event_bus.bus") as mock_bus:
             _on_computed(event)
             mock_bus.publish.assert_called_once()
             assert mock_bus.publish.call_args[1]["key"] == "audit:scores"
@@ -111,7 +111,7 @@ class TestEventBusBridgeIntegration:
         m = QueryMediator(tree, Path("/tmp/test"))
         register_eventbus_bridge(m)
 
-        with patch("src.core.services.event_bus.bus") as mock_bus:
+        with patch("devops_control_plane.core.services.event_bus.bus") as mock_bus:
             m.get("devops.git")
 
         # Should have mediator:write (from _publish_change) AND
@@ -137,14 +137,14 @@ class TestEventBusBridgeIntegration:
         m = QueryMediator(tree, Path("/tmp/test"))
 
         # First get — computes (no bridge yet)
-        with patch("src.core.services.event_bus.bus", MagicMock()):
+        with patch("devops_control_plane.core.services.event_bus.bus", MagicMock()):
             m.get("devops.docker")
 
         # Now register bridge
         register_eventbus_bridge(m)
 
         # Second get — cache hit
-        with patch("src.core.services.event_bus.bus") as mock_bus:
+        with patch("devops_control_plane.core.services.event_bus.bus") as mock_bus:
             m.get("devops.docker")
 
         # EventBus should NOT have been called

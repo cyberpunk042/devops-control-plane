@@ -13,12 +13,12 @@ from unittest.mock import patch
 
 import pytest
 
-from src.core.services.terraform.ops import (
+from devops_control_plane.core.services.terraform.ops import (
     _classify_tf_file,
     _find_tf_root,
     terraform_status,
 )
-from src.core.services.terraform_generate import generate_terraform
+from devops_control_plane.core.services.terraform_generate import generate_terraform
 
 # ═══════════════════════════════════════════════════════════════════
 #  Helpers
@@ -30,7 +30,7 @@ _MOCK_CLI = {"available": False, "version": None}
 def _status(project_root: Path) -> dict:
     """Call terraform_status with CLI mocked out."""
     with patch(
-        "src.core.services.terraform.ops._terraform_available",
+        "devops_control_plane.core.services.terraform.ops._terraform_available",
         return_value=_MOCK_CLI,
     ):
         return terraform_status(project_root)

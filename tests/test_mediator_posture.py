@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from src.core.services.mediator.core import QueryMediator
-from src.core.services.mediator.registrations.posture import register_posture
-from src.core.services.mediator.tree import DataTree
+from devops_control_plane.core.services.mediator.core import QueryMediator
+from devops_control_plane.core.services.mediator.registrations.posture import register_posture
+from devops_control_plane.core.services.mediator.tree import DataTree
 
 # ── Fixtures ───────────────────────────────────────────────────────
 
@@ -199,7 +199,7 @@ class TestTtlZero:
             return call_count
 
         tree = DataTree()
-        from src.core.services.mediator.tree import TreeRegistration
+        from devops_control_plane.core.services.mediator.tree import TreeRegistration
 
         tree.register(TreeRegistration(path="test.fresh", resolver=counter, ttl=0))
         m = QueryMediator(tree, Path("."))
@@ -219,7 +219,7 @@ class TestTtlZero:
     def test_ttl0_with_explain(self) -> None:
         """TTL=0 path should explain why it skipped cache."""
         tree = DataTree()
-        from src.core.services.mediator.tree import TreeRegistration
+        from devops_control_plane.core.services.mediator.tree import TreeRegistration
 
         tree.register(TreeRegistration(
             path="test.explain0", resolver=lambda: "ok", ttl=0,

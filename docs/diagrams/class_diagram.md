@@ -1530,78 +1530,78 @@ classDiagram
 
 ## Class Index
 
-### src.core.config.loader
+### devops_control_plane.core.config.loader
 
 - **ConfigError** (0 fields, 0 methods) — Raised when project configuration is invalid or missing.
 
-### src.core.data
+### devops_control_plane.core.data
 
 - **DataRegistry** (0 fields, 23 methods) — Central registry for all static data catalogs.
 
-### src.core.data.script_templates.lib.code_analyzer
+### devops_control_plane.core.data.script_templates.lib.code_analyzer
 
 - **ClassInfo** `dataclass` (15 fields, 0 methods) — Complete class information for diagram generation.
 - **FieldInfo** `dataclass` (4 fields, 0 methods) — A class field (instance or class variable).
 - **MethodInfo** `dataclass` (10 fields, 0 methods) — A method in a class.
 - **ProjectAnalysis** `dataclass` (5 fields, 0 methods) — Complete project analysis result.
 
-### src.core.data.script_templates.lib.graph_builder
+### devops_control_plane.core.data.script_templates.lib.graph_builder
 
 - **ClassGraph** `dataclass` (4 fields, 5 methods) — A complete relationship graph.
 - **GraphEdge** `dataclass` (5 fields, 0 methods) — A directed edge in the relationship graph.
 - **GraphNode** `dataclass` (7 fields, 0 methods) — A node in the relationship graph.
 - **RelationType** (0 fields, 0 methods) — Types of relationships between classes.
 
-### src.core.data.script_templates.lib.mermaid_generator
+### devops_control_plane.core.data.script_templates.lib.mermaid_generator
 
 - **MermaidConfig** `dataclass` (9 fields, 0 methods) — Configuration for Mermaid diagram generation.
 
-### src.core.engine.executor
+### devops_control_plane.core.engine.executor
 
 - **ExecutionPlan** `dataclass` (4 fields, 1 methods) — A planned set of actions to execute.
 - **ExecutionReport** `dataclass` (4 fields, 7 methods) — Result of executing a plan.
 
-### src.core.models.action
+### devops_control_plane.core.models.action
 
 - **Action** (6 fields, 0 methods) — A requested operation to be executed by an adapter.
 - **Receipt** (10 fields, 5 methods) — Result of an adapter execution.
 
-### src.core.models.module
+### devops_control_plane.core.models.module
 
 - **Module** (11 fields, 2 methods) — A project module with both declared and discovered state.
 - **ModuleHealth** (3 fields, 0 methods) — Health snapshot of a module.
 
-### src.core.models.project
+### devops_control_plane.core.models.project
 
 - **Environment** (3 fields, 0 methods) — A deployment context (dev, staging, production).
 - **ExternalLinks** (4 fields, 0 methods) — Links to external systems (informational, resolved by adapters).
 - **ModuleRef** (5 fields, 0 methods) — A module reference declared in project.yml.
 - **Project** (8 fields, 4 methods) — Root project identity — loaded from project.yml.
 
-### src.core.models.stack
+### devops_control_plane.core.models.stack
 
 - **AdapterRequirement** (2 fields, 0 methods) — A required tool adapter with optional version constraint.
 - **DetectionRule** (3 fields, 0 methods) — How to detect this stack in a directory.
 - **Stack** (9 fields, 3 methods) — Technology knowledge — how a kind of module behaves.
 - **StackCapability** (4 fields, 0 methods) — A named capability that this stack supports.
 
-### src.core.models.state
+### devops_control_plane.core.models.state
 
 - **AdapterState** (6 fields, 0 methods) — Runtime state of an adapter.
 - **ModuleState** (6 fields, 0 methods) — Runtime state of a module.
 - **OperationRecord** (8 fields, 0 methods) — Summary of the last operation.
 - **ProjectState** (10 fields, 3 methods) — Root state model — serialized to .state/current.json.
 
-### src.core.models.template
+### devops_control_plane.core.models.template
 
 - **GeneratedFile** (4 fields, 0 methods) — A file produced by the facilitate/generate phase.
 
-### src.core.observability.health
+### devops_control_plane.core.observability.health
 
 - **ComponentHealth** `dataclass` (4 fields, 1 methods) — Health of a single component.
 - **SystemHealth** `dataclass` (3 fields, 4 methods) — Aggregate health of the entire system.
 
-### src.core.observability.metrics
+### devops_control_plane.core.observability.metrics
 
 - **Counter** `dataclass` (3 fields, 2 methods) — Monotonically increasing counter.
 - **Gauge** `dataclass` (3 fields, 4 methods) — Value that can go up and down.
@@ -1609,102 +1609,102 @@ classDiagram
 - **MetricsRegistry** (3 fields, 7 methods) — Central registry for all metrics.
 - **TimerContext** (2 fields, 3 methods) — Context manager for timing operations.
 
-### src.core.persistence.audit
+### devops_control_plane.core.persistence.audit
 
 - **AuditEntry** (13 fields, 0 methods) — A single audit log entry.
 - **AuditWriter** (1 fields, 6 methods) — Append-only audit ledger writer.
 
-### src.core.reliability.circuit_breaker
+### devops_control_plane.core.reliability.circuit_breaker
 
 - **CircuitBreaker** `dataclass` (10 fields, 6 methods) — Per-adapter circuit breaker.
 - **CircuitBreakerRegistry** `dataclass` (3 fields, 3 methods) — Manages circuit breakers for all adapters.
 - **CircuitState** (0 fields, 0 methods) — Circuit breaker states.
 
-### src.core.reliability.retry_queue
+### devops_control_plane.core.reliability.retry_queue
 
 - **RetryItem** `dataclass` (9 fields, 5 methods) — A single item in the retry queue.
 - **RetryQueue** (5 fields, 12 methods) — Persistent retry queue with exponential backoff.
 
-### src.core.services.artifacts.builders.base
+### devops_control_plane.core.services.artifacts.builders.base
 
 - **ArtifactBuilder** `abstract` (0 fields, 4 methods) — Base class for artifact builders.
 - **ArtifactStageInfo** `dataclass` (3 fields, 0 methods) — Metadata about a build stage.
 
-### src.core.services.artifacts.builders.cargo
+### devops_control_plane.core.services.artifacts.builders.cargo
 
 - **CargoBuilder** (0 fields, 4 methods) — Builds Rust crates with structured events.
 
-### src.core.services.artifacts.builders.docker
+### devops_control_plane.core.services.artifacts.builders.docker
 
 - **DockerBuilder** (0 fields, 6 methods) — Builds Docker/Podman container images with structured events.
 
-### src.core.services.artifacts.builders.dotnet
+### devops_control_plane.core.services.artifacts.builders.dotnet
 
 - **DotnetBuilder** (0 fields, 4 methods) — Builds .NET projects with structured events.
 
-### src.core.services.artifacts.builders.gem
+### devops_control_plane.core.services.artifacts.builders.gem
 
 - **GemBuilder** (0 fields, 4 methods) — Builds Ruby gems with structured events.
 
-### src.core.services.artifacts.builders.go
+### devops_control_plane.core.services.artifacts.builders.go
 
 - **GoBuilder** (0 fields, 4 methods) — Builds Go binaries with structured events.
 
-### src.core.services.artifacts.builders.gradle
+### devops_control_plane.core.services.artifacts.builders.gradle
 
 - **GradleBuilder** (0 fields, 5 methods) — Builds Java/Kotlin projects via Gradle with structured events.
 
-### src.core.services.artifacts.builders.makefile
+### devops_control_plane.core.services.artifacts.builders.makefile
 
 - **MakefileBuilder** (0 fields, 7 methods) — Runs Makefile targets with structured event streaming.
 
-### src.core.services.artifacts.builders.maven
+### devops_control_plane.core.services.artifacts.builders.maven
 
 - **MavenBuilder** (0 fields, 4 methods) — Builds Java projects via Maven with structured events.
 
-### src.core.services.artifacts.builders.mix
+### devops_control_plane.core.services.artifacts.builders.mix
 
 - **MixBuilder** (0 fields, 4 methods) — Builds Elixir projects via Mix with structured events.
 
-### src.core.services.artifacts.builders.npm
+### devops_control_plane.core.services.artifacts.builders.npm
 
 - **NpmBuilder** (0 fields, 4 methods) — Builds Node.js packages with structured events.
 
-### src.core.services.artifacts.builders.pip_builder
+### devops_control_plane.core.services.artifacts.builders.pip_builder
 
 - **PipBuilder** (0 fields, 6 methods) — Builds pip wheel/sdist packages with structured events.
 
-### src.core.services.artifacts.builders.script
+### devops_control_plane.core.services.artifacts.builders.script
 
 - **ScriptBuilder** (0 fields, 4 methods) — Runs arbitrary shell scripts with structured event streaming.
 
-### src.core.services.artifacts.engine
+### devops_control_plane.core.services.artifacts.engine
 
 - **ArtifactBuildResult** `dataclass` (6 fields, 0 methods) — Result of building an artifact target.
 - **ArtifactTarget** `dataclass` (9 fields, 0 methods) — A build target that produces a distributable artifact.
 
-### src.core.services.artifacts.publishers.base
+### devops_control_plane.core.services.artifacts.publishers.base
 
 - **ArtifactPublishResult** `dataclass` (8 fields, 0 methods) — Result of publishing an artifact.
 - **ArtifactPublisher** `abstract` (0 fields, 3 methods) — Base class for artifact publishers.
 
-### src.core.services.artifacts.publishers.github_release
+### devops_control_plane.core.services.artifacts.publishers.github_release
 
 - **GitHubReleasePublisher** (0 fields, 3 methods) — Creates GitHub Releases and uploads built artifacts.
 
-### src.core.services.artifacts.publishers.npm_publisher
+### devops_control_plane.core.services.artifacts.publishers.npm_publisher
 
 - **NpmPublisher** (0 fields, 3 methods) — Publishes Node packages to the npm registry.
 
-### src.core.services.artifacts.publishers.pypi
+### devops_control_plane.core.services.artifacts.publishers.pypi
 
 - **PyPIPublisher** (1 fields, 4 methods) — Publishes Python packages to PyPI/TestPyPI via twine.
 
-### src.core.services.audit.catalog
+### devops_control_plane.core.services.audit.catalog
 
 - **LibraryInfo** (5 fields, 0 methods)
 
-### src.core.services.audit.models
+### devops_control_plane.core.services.audit.models
 
 - **AuditMeta** (5 fields, 0 methods)
 - **AuditScores** (3 fields, 0 methods)
@@ -1725,16 +1725,16 @@ classDiagram
 - **ScoreResult** (2 fields, 0 methods)
 - **ToolInfo** (5 fields, 0 methods)
 
-### src.core.services.audit.narrative
+### devops_control_plane.core.services.audit.narrative
 
 - **Observation** `dataclass` (4 fields, 0 methods) — A single narrative observation about the audit data.
 - **Recommendation** `dataclass` (3 fields, 0 methods) — A specific actionable recommendation.
 
-### src.core.services.audit.parsers
+### devops_control_plane.core.services.audit.parsers
 
 - **ParserRegistry** (4 fields, 12 methods) — Routes files to the correct language parser based on extension.
 
-### src.core.services.audit.parsers._base
+### devops_control_plane.core.services.audit.parsers._base
 
 - **BaseParser** `abstract` (0 fields, 4 methods) — Abstract base for all language parsers.
 - **FileAnalysis** `dataclass` (10 fields, 1 methods) — Complete analysis result for one source file.
@@ -1743,68 +1743,68 @@ classDiagram
 - **SymbolInfo** `dataclass` (12 fields, 1 methods) — A function, class, struct, or other named definition.
 - **SymbolLocation** `dataclass` (6 fields, 0 methods) — Links a symbol to its source position for code peeking.
 
-### src.core.services.audit.parsers._fallback
+### devops_control_plane.core.services.audit.parsers._fallback
 
 - **FallbackParser** (0 fields, 3 methods) — Generic line-counter for any file type.
 
-### src.core.services.audit.parsers._rubrics
+### devops_control_plane.core.services.audit.parsers._rubrics
 
 - **QualityDimension** `dataclass` (4 fields, 0 methods) — A single quality dimension within a language rubric.
 
-### src.core.services.audit.parsers.c_parser
+### devops_control_plane.core.services.audit.parsers.c_parser
 
 - **CFamilyParser** (0 fields, 6 methods) — Regex-based parser for C and C++ source files.
 
-### src.core.services.audit.parsers.config_parser
+### devops_control_plane.core.services.audit.parsers.config_parser
 
 - **ConfigParser** (0 fields, 3 methods) — Parser for configuration, infrastructure, scripting, and doc files.
 
-### src.core.services.audit.parsers.css_parser
+### devops_control_plane.core.services.audit.parsers.css_parser
 
 - **CSSParser** (0 fields, 5 methods) — Parser for CSS, SCSS, SASS, Less, and Stylus files.
 
-### src.core.services.audit.parsers.go_parser
+### devops_control_plane.core.services.audit.parsers.go_parser
 
 - **GoParser** (0 fields, 6 methods) — Regex-based parser for Go source files.
 
-### src.core.services.audit.parsers.js_parser
+### devops_control_plane.core.services.audit.parsers.js_parser
 
 - **JavaScriptParser** (0 fields, 6 methods) — Parser for JavaScript and TypeScript files.
 
-### src.core.services.audit.parsers.jvm_parser
+### devops_control_plane.core.services.audit.parsers.jvm_parser
 
 - **JVMParser** (0 fields, 15 methods) — Regex-based parser for Java, Kotlin, and Scala source files.
 
-### src.core.services.audit.parsers.multilang_parser
+### devops_control_plane.core.services.audit.parsers.multilang_parser
 
 - **MultiLangParser** (0 fields, 3 methods) — Parser for Ruby, PHP, C#, Elixir, Swift, and Zig.
 
-### src.core.services.audit.parsers.python_parser
+### devops_control_plane.core.services.audit.parsers.python_parser
 
 - **PythonParser** (0 fields, 3 methods) — Python AST parser — extracts imports, symbols, and code metrics.
 
-### src.core.services.audit.parsers.rust_parser
+### devops_control_plane.core.services.audit.parsers.rust_parser
 
 - **RustParser** (0 fields, 6 methods) — Regex-based parser for Rust source files.
 
-### src.core.services.audit.parsers.template_parser
+### devops_control_plane.core.services.audit.parsers.template_parser
 
 - **TemplateParser** (0 fields, 3 methods) — Parser for template engine files.
 
-### src.core.services.changelog.models
+### devops_control_plane.core.services.changelog.models
 
 - **CCMessage** `dataclass` (8 fields, 2 methods) — A parsed Conventional Commit message.
 - **Changelog** `dataclass` (3 fields, 2 methods) — The full CHANGELOG.md document, parsed.
 - **ChangelogEntry** `dataclass` (4 fields, 0 methods) — A single line item in a changelog section.
 - **ChangelogSection** `dataclass` (3 fields, 5 methods) — A version section in the changelog.
 
-### src.core.services.chat.models
+### devops_control_plane.core.services.chat.models
 
 - **ChatMessage** (11 fields, 3 methods) — A single chat message.
 - **MessageFlags** (2 fields, 0 methods) — Per-message control flags.
 - **Thread** (6 fields, 1 methods) — A conversation thread.
 
-### src.core.services.content.outline
+### devops_control_plane.core.services.content.outline
 
 - **CssOutlineStrategy** (0 fields, 1 methods) — Extract section comments and CSS at-rules.
 - **EncryptedOutlineStrategy** (0 fields, 1 methods) — Encrypted files cannot be parsed without the key.
@@ -1822,38 +1822,38 @@ classDiagram
 - **TomlOutlineStrategy** (0 fields, 1 methods) — Extract ``[table]`` and ``[[array-table]]`` headers from TOML.
 - **YamlOutlineStrategy** (0 fields, 1 methods) — Extract top-level keys and section-separator comments from YAML.
 
-### src.core.services.detection
+### devops_control_plane.core.services.detection
 
 - **DetectionResult** `dataclass` (3 fields, 4 methods) — Result of detecting modules in a project.
 
-### src.core.services.event_bus
+### devops_control_plane.core.services.event_bus
 
 - **EventBus** (7 fields, 11 methods) — Thread-safe, in-process pub/sub with bounded replay buffer.
 
-### src.core.services.ledger.models
+### devops_control_plane.core.services.ledger.models
 
 - **Run** (13 fields, 3 methods) — A recorded execution run.
 - **RunEvent** (9 fields, 0 methods) — A single fine-grained event within a run's event stream.
 
-### src.core.services.ledger.worktree
+### devops_control_plane.core.services.ledger.worktree
 
 - **GitIdentityError** (0 fields, 0 methods) — Raised when git user.name / user.email are not configured.
 
-### src.core.services.pages.pipeline_scanner
+### devops_control_plane.core.services.pages.pipeline_scanner
 
 - **DetectedCI** `dataclass` (6 fields, 0 methods) — A CI workflow found in the project.
 - **DetectedFramework** `dataclass` (7 fields, 0 methods) — A static site framework found in the project.
 - **DetectedScript** `dataclass` (8 fields, 0 methods) — A build script found in the project.
 - **PipelineScanResult** `dataclass` (6 fields, 0 methods) — Complete scan result for a project.
 
-### src.core.services.pages_builders.audit_directive
+### devops_control_plane.core.services.pages_builders.audit_directive
 
 - **AuditDataBundle** `dataclass` (9 fields, 0 methods) — All audit data needed for rendering a directive.
 - **AuditScope** `dataclass` (4 fields, 0 methods) — Resolved scope for filtering audit data.
 - **DirectiveMatch** `dataclass` (5 fields, 0 methods) — A single :::audit-data block found in markdown content.
 - **ScopedAuditData** `dataclass` (34 fields, 0 methods) — Audit data filtered and enriched for a specific code scope.
 
-### src.core.services.pages_builders.base
+### devops_control_plane.core.services.pages_builders.base
 
 - **BuildResult** `dataclass` (6 fields, 0 methods) — Result of a segment build (legacy model — kept for backward compat).
 - **BuilderInfo** `dataclass` (7 fields, 0 methods) — Metadata about a builder.
@@ -1864,65 +1864,65 @@ classDiagram
 - **StageInfo** `dataclass` (3 fields, 0 methods) — Declaration of a pipeline stage (before execution).
 - **StageResult** `dataclass` (7 fields, 0 methods) — Result of executing one pipeline stage.
 
-### src.core.services.pages_builders.custom
+### devops_control_plane.core.services.pages_builders.custom
 
 - **CustomBuilder** (1 fields, 15 methods) — User-defined build process with multi-stage pipeline support.
 
-### src.core.services.pages_builders.docusaurus
+### devops_control_plane.core.services.pages_builders.docusaurus
 
 - **DocusaurusBuilder** (1 fields, 15 methods) — Build docs with Docusaurus v3 + MD → MDX transform pipeline.
 
-### src.core.services.pages_builders.hugo
+### devops_control_plane.core.services.pages_builders.hugo
 
 - **HugoBuilder** (0 fields, 8 methods) — Build docs with Hugo.
 
-### src.core.services.pages_builders.mkdocs
+### devops_control_plane.core.services.pages_builders.mkdocs
 
 - **MkDocsBuilder** (0 fields, 9 methods) — Build docs with MkDocs.
 
-### src.core.services.pages_builders.raw
+### devops_control_plane.core.services.pages_builders.raw
 
 - **RawBuilder** (0 fields, 7 methods) — Copy-only builder — no external tooling required.
 
-### src.core.services.pages_builders.sphinx
+### devops_control_plane.core.services.pages_builders.sphinx
 
 - **SphinxBuilder** (0 fields, 9 methods) — Build docs with Sphinx.
 
-### src.core.services.peek
+### devops_control_plane.core.services.peek
 
 - **PeekCandidate** `dataclass` (5 fields, 0 methods) — A potential file reference found in text, before validation.
 - **PeekReference** `dataclass` (5 fields, 0 methods) — A validated file reference that resolves to a real path.
 - **SymbolEntry** `dataclass` (4 fields, 0 methods) — A single symbol location in the project.
 
-### src.core.services.project_index
+### devops_control_plane.core.services.project_index
 
 - **IndexSymbolEntry** `dataclass` (4 fields, 0 methods) — A symbol location in the project (for serialization).
 - **ProjectIndex** `dataclass` (16 fields, 0 methods) — In-memory project index — all data fields.
 
-### src.core.services.scripts.models
+### devops_control_plane.core.services.scripts.models
 
 - **ScriptConfig** `dataclass` (9 fields, 0 methods) — Configuration for the script system.
 - **ScriptMeta** `dataclass` (19 fields, 0 methods) — Metadata for a registered script.
 - **ScriptParameter** `dataclass` (6 fields, 0 methods) — A declared parameter for a script.
 
-### src.core.services.trace.models
+### devops_control_plane.core.services.trace.models
 
 - **SessionTrace** (13 fields, 1 methods) — A recorded session.
 - **TraceEvent** (8 fields, 0 methods) — A single event within a session trace.
 
-### src.core.use_cases.config_check
+### devops_control_plane.core.use_cases.config_check
 
 - **ConfigCheckResult** `dataclass` (5 fields, 1 methods) — Result of configuration validation.
 
-### src.core.use_cases.detect
+### devops_control_plane.core.use_cases.detect
 
 - **DetectResult** `dataclass` (6 fields, 1 methods) — Result of the detect use case.
 
-### src.core.use_cases.run
+### devops_control_plane.core.use_cases.run
 
 - **RunResult** `dataclass` (7 fields, 1 methods) — Result of running an automation.
 
-### src.core.use_cases.status
+### devops_control_plane.core.use_cases.status
 
 - **StatusResult** `dataclass` (9 fields, 1 methods) — Aggregated project status.
 

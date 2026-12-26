@@ -18,7 +18,7 @@ from pathlib import Path
 
 import yaml
 
-from src.core.services.k8s.generate import generate_manifests
+from devops_control_plane.core.services.k8s.generate import generate_manifests
 
 # ═══════════════════════════════════════════════════════════════════
 #  Helpers

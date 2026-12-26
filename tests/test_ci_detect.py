@@ -8,7 +8,7 @@ No CI provider connections required.
 import textwrap
 from pathlib import Path
 
-from src.core.services.ci.ops import (
+from devops_control_plane.core.services.ci.ops import (
     _check_stack_coverage,
     _gather_ci_content,
     _parse_gitlab_ci,

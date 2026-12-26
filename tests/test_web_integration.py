@@ -8,5 +8,5 @@ from __future__ import annotations
 
 def test_web_importable():
     """Verify web is importable from the project root."""
-    import src.ui.web  # noqa: F401
+    import devops_control_plane.ui.web  # noqa: F401
 

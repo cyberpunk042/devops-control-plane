@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from src.core.data.script_templates.audit.route_analyzer import (
+from devops_control_plane.core.data.script_templates.audit.route_analyzer import (
     BlueprintInfo,
     RouteAuditResult,
     RouteInfo,
 )
-from src.core.data.script_templates.audit.route_quality import (
+from devops_control_plane.core.data.script_templates.audit.route_quality import (
     _render_json,
     _render_markdown,
     _render_smart_markdown,
@@ -305,10 +305,10 @@ def test_json_blueprints():
 def test_realproject_markdown():
     """Integration: generate markdown report from real project routes."""
     root = Path(".")
-    if not (root / "src" / "ui" / "web" / "routes").is_dir():
+    if not (root / "devops_control_plane" / "ui" / "web" / "routes").is_dir():
         pytest.skip("Not in project root")
 
-    from src.core.data.script_templates.audit.route_analyzer import (
+    from devops_control_plane.core.data.script_templates.audit.route_analyzer import (
         FlaskRouteAnalyzer,
     )
 
@@ -334,10 +334,10 @@ def test_realproject_markdown():
 def test_realproject_json():
     """Integration: generate JSON report from real project routes."""
     root = Path(".")
-    if not (root / "src" / "ui" / "web" / "routes").is_dir():
+    if not (root / "devops_control_plane" / "ui" / "web" / "routes").is_dir():
         pytest.skip("Not in project root")
 
-    from src.core.data.script_templates.audit.route_analyzer import (
+    from devops_control_plane.core.data.script_templates.audit.route_analyzer import (
         FlaskRouteAnalyzer,
     )
 

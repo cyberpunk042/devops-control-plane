@@ -5,12 +5,12 @@ Tests for reliability — circuit breaker + retry queue.
 import time
 from pathlib import Path
 
-from src.core.reliability.circuit_breaker import (
+from devops_control_plane.core.reliability.circuit_breaker import (
     CircuitBreaker,
     CircuitBreakerRegistry,
     CircuitState,
 )
-from src.core.reliability.retry_queue import RetryItem, RetryQueue
+from devops_control_plane.core.reliability.retry_queue import RetryItem, RetryQueue
 
 # ── Circuit Breaker State Machine ────────────────────────────────────
 

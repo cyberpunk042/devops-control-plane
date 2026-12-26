@@ -21,8 +21,8 @@ from pathlib import Path
 
 import yaml
 
-from src.core.services.ci.ops import ci_status, ci_workflows
-from src.core.services.wizard_setup import delete_generated_configs, setup_ci
+from devops_control_plane.core.services.ci.ops import ci_status, ci_workflows
+from devops_control_plane.core.services.wizard_setup import delete_generated_configs, setup_ci
 
 
 def _ci_content(tmp_path: Path) -> str:

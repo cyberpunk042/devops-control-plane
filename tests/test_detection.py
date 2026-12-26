@@ -9,16 +9,16 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from src.core.config.stack_loader import discover_stacks, load_stack
-from src.core.models.project import ModuleRef, Project
-from src.core.models.stack import DetectionRule, Stack
-from src.core.services.detection import (
+from devops_control_plane.core.config.stack_loader import discover_stacks, load_stack
+from devops_control_plane.core.models.project import ModuleRef, Project
+from devops_control_plane.core.models.stack import DetectionRule, Stack
+from devops_control_plane.core.services.detection import (
     detect_language,
     detect_modules,
     detect_version,
     match_stack,
 )
-from src.main import cli
+from devops_control_plane.main import cli
 
 # ── Stack Loader Tests ───────────────────────────────────────────────
 

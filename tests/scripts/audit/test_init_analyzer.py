@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from src.core.data.script_templates.audit.init_analyzer import (
+from devops_control_plane.core.data.script_templates.audit.init_analyzer import (
     InitAuditResult,
     InitFileAnalysis,
     InitFunctionInfo,
@@ -215,7 +215,7 @@ def test_scope_filter(tmp_path):
 
 def test_real_project():
     root = Path(".")
-    if not (root / "src").is_dir():
+    if not (root / "devops_control_plane").is_dir():
         pytest.skip("Not in project root")
 
     analyzer = PythonInitAnalyzer()

@@ -62,4 +62,4 @@
 - Exploration report: `.agent/docs/exploration-report.md`
 - Postmortems (16): `.agent/workflows/failures/AI-POSTMORTEM-IMPORTANT-*.md`
 - Architecture docs: `.agent/reference/`
-- Package READMEs: `src/<layer>/<domain>/README.md`
+- Package READMEs: `devops_control_plane/<layer>/<domain>/README.md`

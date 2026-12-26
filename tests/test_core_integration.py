@@ -8,5 +8,5 @@ from __future__ import annotations
 
 def test_core_importable():
     """Verify core is importable from the project root."""
-    import src.core  # noqa: F401
+    import devops_control_plane.core  # noqa: F401
 

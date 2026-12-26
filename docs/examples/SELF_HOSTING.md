@@ -15,19 +15,19 @@ repository: github.com/cyberpunk042/devops-control-plane
 
 modules:
   - name: core
-    path: src/core
+    path: devops_control_plane/core
     stack: python-lib
     domain: library
   - name: adapters
-    path: src/adapters
+    path: devops_control_plane/adapters
     stack: python-lib
     domain: library
   - name: cli
-    path: src/ui/cli
+    path: devops_control_plane/ui/cli
     stack: python-cli
     domain: ops
   - name: web
-    path: src/ui/web
+    path: devops_control_plane/ui/web
     stack: python-flask
     domain: ops
   - name: docs

@@ -18,8 +18,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from src.core.services.events.models import Event
-from src.core.services.events.store import EventStore
+from devops_control_plane.core.services.events.models import Event
+from devops_control_plane.core.services.events.store import EventStore
 
 COMMIT_COUNT = 120
 
@@ -44,7 +44,7 @@ def _git(root: Path, *args: str, stdin: str | None = None) -> None:
 
 def make_project(root: Path) -> Path:
     """Create a git project with history, source files and one chat thread."""
-    from src.core.services.chat.chat_ops import create_thread, send_message
+    from devops_control_plane.core.services.chat.chat_ops import create_thread, send_message
 
     root.mkdir(parents=True)
     _git(root, "init", "-b", "main")
@@ -84,10 +84,13 @@ def build_system(
     route_operations: Callable[[EventStore], None] | None = None,
 ) -> dict[str, Any]:
     """Run one full index cycle in *root* and resolve the timeline."""
-    from src.core.services.events.correlation import clear_correlation, set_correlation
-    from src.core.services.mediator.core import QueryMediator
-    from src.core.services.mediator.registrations import register_all
-    from src.core.services.mediator.tree import DataTree
+    from devops_control_plane.core.services.events.correlation import (
+        clear_correlation,
+        set_correlation,
+    )
+    from devops_control_plane.core.services.mediator.core import QueryMediator
+    from devops_control_plane.core.services.mediator.registrations import register_all
+    from devops_control_plane.core.services.mediator.tree import DataTree
 
     mediator = QueryMediator(DataTree(), root)
     register_all(mediator)

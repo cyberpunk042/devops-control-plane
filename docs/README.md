@@ -71,12 +71,12 @@ Each domain guide in `docs/` corresponds to a source code module. The naming
 convention maps guides to the code they document:
 
 ```
-docs/ADAPTERS.md          → src/adapters/
-docs/STACKS.md            → stacks/ + src/core/services/detection.py
-docs/CONTENT.md           → src/core/services/content/
-docs/VAULT.md             → src/core/services/vault/ + src/core/services/secrets/
-docs/PAGES.md             → src/core/services/pages/ + src/core/services/pages_builders/
-docs/WEB_ADMIN.md         → src/ui/web/
+docs/ADAPTERS.md          → devops_control_plane/adapters/
+docs/STACKS.md            → stacks/ + devops_control_plane/core/services/detection.py
+docs/CONTENT.md           → devops_control_plane/core/services/content/
+docs/VAULT.md             → devops_control_plane/core/services/vault/ + devops_control_plane/core/services/secrets/
+docs/PAGES.md             → devops_control_plane/core/services/pages/ + devops_control_plane/core/services/pages_builders/
+docs/WEB_ADMIN.md         → devops_control_plane/ui/web/
 ```
 
 Each source module also has its own `README.md` with code-level details.
@@ -549,15 +549,15 @@ However, it has **content dependencies** on the source code it describes:
 ```
 docs/ARCHITECTURE.md        ← describes → entire project structure
 docs/DESIGN.md              ← describes → core philosophy + models
-docs/ADAPTERS.md            ← describes → src/adapters/
+docs/ADAPTERS.md            ← describes → devops_control_plane/adapters/
 docs/STACKS.md              ← describes → stacks/
-docs/CONTENT.md             ← describes → src/core/services/content/
-docs/VAULT.md               ← describes → src/core/services/vault/
-docs/PAGES.md               ← describes → src/core/services/pages*/
-docs/WEB_ADMIN.md           ← describes → src/ui/web/
-docs/AUDIT.md               ← describes → src/core/services/audit/
-docs/TOOL_INSTALL.md        ← describes → src/core/services/tool_install/
-docs/tool_install/tools/    ← describes → src/core/services/tool_install/
+docs/CONTENT.md             ← describes → devops_control_plane/core/services/content/
+docs/VAULT.md               ← describes → devops_control_plane/core/services/vault/
+docs/PAGES.md               ← describes → devops_control_plane/core/services/pages*/
+docs/WEB_ADMIN.md           ← describes → devops_control_plane/ui/web/
+docs/AUDIT.md               ← describes → devops_control_plane/core/services/audit/
+docs/TOOL_INSTALL.md        ← describes → devops_control_plane/core/services/tool_install/
+docs/tool_install/tools/    ← describes → devops_control_plane/core/services/tool_install/
 ```
 
 **Staleness risk:** When code changes, these docs may become outdated.
@@ -598,10 +598,10 @@ Two layers of documentation serve different audiences:
 | Layer | Audience | Focus |
 |-------|----------|-------|
 | `docs/*.md` | Users, operators, new contributors | How to use the system |
-| `src/*/README.md` | Developers working in that module | How the code works internally |
+| `devops_control_plane/*/README.md` | Developers working in that module | How the code works internally |
 
 A user reading `docs/VAULT.md` learns what vault does and how to use it.
-A developer reading `src/core/services/vault/README.md` learns how the
+A developer reading `devops_control_plane/core/services/vault/README.md` learns how the
 encryption pipeline is implemented, what functions exist, and how to
 modify the code.
 
@@ -625,7 +625,7 @@ instead of a single large document because:
 - **Consistent format** — every tool follows the same full-spectrum analysis
   structure, making it easy to compare coverage
 - **Generated from source** — many sections are verifiable against the actual
-  recipe/resolver data in `src/core/services/tool_install/data/`
+  recipe/resolver data in `devops_control_plane/core/services/tool_install/data/`
 - **Audit trail** — each spec has a "last audited" date to track freshness
 
 ### Why ADR Format?

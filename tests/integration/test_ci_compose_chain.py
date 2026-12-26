@@ -16,7 +16,7 @@ from __future__ import annotations
 import pytest
 import yaml
 
-from src.core.services.ci_compose import compose_ci_workflows
+from devops_control_plane.core.services.ci_compose import compose_ci_workflows
 
 pytestmark = pytest.mark.integration
 

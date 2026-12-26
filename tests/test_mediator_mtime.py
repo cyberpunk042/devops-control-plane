@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from src.core.services.mediator.core import QueryMediator, _check_mtime
-from src.core.services.mediator.tree import DataTree, TreeRegistration
+from devops_control_plane.core.services.mediator.core import QueryMediator, _check_mtime
+from devops_control_plane.core.services.mediator.tree import DataTree, TreeRegistration
 
 
 @pytest.fixture()

@@ -18,9 +18,9 @@ import pytest
 @pytest.fixture
 def mediator(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     """A real mediator over a small tree, installed as the process singleton."""
-    from src.core.services.events.store import EventStore
-    from src.core.services.mediator import core
-    from src.core.services.mediator.tree import DataTree, TreeRegistration
+    from devops_control_plane.core.services.events.store import EventStore
+    from devops_control_plane.core.services.mediator import core
+    from devops_control_plane.core.services.mediator.tree import DataTree, TreeRegistration
 
     tree = DataTree()
     for path in (
@@ -30,7 +30,7 @@ def mediator(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         tree.register(TreeRegistration(path=path, resolver=lambda: "fresh"))
     m = core.QueryMediator(tree, tmp_path)
     m.set_event_store(EventStore(tmp_path / "events"))
-    monkeypatch.setattr("src.core.services.mediator.get_mediator", lambda: m)
+    monkeypatch.setattr("devops_control_plane.core.services.mediator.get_mediator", lambda: m)
     return m
 
 
@@ -39,7 +39,7 @@ def _cached(m, path: str) -> bool:
 
 
 def test_emit_event_invalidates_the_timeline(mediator) -> None:
-    from src.core.services.events.emit import emit_event
+    from devops_control_plane.core.services.events.emit import emit_event
 
     mediator.put("timeline.data", "old")
     emit_event("test.done", summary="done", invalidate_timeline=False)
@@ -49,7 +49,7 @@ def test_emit_event_invalidates_the_timeline(mediator) -> None:
 
 
 def test_tool_install_invalidates_the_catalogues(mediator) -> None:
-    from src.ui.web.helpers import bust_tool_caches
+    from devops_control_plane.ui.web.helpers import bust_tool_caches
 
     paths = ("catalog.tools", "catalog.builders", "detect.wizard")
     for path in paths:
@@ -59,8 +59,8 @@ def test_tool_install_invalidates_the_catalogues(mediator) -> None:
 
 
 def test_streamed_page_build_completes(tmp_path: Path, mediator) -> None:
-    from src.core.services.pages_builders import SegmentConfig
-    from src.core.services.pages_engine import add_segment, build_segment_stream
+    from devops_control_plane.core.services.pages_builders import SegmentConfig
+    from devops_control_plane.core.services.pages_engine import add_segment, build_segment_stream
 
     (tmp_path / "project.yml").write_text("version: 1\nname: demo\n", encoding="utf-8")
     (tmp_path / "site").mkdir()
@@ -80,8 +80,8 @@ def test_streamed_page_build_completes(tmp_path: Path, mediator) -> None:
 _SHUTDOWN = """
 import os, signal, sys
 from pathlib import Path
-from src.core.context import set_project_root
-from src.core.services import server_lifecycle, vault
+from devops_control_plane.core.context import set_project_root
+from devops_control_plane.core.services import server_lifecycle, vault
 root = Path(sys.argv[1])
 set_project_root(root)
 vault.register_passphrase("correct horse", root / ".env")
@@ -105,7 +105,7 @@ def test_shutdown_locks_the_vault(tmp_path: Path) -> None:
 
 
 def test_bridge_kill_ends_a_running_bridge(monkeypatch: pytest.MonkeyPatch) -> None:
-    from src.core.services.wsl_transport import ps_bridge
+    from devops_control_plane.core.services.wsl_transport import ps_bridge
 
     monkeypatch.setattr(ps_bridge, "_bridge_process", None)
     assert ps_bridge.bridge_kill() is False
@@ -118,8 +118,8 @@ def test_bridge_kill_ends_a_running_bridge(monkeypatch: pytest.MonkeyPatch) -> N
 
 @pytest.mark.parametrize("action", ["cancel", "archive"])
 def test_install_plan_routes(action: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    from src.core.services.tool_install.execution import plan_state
-    from src.ui.web.server import create_app
+    from devops_control_plane.core.services.tool_install.execution import plan_state
+    from devops_control_plane.ui.web.server import create_app
 
     monkeypatch.setattr(plan_state, "_plan_state_dir", lambda: tmp_path)
     plan_state.save_plan_state({"plan_id": "p1", "status": "paused"})
@@ -132,7 +132,9 @@ def test_install_plan_routes(action: str, tmp_path: Path, monkeypatch: pytest.Mo
 
 @pytest.mark.parametrize("done", [False, True])
 def test_isolated_tests_wait_for_the_code_fixes(done: bool, tmp_path: Path) -> None:
-    from src.core.services.module_upgrade.automation.test_env import handle_run_isolated_tests
+    from devops_control_plane.core.services.module_upgrade.automation.test_env import (
+        handle_run_isolated_tests,
+    )
 
     (tmp_path / "project.yml").write_text(
         "version: 1\nname: demo\nmodules:\n"
@@ -149,7 +151,7 @@ def test_isolated_tests_wait_for_the_code_fixes(done: bool, tmp_path: Path) -> N
 
 
 def test_security_gitignore_uses_the_detected_stacks(tmp_path: Path) -> None:
-    from src.ui.cli.security import _detect_stack_names
+    from devops_control_plane.ui.cli.security import _detect_stack_names
 
     (tmp_path / "project.yml").write_text(
         "version: 1\nname: demo\nmodules:\n  - name: api\n    path: api\n    stack: python\n",
@@ -162,14 +164,14 @@ def test_security_gitignore_uses_the_detected_stacks(tmp_path: Path) -> None:
 
 
 def test_flowchart_arrow_is_text() -> None:
-    from src.core.data.script_templates.lib import mermaid_generator as mg
+    from devops_control_plane.core.data.script_templates.lib import mermaid_generator as mg
 
     assert {type(mg._flowchart_arrow(r)) for r in mg.RelationType} == {str}
 
 
 def test_index_delta_reaches_the_timeline() -> None:
-    from src.core.services.events.enrichment import compute_delta, extract_summary
-    from src.core.services.mediator.registrations.index import ScanDelta
+    from devops_control_plane.core.services.events.enrichment import compute_delta, extract_summary
+    from devops_control_plane.core.services.mediator.registrations.index import ScanDelta
 
     delta = ScanDelta(added=["a", "b"], removed=["c"], modified=[], timestamp=0.0)
     unchanged = ScanDelta(added=[], removed=[], modified=[], timestamp=0.0)
@@ -183,7 +185,7 @@ def test_index_delta_reaches_the_timeline() -> None:
 
 
 def test_rust_impl_for_a_reference_does_not_break_the_outline() -> None:
-    from src.core.services.content.outline import RustOutlineStrategy
+    from devops_control_plane.core.services.content.outline import RustOutlineStrategy
 
     source = "impl &Foo {\n}\nimpl Bar {\n    fn run() {}\n}\nstruct Baz;\n"
     names = [n["text"] for n in RustOutlineStrategy().extract(source, "a.rs")]
@@ -192,7 +194,7 @@ def test_rust_impl_for_a_reference_does_not_break_the_outline() -> None:
 
 
 def test_compose_port_without_a_published_port(tmp_path: Path) -> None:
-    from src.core.services.docker.detect import _parse_compose_service_details
+    from devops_control_plane.core.services.docker.detect import _parse_compose_service_details
 
     compose = tmp_path / "compose.yml"
     compose.write_text(

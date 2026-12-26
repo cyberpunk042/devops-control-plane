@@ -85,22 +85,22 @@ pip install devops-control-plane
 pip install -e /path/to/devops-control-plane
 
 # Detect all modules
-python -m src.main --config project.yml detect
+python -m devops_control_plane.main --config project.yml detect
 
 # Run tests across all services
-python -m src.main run test
+python -m devops_control_plane.main run test
 
 # Lint only backend services
-python -m src.main run lint -m api -m auth
+python -m devops_control_plane.main run lint -m api -m auth
 
 # Dry run to see what would happen
-python -m src.main run build --dry-run
+python -m devops_control_plane.main run build --dry-run
 
 # Check system health
-python -m src.main health
+python -m devops_control_plane.main health
 
 # Launch dashboard
-python -m src.main web
+python -m devops_control_plane.main web
 ```
 
 ## Cross-Cutting Operations
@@ -109,7 +109,7 @@ The power of the control plane is running the same capability across all modules
 
 ```bash
 # Test everything
-python -m src.main run test
+python -m devops_control_plane.main run test
 # → api: pytest ✓
 # → auth: pytest ✓
 # → dashboard: npm test ✓
@@ -117,7 +117,7 @@ python -m src.main run test
 # → monitoring: docker compose run test ✓
 
 # Lint everything
-python -m src.main run lint
+python -m devops_control_plane.main run lint
 # → api: ruff check . ✓
 # → auth: ruff check . ✓
 # → dashboard: npm run lint ✓

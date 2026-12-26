@@ -4,7 +4,7 @@ import ast
 import textwrap
 from pathlib import Path
 
-from src.core.data.script_templates.lib.code_analyzer import (
+from devops_control_plane.core.data.script_templates.lib.code_analyzer import (
     MethodInfo,
     ProjectAnalysis,
     _extract_bases,
@@ -688,7 +688,7 @@ def test_analyze_project_file_exception(tmp_path, monkeypatch):
         return orig(path, project_root)
 
     monkeypatch.setattr(
-        "src.core.data.script_templates.lib.code_analyzer.analyze_file",
+        "devops_control_plane.core.data.script_templates.lib.code_analyzer.analyze_file",
         patched_analyze_file,
     )
 

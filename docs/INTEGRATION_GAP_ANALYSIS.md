@@ -254,14 +254,14 @@ Step 4: Configuration (per active integration)
 ## 6. Files to Touch
 
 ```
-src/ui/web/templates/scripts/_devops.html          # Security card → summary
-src/ui/web/templates/scripts/_integrations.html     # Prefs + new cards
-src/ui/web/templates/scripts/_wizard.html           # New: setup wizard
-src/ui/web/templates/partials/_tab_integrations.html # K8s, Terraform, DNS cards
-src/ui/web/routes_audit.py                          # Install recipes (done)
-src/ui/web/routes_devops.py                         # Prefs for integrations
-src/ui/web/routes_k8s.py                            # Integration mode
-src/ui/web/routes_terraform.py                      # Integration mode
-src/ui/web/routes_docker.py                         # Enhanced status
-src/core/services/devops_cache.py                   # Cross-tab prefs
+devops_control_plane/ui/web/templates/scripts/_devops.html          # Security card → summary
+devops_control_plane/ui/web/templates/scripts/_integrations.html     # Prefs + new cards
+devops_control_plane/ui/web/templates/scripts/_wizard.html           # New: setup wizard
+devops_control_plane/ui/web/templates/partials/_tab_integrations.html # K8s, Terraform, DNS cards
+devops_control_plane/ui/web/routes_audit.py                          # Install recipes (done)
+devops_control_plane/ui/web/routes_devops.py                         # Prefs for integrations
+devops_control_plane/ui/web/routes_k8s.py                            # Integration mode
+devops_control_plane/ui/web/routes_terraform.py                      # Integration mode
+devops_control_plane/ui/web/routes_docker.py                         # Enhanced status
+devops_control_plane/core/services/devops_cache.py                   # Cross-tab prefs
 ```

@@ -12,9 +12,9 @@ from pathlib import Path
 
 import pytest
 
-from src.core.services.mediator.core import QueryMediator
-from src.core.services.mediator.registrations.index import register_index
-from src.core.services.mediator.tree import DataTree
+from devops_control_plane.core.services.mediator.core import QueryMediator
+from devops_control_plane.core.services.mediator.registrations.index import register_index
+from devops_control_plane.core.services.mediator.tree import DataTree
 
 # ── Fixtures ────────────────────────────────────────────────────
 
@@ -68,11 +68,11 @@ class TestIndexBridge:
         self, mediator: QueryMediator, monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """When mediator is initialized, get_index() returns ready=True."""
-        import src.core.services.mediator as med_mod
+        import devops_control_plane.core.services.mediator as med_mod
 
         monkeypatch.setattr(med_mod, "mediator", mediator)
 
-        from src.core.services.project_index import get_index
+        from devops_control_plane.core.services.project_index import get_index
 
         idx = get_index()
         assert idx.ready is True
@@ -81,11 +81,11 @@ class TestIndexBridge:
         self, mediator: QueryMediator, monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """Bridge index should contain file_map entries."""
-        import src.core.services.mediator as med_mod
+        import devops_control_plane.core.services.mediator as med_mod
 
         monkeypatch.setattr(med_mod, "mediator", mediator)
 
-        from src.core.services.project_index import get_index
+        from devops_control_plane.core.services.project_index import get_index
 
         idx = get_index()
         assert "main.py" in idx.file_map
@@ -95,11 +95,11 @@ class TestIndexBridge:
         self, mediator: QueryMediator, monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """Bridge index should contain dir_map entries."""
-        import src.core.services.mediator as med_mod
+        import devops_control_plane.core.services.mediator as med_mod
 
         monkeypatch.setattr(med_mod, "mediator", mediator)
 
-        from src.core.services.project_index import get_index
+        from devops_control_plane.core.services.project_index import get_index
 
         idx = get_index()
         assert "src" in idx.dir_map or "src/" in idx.dir_map
@@ -108,11 +108,11 @@ class TestIndexBridge:
         self, mediator: QueryMediator, monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """Bridge index should have all_paths populated."""
-        import src.core.services.mediator as med_mod
+        import devops_control_plane.core.services.mediator as med_mod
 
         monkeypatch.setattr(med_mod, "mediator", mediator)
 
-        from src.core.services.project_index import get_index
+        from devops_control_plane.core.services.project_index import get_index
 
         idx = get_index()
         assert isinstance(idx.all_paths, set)
@@ -122,11 +122,11 @@ class TestIndexBridge:
         self, mediator: QueryMediator, monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """Bridge now provides symbols (deadlock fixed in C1)."""
-        import src.core.services.mediator as med_mod
+        import devops_control_plane.core.services.mediator as med_mod
 
         monkeypatch.setattr(med_mod, "mediator", mediator)
 
-        from src.core.services.project_index import get_index
+        from devops_control_plane.core.services.project_index import get_index
 
         idx = get_index()
         # Symbols are loaded from mediator (peek.py no longer cycles through bridge)
@@ -136,11 +136,11 @@ class TestIndexBridge:
         self, mediator: QueryMediator, monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """Bridge now provides peek (deadlock fixed in C1)."""
-        import src.core.services.mediator as med_mod
+        import devops_control_plane.core.services.mediator as med_mod
 
         monkeypatch.setattr(med_mod, "mediator", mediator)
 
-        from src.core.services.project_index import get_index
+        from devops_control_plane.core.services.project_index import get_index
 
         idx = get_index()
         # Peek is loaded from mediator (peek.py no longer cycles through bridge)
@@ -150,11 +150,11 @@ class TestIndexBridge:
         self, monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """When mediator is not initialized, fall back to legacy singleton."""
-        import src.core.services.mediator as med_mod
+        import devops_control_plane.core.services.mediator as med_mod
 
         monkeypatch.setattr(med_mod, "mediator", None)
 
-        from src.core.services.project_index import get_index
+        from devops_control_plane.core.services.project_index import get_index
 
         idx = get_index()
         # Legacy singleton starts with ready=False
@@ -164,11 +164,11 @@ class TestIndexBridge:
         self, mediator: QueryMediator, monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """Bridge should report correct file count."""
-        import src.core.services.mediator as med_mod
+        import devops_control_plane.core.services.mediator as med_mod
 
         monkeypatch.setattr(med_mod, "mediator", mediator)
 
-        from src.core.services.project_index import get_index
+        from devops_control_plane.core.services.project_index import get_index
 
         idx = get_index()
         assert idx.file_count > 0

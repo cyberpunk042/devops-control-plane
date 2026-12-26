@@ -9,7 +9,7 @@ Covers:
 - Numbering and permanence logic
 """
 
-from src.core.services.scripts.models import (
+from devops_control_plane.core.services.scripts.models import (
     ScriptConfig,
     ScriptMeta,
     ScriptParameter,

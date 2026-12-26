@@ -12,7 +12,7 @@ from __future__ import annotations
 import pytest
 import yaml
 
-from src.core.services.generators.github_workflow import generate_docker_ci
+from devops_control_plane.core.services.generators.github_workflow import generate_docker_ci
 
 pytestmark = pytest.mark.integration
 

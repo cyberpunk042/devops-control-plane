@@ -14,9 +14,12 @@ from unittest.mock import patch
 
 import pytest
 
-from src.core.services.terraform.ops import terraform_status
-from src.core.services.terraform_generate import generate_terraform
-from src.core.services.wizard_setup import delete_generated_configs, setup_terraform
+from devops_control_plane.core.services.terraform.ops import terraform_status
+from devops_control_plane.core.services.terraform_generate import generate_terraform
+from devops_control_plane.core.services.wizard_setup import (
+    delete_generated_configs,
+    setup_terraform,
+)
 
 # ═══════════════════════════════════════════════════════════════════
 #  Helpers
@@ -30,7 +33,7 @@ pytestmark = pytest.mark.integration
 def _status(project_root: Path) -> dict:
     """Call terraform_status with CLI mocked out."""
     with patch(
-        "src.core.services.terraform.ops._terraform_available",
+        "devops_control_plane.core.services.terraform.ops._terraform_available",
         return_value=_MOCK_CLI,
     ):
         return terraform_status(project_root)

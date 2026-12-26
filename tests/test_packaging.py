@@ -11,21 +11,21 @@ from pathlib import Path
 
 import pytest
 
-import src
-from src.core import context
-from src.core.services import server_lifecycle
-from src.core.services.git import ops as git_ops
+from devops_control_plane import __version__
+from devops_control_plane.core import context
+from devops_control_plane.core.services import server_lifecycle
+from devops_control_plane.core.services.git import ops as git_ops
 
 REPO = Path(__file__).parent.parent
 
 
 def test_versions_match():
     project = tomllib.loads((REPO / "pyproject.toml").read_text())["project"]
-    assert project["version"] == src.__version__
+    assert project["version"] == __version__
 
 
 def test_web_without_flask_says_how_to_install():
-    code = "import sys; sys.modules['flask'] = None; from src.main import cli; cli(['web'])"
+    code = "import sys; sys.modules['flask'] = None; from devops_control_plane.main import cli; cli(['web'])"
     result = subprocess.run(
         [sys.executable, "-c", code], cwd=REPO, capture_output=True, text=True, timeout=60,
     )

@@ -7,7 +7,7 @@ No Docker daemon required.
 
 from pathlib import Path
 
-from src.core.services.docker.detect import (
+from devops_control_plane.core.services.docker.detect import (
     _env_list_to_dict,
     _normalise_ports,
     _parse_compose_service_details,

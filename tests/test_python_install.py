@@ -13,9 +13,9 @@ from pathlib import Path
 import pytest
 import yaml
 
-from src.core.config.stack_loader import discover_stacks
-from src.core.services.generators.github_workflow import generate_ci
-from src.core.services.packages_svc import actions
+from devops_control_plane.core.config.stack_loader import discover_stacks
+from devops_control_plane.core.services.generators.github_workflow import generate_ci
+from devops_control_plane.core.services.packages_svc import actions
 
 REQUIREMENTS = {"requirements.txt": "flask"}
 PACKAGE = {"pyproject.toml": '[project]\nname = "x"\n'}

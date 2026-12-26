@@ -4,12 +4,12 @@ Tests for adapter protocol, registry, mock, and shell adapters.
 
 from pathlib import Path
 
-from src.adapters.base import ExecutionContext
-from src.adapters.mock import MockAdapter
-from src.adapters.registry import AdapterRegistry
-from src.adapters.shell.command import ShellCommandAdapter
-from src.adapters.shell.filesystem import FilesystemAdapter
-from src.core.models.action import Action, Receipt
+from devops_control_plane.adapters.base import ExecutionContext
+from devops_control_plane.adapters.mock import MockAdapter
+from devops_control_plane.adapters.registry import AdapterRegistry
+from devops_control_plane.adapters.shell.command import ShellCommandAdapter
+from devops_control_plane.adapters.shell.filesystem import FilesystemAdapter
+from devops_control_plane.core.models.action import Action, Receipt
 
 # ── Protocol Tests ───────────────────────────────────────────────────
 

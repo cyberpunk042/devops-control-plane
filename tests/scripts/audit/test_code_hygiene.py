@@ -5,17 +5,17 @@ from pathlib import Path
 
 import pytest
 
-from src.core.data.script_templates.audit.code_hygiene import (
+from devops_control_plane.core.data.script_templates.audit.code_hygiene import (
     _render_json,
     _render_markdown,
     _render_smart_markdown,
 )
-from src.core.data.script_templates.audit.doc_validator import (
+from devops_control_plane.core.data.script_templates.audit.doc_validator import (
     DocAuditResult,
     DocFileAnalysis,
     DocReference,
 )
-from src.core.data.script_templates.audit.init_analyzer import (
+from devops_control_plane.core.data.script_templates.audit.init_analyzer import (
     InitAuditResult,
     InitClassInfo,
     InitFileAnalysis,
@@ -268,11 +268,13 @@ def test_json_doc_data():
 
 def test_realproject_full():
     root = Path(".")
-    if not (root / "src").is_dir():
+    if not (root / "devops_control_plane").is_dir():
         pytest.skip("Not in project root")
 
-    from src.core.data.script_templates.audit.doc_validator import DocValidator
-    from src.core.data.script_templates.audit.init_analyzer import PythonInitAnalyzer
+    from devops_control_plane.core.data.script_templates.audit.doc_validator import DocValidator
+    from devops_control_plane.core.data.script_templates.audit.init_analyzer import (
+        PythonInitAnalyzer,
+    )
 
     init_result = PythonInitAnalyzer().analyze(root)
     doc_result = DocValidator().analyze(root, doc_dirs=["docs"])

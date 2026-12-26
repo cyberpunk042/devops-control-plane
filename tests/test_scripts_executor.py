@@ -11,13 +11,17 @@ Covers:
 import sys
 from unittest.mock import patch
 
-from src.core.services.scripts.executor import (
+from devops_control_plane.core.services.scripts.executor import (
     _build_command,
     _check_tools,
     _validate_params,
     execute_script,
 )
-from src.core.services.scripts.models import ScriptConfig, ScriptMeta, ScriptParameter
+from devops_control_plane.core.services.scripts.models import (
+    ScriptConfig,
+    ScriptMeta,
+    ScriptParameter,
+)
 
 # ── Command Building ────────────────────────────────────────────────
 
@@ -246,7 +250,7 @@ class TestExecuteScript:
 
     def test_script_not_found(self, tmp_path):
         """Script not in registry → error result."""
-        with patch("src.core.services.scripts.executor.get_script", return_value=None):
+        with patch("devops_control_plane.core.services.scripts.executor.get_script", return_value=None):
             result = execute_script(tmp_path, "nonexistent")
         assert result["ok"] is False
         assert "not found" in result["error"]
@@ -259,7 +263,7 @@ class TestExecuteScript:
             path="/test.py",
             requires_tools=["nonexistent_tool_xyz999"],
         )
-        with patch("src.core.services.scripts.executor.get_script", return_value=meta):
+        with patch("devops_control_plane.core.services.scripts.executor.get_script", return_value=meta):
             result = execute_script(tmp_path, "test")
         assert result["ok"] is False
         assert "Missing required tools" in result["error"]
@@ -271,7 +275,7 @@ class TestExecuteScript:
             path="/test.py",
             parameters=[ScriptParameter(name="scope", required=True)],
         )
-        with patch("src.core.services.scripts.executor.get_script", return_value=meta):
+        with patch("devops_control_plane.core.services.scripts.executor.get_script", return_value=meta):
             result = execute_script(tmp_path, "test")
         assert result["ok"] is False
         assert "Missing required parameters" in result["error"]
@@ -312,14 +316,14 @@ class TestExecuteScript:
                 return False
 
         with (
-            patch("src.core.services.scripts.executor.get_script", return_value=meta),
-            patch("src.core.services.scripts.executor.load_scripts_config",
+            patch("devops_control_plane.core.services.scripts.executor.get_script", return_value=meta),
+            patch("devops_control_plane.core.services.scripts.executor.load_scripts_config",
                   return_value=ScriptConfig(template_source="never")),
-            patch("src.core.services.stream_subprocess.stream_run",
+            patch("devops_control_plane.core.services.stream_subprocess.stream_run",
                   return_value=mock_stream_result),
-            patch("src.core.services.run_tracker.tracked_run",
+            patch("devops_control_plane.core.services.run_tracker.tracked_run",
                   side_effect=lambda *a, **k: MockContext()),
-            patch("src.core.services.stream_subprocess.make_stream_id",
+            patch("devops_control_plane.core.services.stream_subprocess.make_stream_id",
                   return_value="script-123-abc"),
         ):
             result = execute_script(tmp_path, "test_script")
@@ -365,14 +369,14 @@ class TestExecuteScript:
                 return False
 
         with (
-            patch("src.core.services.scripts.executor.get_script", return_value=meta),
-            patch("src.core.services.scripts.executor.load_scripts_config",
+            patch("devops_control_plane.core.services.scripts.executor.get_script", return_value=meta),
+            patch("devops_control_plane.core.services.scripts.executor.load_scripts_config",
                   return_value=ScriptConfig(template_source="never")),
-            patch("src.core.services.stream_subprocess.stream_run",
+            patch("devops_control_plane.core.services.stream_subprocess.stream_run",
                   return_value=mock_stream_result),
-            patch("src.core.services.run_tracker.tracked_run",
+            patch("devops_control_plane.core.services.run_tracker.tracked_run",
                   side_effect=lambda *a, **k: MockContext()),
-            patch("src.core.services.stream_subprocess.make_stream_id",
+            patch("devops_control_plane.core.services.stream_subprocess.make_stream_id",
                   return_value="script-456-def"),
         ):
             result = execute_script(tmp_path, "test_script")

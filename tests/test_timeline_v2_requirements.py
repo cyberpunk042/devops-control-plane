@@ -21,7 +21,7 @@ from unittest.mock import patch
 
 import pytest
 
-from src.core.services.events.store import EventStore
+from devops_control_plane.core.services.events.store import EventStore
 from tests.timeline_system import build_system, make_project
 
 # ══════════════════════════════════════════════════════════════════════
@@ -53,7 +53,7 @@ def _run_user_flows(store: EventStore) -> None:
     """Send every flow through @tracked routes, one request per operation."""
     from flask import Flask, jsonify
 
-    from src.core.services.events.tracked import tracked
+    from devops_control_plane.core.services.events.tracked import tracked
 
     app = Flask(__name__)
     for event_type in {t for flow in _USER_FLOWS.values() for t in flow}:
@@ -62,7 +62,7 @@ def _run_user_flows(store: EventStore) -> None:
             view_func=tracked(event_type)(lambda: jsonify({"ok": True})),
         )
     client = app.test_client()
-    with patch("src.core.services.events.tracked._get_store", return_value=store):
+    with patch("devops_control_plane.core.services.events.tracked._get_store", return_value=store):
         for chain_id, flow in _USER_FLOWS.items():
             for event_type in flow:
                 resp = client.post(

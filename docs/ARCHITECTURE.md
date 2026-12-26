@@ -12,7 +12,7 @@
 │                         INTERFACES (thin)                            │
 │                                                                      │
 │  manage.sh          CLI (Click)          Web Admin (Flask SPA)       │
-│  (TUI menu)         src/main.py          src/ui/web/                │
+│  (TUI menu)         main.py              ui/web/                    │
 │                                                                      │
 ├──────────────────────────────────────────────────────────────────────┤
 │                         CORE DOMAIN (pure)                           │
@@ -88,7 +88,7 @@ devops-control-plane/
 ├── pyproject.toml             # Python package config + dependencies
 ├── Makefile                   # Dev shortcuts: make lint, test, check
 │
-├── src/
+├── devops_control_plane/
 │   ├── main.py                # CLI entrypoint (Click)
 │   │
 │   ├── core/                  # Pure domain logic — no shell, no IO
@@ -230,7 +230,7 @@ devops-control-plane/
 
 ## Key Modules
 
-### Core Models (`src/core/models/`)
+### Core Models (`devops_control_plane/core/models/`)
 
 All models use **Pydantic** for validation, serialization, and schema export:
 
@@ -241,7 +241,7 @@ All models use **Pydantic** for validation, serialization, and schema export:
 - **Receipt** — result of an action (success/failure/skip + output)
 - **ProjectState** — root aggregate of detected modules, versions, last operation
 
-### Adapters (`src/adapters/`)
+### Adapters (`devops_control_plane/adapters/`)
 
 Adapters translate domain intent into side effects.
 
@@ -250,7 +250,7 @@ Key properties:
 - **Mock mode** — `AdapterRegistry(mock_mode=True)` swaps all adapters to mocks
 - **Capability reporting** — adapters declare what they can do
 
-### Web Admin (`src/ui/web/`)
+### Web Admin (`devops_control_plane/ui/web/`)
 
 A Flask-based single-page app with 9 tabs:
 
@@ -270,12 +270,12 @@ Each tab follows the same pattern: **partial for HTML structure, script
 subdirectory for JS logic**. No business logic in the frontend — all actions
 call API endpoints.
 
-### Reliability (`src/core/reliability/`)
+### Reliability (`devops_control_plane/core/reliability/`)
 
 - **Circuit Breaker** — CLOSED → OPEN → HALF_OPEN state machine per adapter
 - **Retry Queue** — persistent, exponential backoff with max retries
 
-### Security (`src/core/services/vault/`)
+### Security (`devops_control_plane/core/services/vault/`)
 
 - **AES-256-GCM** encryption with PBKDF2-SHA256 key derivation
 - **100,000 KDF iterations** (600,000 for portable exports)

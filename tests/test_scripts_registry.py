@@ -22,8 +22,8 @@ import textwrap
 
 import pytest
 
-from src.core.services.scripts.models import ScriptConfig
-from src.core.services.scripts.registry import (
+from devops_control_plane.core.services.scripts.models import ScriptConfig
+from devops_control_plane.core.services.scripts.registry import (
     _parse_param_line,
     _registry_cache,
     discover_scripts,
@@ -204,7 +204,10 @@ class TestDiscoverScripts:
         ''')
 
         # Manually simulate the merge
-        from src.core.services.scripts.registry import _merge_scripts, _scan_directory
+        from devops_control_plane.core.services.scripts.registry import (
+            _merge_scripts,
+            _scan_directory,
+        )
         templates = {m.id: m for m in _scan_directory(template_dir, "template")}
         root_scripts = {m.id: m for m in _scan_directory(scripts_dir, "root")}
 
@@ -461,7 +464,7 @@ class TestQueryFunctions:
         _write_script(scripts_dir / "b.py", '"""\n@script\nname: B\ncategory: debug\n"""')
 
         # Need to bypass templates
-        from src.core.services.scripts import registry
+        from devops_control_plane.core.services.scripts import registry
         old = registry.load_scripts_config
         registry.load_scripts_config = lambda _: ScriptConfig(template_source="never")
         try:
@@ -477,7 +480,7 @@ class TestQueryFunctions:
         scripts_dir = tmp_path / "scripts"
         _write_script(scripts_dir / "hello.py", '"""\n@script\nname: Hello\n"""')
 
-        from src.core.services.scripts import registry
+        from devops_control_plane.core.services.scripts import registry
         old = registry.load_scripts_config
         registry.load_scripts_config = lambda _: ScriptConfig(template_source="never")
         try:
@@ -499,7 +502,7 @@ class TestQueryFunctions:
         _write_script(scripts_dir / "b.py", '"""\n@script\nname: B\ncategory: debug\n"""')
         _write_script(scripts_dir / "c.py", '"""\n@script\nname: C\ncategory: audit\n"""')
 
-        from src.core.services.scripts import registry
+        from devops_control_plane.core.services.scripts import registry
         old = registry.load_scripts_config
         registry.load_scripts_config = lambda _: ScriptConfig(template_source="never")
         try:
@@ -518,7 +521,7 @@ class TestQueryFunctions:
         _write_script(scripts_dir / "a.py", '"""\n@script\nname: A\ntags: mermaid, docs\n"""')
         _write_script(scripts_dir / "b.py", '"""\n@script\nname: B\ntags: deploy\n"""')
 
-        from src.core.services.scripts import registry
+        from devops_control_plane.core.services.scripts import registry
         old = registry.load_scripts_config
         registry.load_scripts_config = lambda _: ScriptConfig(template_source="never")
         try:
@@ -536,7 +539,7 @@ class TestQueryFunctions:
         _write_script(scripts_dir / "a.py", '"""\n@script\nname: A\ncategory: audit\n"""')
         _write_script(scripts_dir / "b.py", '"""\n@script\nname: B\ncategory: debug\n"""')
 
-        from src.core.services.scripts import registry
+        from devops_control_plane.core.services.scripts import registry
         old = registry.load_scripts_config
         registry.load_scripts_config = lambda _: ScriptConfig(template_source="never")
         try:
@@ -560,7 +563,7 @@ class TestCacheAndRefresh:
         scripts_dir = tmp_path / "scripts"
         _write_script(scripts_dir / "a.py", '"""\n@script\nname: A\n"""')
 
-        from src.core.services.scripts import registry
+        from devops_control_plane.core.services.scripts import registry
         old = registry.load_scripts_config
         registry.load_scripts_config = lambda _: ScriptConfig(template_source="never")
         try:
@@ -578,7 +581,7 @@ class TestCacheAndRefresh:
         scripts_dir = tmp_path / "scripts"
         _write_script(scripts_dir / "a.py", '"""\n@script\nname: A\n"""')
 
-        from src.core.services.scripts import registry
+        from devops_control_plane.core.services.scripts import registry
         old = registry.load_scripts_config
         registry.load_scripts_config = lambda _: ScriptConfig(template_source="never")
         try:
@@ -608,7 +611,7 @@ class TestTemplateLoading:
 
     def test_template_source_always(self, tmp_path):
         """template_source='always' loads templates regardless of env."""
-        from src.core.services.scripts.registry import _should_load_templates
+        from devops_control_plane.core.services.scripts.registry import _should_load_templates
         config = ScriptConfig(template_source="always")
         assert _should_load_templates(config) is True
 
@@ -617,7 +620,7 @@ class TestTemplateLoading:
         self, tmp_path, monkeypatch, exists,
     ):
         """template_source='auto' → load exactly when the template dir exists."""
-        from src.core.services.scripts import registry
+        from devops_control_plane.core.services.scripts import registry
         template_dir = tmp_path / "templates"
         if exists:
             template_dir.mkdir()
@@ -637,7 +640,7 @@ class TestTemplateLoading:
             """
         ''')
 
-        from src.core.services.scripts.registry import _scan_directory
+        from devops_control_plane.core.services.scripts.registry import _scan_directory
         results = _scan_directory(template_dir, "template")
         assert len(results) == 1
         assert results[0].source == "template"
@@ -646,7 +649,7 @@ class TestTemplateLoading:
 
     def test_discover_scripts_with_templates(self, tmp_path):
         """discover_scripts with template_source='always' and patched TEMPLATE_DIR."""
-        import src.core.services.scripts.registry as reg
+        import devops_control_plane.core.services.scripts.registry as reg
         _clear_cache()
 
         # Create a fake template directory
@@ -674,7 +677,7 @@ class TestTemplateLoading:
 
     def test_discover_scripts_template_dir_missing(self, tmp_path):
         """template_source='always' but TEMPLATE_DIR doesn't exist → no crash."""
-        import src.core.services.scripts.registry as reg
+        import devops_control_plane.core.services.scripts.registry as reg
         _clear_cache()
 
         # Point TEMPLATE_DIR to a non-existent directory
@@ -763,40 +766,40 @@ class TestShebangDetection:
 
     def test_has_script_shebang_binary_file(self, tmp_path):
         """Binary file doesn't crash _has_script_shebang."""
-        from src.core.services.scripts.registry import _has_script_shebang
+        from devops_control_plane.core.services.scripts.registry import _has_script_shebang
         binfile = tmp_path / "binary_thing"
         binfile.write_bytes(b"\x00\x01\x02\x03\xff\xfe")
         assert _has_script_shebang(binfile) is False
 
     def test_has_script_shebang_nonexistent_file(self, tmp_path):
         """Non-existent file → False (OSError caught)."""
-        from src.core.services.scripts.registry import _has_script_shebang
+        from devops_control_plane.core.services.scripts.registry import _has_script_shebang
         nope = tmp_path / "does_not_exist"
         assert _has_script_shebang(nope) is False
 
     def test_language_from_shebang_empty(self):
         """Empty shebang → None."""
-        from src.core.services.scripts.registry import _language_from_shebang
+        from devops_control_plane.core.services.scripts.registry import _language_from_shebang
         assert _language_from_shebang("#!") is None
 
     def test_language_from_shebang_direct_path(self):
         """#!/bin/bash (no env) → bash."""
-        from src.core.services.scripts.registry import _language_from_shebang
+        from devops_control_plane.core.services.scripts.registry import _language_from_shebang
         assert _language_from_shebang("#!/bin/bash") == "bash"
 
     def test_language_from_shebang_env_python(self):
         """#!/usr/bin/env python3 → python."""
-        from src.core.services.scripts.registry import _language_from_shebang
+        from devops_control_plane.core.services.scripts.registry import _language_from_shebang
         assert _language_from_shebang("#!/usr/bin/env python3") == "python"
 
     def test_language_from_shebang_env_pwsh(self):
         """#!/usr/bin/env pwsh → powershell."""
-        from src.core.services.scripts.registry import _language_from_shebang
+        from devops_control_plane.core.services.scripts.registry import _language_from_shebang
         assert _language_from_shebang("#!/usr/bin/env pwsh") == "powershell"
 
     def test_language_from_shebang_unknown(self):
         """Unknown interpreter → None."""
-        from src.core.services.scripts.registry import _language_from_shebang
+        from devops_control_plane.core.services.scripts.registry import _language_from_shebang
         assert _language_from_shebang("#!/usr/bin/env node") is None
 
 
@@ -848,8 +851,8 @@ class TestMergeEdgeCases:
 
     def test_override_nonexistent_template(self, tmp_path):
         """Override targeting a non-existent template → warning, still added."""
-        from src.core.services.scripts.models import ScriptMeta
-        from src.core.services.scripts.registry import _merge_scripts
+        from devops_control_plane.core.services.scripts.models import ScriptMeta
+        from devops_control_plane.core.services.scripts.registry import _merge_scripts
 
         root_script = ScriptMeta(
             id="custom_diagrams",
@@ -939,7 +942,7 @@ class TestParseEdgeCases:
 
     def test_detect_language_no_extension_no_shebang(self, tmp_path):
         """File with no extension and no shebang → fallback to python."""
-        from src.core.services.scripts.registry import _detect_language
+        from devops_control_plane.core.services.scripts.registry import _detect_language
         filepath = tmp_path / "mystery"
         filepath.write_text("some code\n", encoding="utf-8")
         lang = _detect_language(filepath, "some code\n")
@@ -947,7 +950,7 @@ class TestParseEdgeCases:
 
     def test_detect_language_no_extension_with_shebang(self, tmp_path):
         """File with no extension but bash shebang → bash."""
-        from src.core.services.scripts.registry import _detect_language
+        from devops_control_plane.core.services.scripts.registry import _detect_language
         filepath = tmp_path / "runner"
         content = "#!/bin/bash\necho hello\n"
         filepath.write_text(content, encoding="utf-8")
@@ -956,27 +959,27 @@ class TestParseEdgeCases:
 
     def test_detect_language_ps1(self, tmp_path):
         """File with .ps1 extension → powershell."""
-        from src.core.services.scripts.registry import _detect_language
+        from devops_control_plane.core.services.scripts.registry import _detect_language
         filepath = tmp_path / "test.ps1"
         lang = _detect_language(filepath, "Write-Host 'hello'")
         assert lang == "powershell"
 
     def test_detect_language_bash_extension(self, tmp_path):
         """File with .bash extension → bash."""
-        from src.core.services.scripts.registry import _detect_language
+        from devops_control_plane.core.services.scripts.registry import _detect_language
         filepath = tmp_path / "test.bash"
         lang = _detect_language(filepath, "echo hello")
         assert lang == "bash"
 
     def test_extract_header_block_unknown_language(self):
         """Unknown language → None from _extract_header_block."""
-        from src.core.services.scripts.registry import _extract_header_block
+        from devops_control_plane.core.services.scripts.registry import _extract_header_block
         result = _extract_header_block("some content", "ruby")
         assert result is None
 
     def test_extract_header_block_bash(self, tmp_path):
         """Bash language uses shell comment block extraction."""
-        from src.core.services.scripts.registry import _extract_header_block
+        from devops_control_plane.core.services.scripts.registry import _extract_header_block
         content = "#!/bin/bash\n# @script\n# name: Test\n\necho hello"
         result = _extract_header_block(content, "bash")
         assert result is not None

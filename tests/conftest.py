@@ -15,8 +15,8 @@ def _isolate_process_singletons():
     Services such as K8s detection consult that mediator's index, so without
     a reset a test that built an app makes later tests read *its* project.
     """
-    from src.core import context
-    from src.core.services import mediator as mediator_pkg
+    from devops_control_plane.core import context
+    from devops_control_plane.core.services import mediator as mediator_pkg
 
     saved = (mediator_pkg.mediator, context.get_project_root())
     yield

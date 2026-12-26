@@ -21,12 +21,14 @@ from unittest.mock import patch
 
 import pytest
 
-from src.core.services.tool_install.data.recipe_schema import (
+from devops_control_plane.core.services.tool_install.data.recipe_schema import (
     validate_all_recipes,
     validate_recipe,
 )
-from src.core.services.tool_install.data.recipes import TOOL_RECIPES
-from src.core.services.tool_install.resolver.plan_resolution import resolve_install_plan
+from devops_control_plane.core.services.tool_install.data.recipes import TOOL_RECIPES
+from devops_control_plane.core.services.tool_install.resolver.plan_resolution import (
+    resolve_install_plan,
+)
 from tests.tool_install.simulated_profiles import PROFILES
 
 logger = logging.getLogger(__name__)
@@ -103,11 +105,11 @@ class TestResolverCoverage:
     @pytest.mark.parametrize("profile_id", ALL_PROFILES)
     @patch("shutil.which", side_effect=_mock_which)
     @patch(
-        "src.core.services.tool_install.resolver.dependency_collection._is_pkg_installed",
+        "devops_control_plane.core.services.tool_install.resolver.dependency_collection._is_pkg_installed",
         side_effect=_mock_is_pkg_installed,
     )
     @patch(
-        "src.core.services.tool_install.resolver.plan_resolution._is_linux_binary",
+        "devops_control_plane.core.services.tool_install.resolver.plan_resolution._is_linux_binary",
         return_value=True,
     )
     def test_resolver_no_crash(
@@ -131,11 +133,11 @@ class TestResolverCoverage:
     @pytest.mark.parametrize("profile_id", ALL_PROFILES)
     @patch("shutil.which", side_effect=_mock_which)
     @patch(
-        "src.core.services.tool_install.resolver.dependency_collection._is_pkg_installed",
+        "devops_control_plane.core.services.tool_install.resolver.dependency_collection._is_pkg_installed",
         side_effect=_mock_is_pkg_installed,
     )
     @patch(
-        "src.core.services.tool_install.resolver.plan_resolution._is_linux_binary",
+        "devops_control_plane.core.services.tool_install.resolver.plan_resolution._is_linux_binary",
         return_value=True,
     )
     def test_plan_structure(
@@ -177,11 +179,11 @@ class TestResolverCoverage:
     @pytest.mark.parametrize("profile_id", ALL_PROFILES)
     @patch("shutil.which", side_effect=_mock_which)
     @patch(
-        "src.core.services.tool_install.resolver.dependency_collection._is_pkg_installed",
+        "devops_control_plane.core.services.tool_install.resolver.dependency_collection._is_pkg_installed",
         side_effect=_mock_is_pkg_installed,
     )
     @patch(
-        "src.core.services.tool_install.resolver.plan_resolution._is_linux_binary",
+        "devops_control_plane.core.services.tool_install.resolver.plan_resolution._is_linux_binary",
         return_value=True,
     )
     def test_step_order(
@@ -230,11 +232,11 @@ class TestResolverCoverage:
     @pytest.mark.parametrize("profile_id", ALL_PROFILES)
     @patch("shutil.which", side_effect=_mock_which)
     @patch(
-        "src.core.services.tool_install.resolver.dependency_collection._is_pkg_installed",
+        "devops_control_plane.core.services.tool_install.resolver.dependency_collection._is_pkg_installed",
         side_effect=_mock_is_pkg_installed,
     )
     @patch(
-        "src.core.services.tool_install.resolver.plan_resolution._is_linux_binary",
+        "devops_control_plane.core.services.tool_install.resolver.plan_resolution._is_linux_binary",
         return_value=True,
     )
     def test_plan_has_install_step(
@@ -286,11 +288,11 @@ class TestResolverCoverage:
     @pytest.mark.parametrize("profile_id", ALL_PROFILES)
     @patch("shutil.which", side_effect=_mock_which)
     @patch(
-        "src.core.services.tool_install.resolver.dependency_collection._is_pkg_installed",
+        "devops_control_plane.core.services.tool_install.resolver.dependency_collection._is_pkg_installed",
         side_effect=_mock_is_pkg_installed,
     )
     @patch(
-        "src.core.services.tool_install.resolver.plan_resolution._is_linux_binary",
+        "devops_control_plane.core.services.tool_install.resolver.plan_resolution._is_linux_binary",
         return_value=True,
     )
     def test_correct_pm_commands(
@@ -343,11 +345,11 @@ class TestCoverageSummary:
 
     @patch("shutil.which", side_effect=_mock_which)
     @patch(
-        "src.core.services.tool_install.resolver.dependency_collection._is_pkg_installed",
+        "devops_control_plane.core.services.tool_install.resolver.dependency_collection._is_pkg_installed",
         side_effect=_mock_is_pkg_installed,
     )
     @patch(
-        "src.core.services.tool_install.resolver.plan_resolution._is_linux_binary",
+        "devops_control_plane.core.services.tool_install.resolver.plan_resolution._is_linux_binary",
         return_value=True,
     )
     def test_full_coverage_report(

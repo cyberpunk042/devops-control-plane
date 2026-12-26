@@ -24,7 +24,7 @@ ignore = [
 ]
 
 [lint.isort]
-known-first-party = ["src"]
+known-first-party = ["devops_control_plane"]
 combine-as-imports = true
 
 [lint.per-file-ignores]
