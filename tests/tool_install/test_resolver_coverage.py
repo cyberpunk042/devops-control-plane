@@ -57,6 +57,25 @@ class TestRecipeSchema:
                     lines.append(f"  {tid}: {e}")
             pytest.fail(f"Schema errors found:\n" + "\n".join(lines))
 
+    @pytest.mark.parametrize("default,expected", [
+        ({"linux": ["a"], "darwin": ["b"]}, None),
+        ({"linux": ["a"], "windows": ["b"]}, "unknown OS 'windows'"),
+        ({"linux": []}, "install['_default']['linux'] must be a non-empty list"),
+        ({"linux": "a"}, "install['_default']['linux'] must be a non-empty list"),
+        ({}, "install['_default']: OS-variant dict is empty"),
+    ])
+    def test_os_variant_default(self, default: dict, expected: str | None) -> None:
+        """_default may be keyed by OS, but only with complete commands."""
+        errors = validate_recipe("demo", {
+            "label": "Demo",
+            "install": {"_default": default},
+            "needs_sudo": {"_default": False},
+        })
+        if expected is None:
+            assert errors == []
+        else:
+            assert [e for e in errors if expected in e], errors
+
 
 # ── Resolver tests (parametric) ───────────────────────────────
 

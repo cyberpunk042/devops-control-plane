@@ -35,6 +35,10 @@ VALID_METHOD_KEYS = {
     "zypper", "brew", "snap", "pip", "pipx", "npm", "cargo", "source",
 }
 
+# Valid OS keys for an OS-variant ``_default`` install command
+# (values of ``platform.system().lower()`` the resolver dispatches on)
+VALID_OS_KEYS = {"linux", "darwin"}
+
 # Valid distro family keys (for packages map)
 VALID_FAMILIES = {
     "debian", "rhel", "alpine", "arch", "suse", "macos",
@@ -136,6 +140,8 @@ _COMMON_FIELDS = {
     "description",     # str: optional longer description
     "category",        # str: UI grouping (e.g. "security", "k8s")
     "risk",            # str: "low" | "medium" | "high" | "critical"
+    "risk_detail",     # str: what exactly is risky about it
+    "notes",           # str: background for maintainers / operators
     "cli",             # str: binary name to check on PATH (default: recipe key)
     "verify",          # list[str]: command to verify installation
     "update",          # dict: method-keyed update commands
@@ -196,6 +202,29 @@ _REQUIRED_BY_TYPE = {
     "data_pack": {"label", "steps"},
     "config": {"label", "config_templates"},
 }
+
+
+# ── OS-variant command validator ────────────────────────────────
+
+
+def _validate_os_variants(variants: dict, prefix: str) -> list[str]:
+    """Validate an OS-keyed command dict (``{"linux": [...], "darwin": [...]}``).
+
+    The resolver picks the entry matching the current OS, so each value must
+    be a complete, non-empty command.
+    """
+    errors: list[str] = []
+    if not variants:
+        errors.append(f"{prefix}: OS-variant dict is empty")
+    for os_key, cmd in variants.items():
+        if os_key not in VALID_OS_KEYS:
+            errors.append(
+                f"{prefix}: unknown OS '{os_key}' — "
+                f"must be one of {sorted(VALID_OS_KEYS)}"
+            )
+        if not isinstance(cmd, list) or not cmd:
+            errors.append(f"{prefix}['{os_key}'] must be a non-empty list")
+    return errors
 
 
 # ── Source spec validator ───────────────────────────────────────
@@ -598,6 +627,9 @@ def validate_recipe(tool_id: str, recipe: dict) -> list[str]:
                         f"install['source'] must be a list or dict, "
                         f"got {type(cmd).__name__}"
                     )
+            elif method == "_default" and isinstance(cmd, dict):
+                # OS-variant form: {"linux": [...], "darwin": [...]}
+                errors.extend(_validate_os_variants(cmd, "install['_default']"))
             else:
                 if not isinstance(cmd, list):
                     errors.append(
