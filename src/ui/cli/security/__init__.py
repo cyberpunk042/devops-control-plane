@@ -29,10 +29,13 @@ def _resolve_project_root(ctx: click.Context) -> Path:
 def _detect_stack_names(project_root: Path) -> list[str]:
     """Detect programming stacks in the project for .gitignore generation."""
     try:
-        from src.core.services.env_ops import detect_stacks
+        from src.core.config.loader import load_project
+        from src.core.config.stack_loader import discover_stacks
+        from src.core.services.detection import detect_modules
 
-        stacks = detect_stacks(project_root)
-        return [s["name"] for s in stacks if s.get("name")]
+        project = load_project(project_root / "project.yml")
+        detection = detect_modules(project, project_root, discover_stacks())
+        return sorted({m.effective_stack for m in detection.modules if m.effective_stack})
     except Exception:
         return []
 
