@@ -518,9 +518,16 @@ def load_wizard_state(project_root: Path) -> dict:
     """Load saved wizard state from project.yml kubernetes: section.
 
     Returns:
-        {"ok": True, ...state} or {"ok": False, "reason": "not_found"}
+        {"ok": True, ...state} or {"ok": False, "reason": ...} where reason is
+        "not_found" (nothing saved) or "invalid" (project.yml is not valid YAML)
     """
-    proj = _load_project_yml(project_root)
+    import yaml
+
+    try:
+        proj = _load_project_yml(project_root)
+    except yaml.YAMLError as e:
+        logger.warning("Cannot read K8s wizard state from project.yml: %s", e)
+        return {"ok": False, "reason": "invalid"}
     k8s_state = proj.get("kubernetes")
 
     if not k8s_state:
