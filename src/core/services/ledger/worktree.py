@@ -107,6 +107,15 @@ def _safe_rebase(project_root: Path, *, label: str = "rebase") -> bool:
     if _rebase_fail_ts and (_time.time() - _rebase_fail_ts) < _REBASE_COOLDOWN:
         return False
 
+    # Nobody has pushed a ledger to this remote yet: there is nothing to
+    # rebase onto.  That is the normal first push, not a conflict.
+    r = _run_ledger_git(
+        "rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{LEDGER_BRANCH}",
+        project_root=project_root,
+    )
+    if r.returncode != 0:
+        return True
+
     # Stash uncommitted changes (modified tracked files only —
     # local traces now live outside the worktree in .state/traces/)
     stash_r = _run_ledger_git(

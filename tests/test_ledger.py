@@ -234,131 +234,82 @@ class TestWorktree:
 
 
 class TestLedgerOps:
-    """Tests for the ledger business logic — the full workflow."""
+    """Tests for the ledger business logic — audit snapshots on the branch."""
 
-    def test_record_and_list(self, tmp_path: Path):
-        """Record a run and list it back."""
-        from src.core.services.ledger.ledger_ops import list_runs, record_run
+    def test_save_and_list(self, tmp_path: Path):
+        """Save a snapshot, list its metadata, read the full body back."""
+        from src.core.services.ledger.ledger_ops import (
+            get_saved_audit,
+            list_saved_audits,
+            save_audit_snapshot,
+        )
         repo = _init_test_repo(tmp_path / "repo")
 
-        run = Run(type="detect", summary="Full detection scan")
-        run_id = record_run(repo, run)
+        assert save_audit_snapshot(repo, "security_1", _snapshot("security_1")) == "security_1"
 
-        assert run_id.startswith("run_")
-        assert "_detect_" in run_id
+        listed = list_saved_audits(repo)
+        assert [s["snapshot_id"] for s in listed] == ["security_1"]
+        assert listed[0]["card_key"] == "security"
+        assert listed[0]["summary"] == "2 findings"
+        assert "data" not in listed[0]  # metadata only
 
-        runs = list_runs(repo)
-        assert len(runs) >= 1
-        found = next((r for r in runs if r.run_id == run_id), None)
-        assert found is not None
-        assert found.type == "detect"
-        assert found.summary == "Full detection scan"
+        full = get_saved_audit(repo, "security_1")
+        assert full is not None
+        assert full["data"] == {"findings": [1, 2]}
 
-    def test_record_with_events(self, tmp_path: Path):
-        """Record a run with events and read them back."""
-        from src.core.services.ledger.ledger_ops import get_run_events, record_run
+    def test_snapshot_committed_and_tagged(self, tmp_path: Path):
+        """The snapshot is committed on the ledger branch, the tag is on HEAD."""
+        from src.core.services.ledger.ledger_ops import save_audit_snapshot
+        from src.core.services.ledger.worktree import current_head_sha, read_tag_message
         repo = _init_test_repo(tmp_path / "repo")
+        save_audit_snapshot(repo, "security_1", _snapshot("security_1"))
 
-        events = [
-            {"seq": 1, "type": "adapter:execute", "adapter": "shell", "status": "ok"},
-            {"seq": 2, "type": "adapter:execute", "adapter": "git", "status": "ok"},
-            {"seq": 3, "type": "run:complete", "summary": "Done"},
-        ]
-        run = Run(type="apply")
-        run_id = record_run(repo, run, events=events)
+        r = subprocess.run(
+            ["git", "-C", str(repo), "show", "ledger:audits/security_1.json"],
+            capture_output=True, text=True, check=True,
+        )
+        assert json.loads(r.stdout)["card_key"] == "security"
 
-        loaded_events = get_run_events(repo, run_id)
-        assert len(loaded_events) == 3
-        assert loaded_events[0]["adapter"] == "shell"
-        assert loaded_events[2]["summary"] == "Done"
+        tag = "scp/audit/security_1"
+        r = subprocess.run(
+            ["git", "-C", str(repo), "rev-parse", f"{tag}^{{commit}}"],
+            capture_output=True, text=True, check=True,
+        )
+        assert r.stdout.strip() == current_head_sha(repo)
+        message = read_tag_message(repo, tag)
+        assert message is not None
+        assert json.loads(message)["snapshot_id"] == "security_1"
 
-    def test_record_fills_code_ref(self, tmp_path: Path):
-        """Record auto-fills code_ref from HEAD."""
-        from src.core.services.ledger.ledger_ops import get_run, record_run
-        from src.core.services.ledger.worktree import current_head_sha
+    def test_get_saved_audit_not_found(self, tmp_path: Path):
+        """Unknown snapshot → None."""
+        from src.core.services.ledger.ledger_ops import get_saved_audit
         repo = _init_test_repo(tmp_path / "repo")
-        expected_head = current_head_sha(repo)
+        assert get_saved_audit(repo, "nonexistent") is None
 
-        run = Run(type="detect")
-        run_id = record_run(repo, run)
-
-        loaded = get_run(repo, run_id)
-        assert loaded is not None
-        assert loaded.code_ref == expected_head
-
-    def test_record_fills_user(self, tmp_path: Path):
-        """Record auto-fills user from git config."""
-        from src.core.services.ledger.ledger_ops import get_run, record_run
+    def test_list_saved_audits_newest_first_and_limited(self, tmp_path: Path):
+        from src.core.services.ledger.ledger_ops import list_saved_audits, save_audit_snapshot
         repo = _init_test_repo(tmp_path / "repo")
+        for i in range(4):
+            sid = f"security_20260101_00000{i}"
+            save_audit_snapshot(repo, sid, _snapshot(sid))
+        ids = [s["snapshot_id"] for s in list_saved_audits(repo, n=2)]
+        assert ids == ["security_20260101_000003", "security_20260101_000002"]
 
-        run = Run(type="detect")
-        run_id = record_run(repo, run)
-
-        loaded = get_run(repo, run_id)
-        assert loaded is not None
-        assert loaded.user == "Test User"
-
-    def test_get_run_not_found(self, tmp_path: Path):
-        """get_run returns None for unknown run_id."""
-        from src.core.services.ledger.ledger_ops import get_run
+    def test_delete_saved_audit(self, tmp_path: Path):
+        """Delete removes the file, the tag, and is False the second time."""
+        from src.core.services.ledger.ledger_ops import (
+            delete_saved_audit,
+            get_saved_audit,
+            save_audit_snapshot,
+        )
+        from src.core.services.ledger.worktree import read_tag_message
         repo = _init_test_repo(tmp_path / "repo")
-        result = get_run(repo, "nonexistent-run-id")
-        assert result is None
+        save_audit_snapshot(repo, "security_1", _snapshot("security_1"))
 
-    def test_get_run_events_no_file(self, tmp_path: Path):
-        """get_run_events returns [] when no events file exists."""
-        from src.core.services.ledger.ledger_ops import get_run_events, record_run
-        repo = _init_test_repo(tmp_path / "repo")
-
-        run = Run(type="detect")
-        run_id = record_run(repo, run)  # no events passed
-
-        events = get_run_events(repo, run_id)
-        assert events == []
-
-    def test_list_runs_newest_first(self, tmp_path: Path):
-        """list_runs returns newest runs first."""
-        import time
-        from src.core.services.ledger.ledger_ops import list_runs, record_run
-        repo = _init_test_repo(tmp_path / "repo")
-
-        id1 = record_run(repo, Run(type="first"))
-        # Sleep >1s to guarantee different second-level timestamps
-        # (git tag creatordate has second resolution)
-        time.sleep(1.1)
-        id2 = record_run(repo, Run(type="second"))
-
-        runs = list_runs(repo, n=10)
-        assert len(runs) >= 2
-        # Newest first
-        run_ids = [r.run_id for r in runs]
-        assert run_ids.index(id2) < run_ids.index(id1)
-
-    def test_list_runs_limit(self, tmp_path: Path):
-        """list_runs respects the n limit."""
-        from src.core.services.ledger.ledger_ops import list_runs, record_run
-        repo = _init_test_repo(tmp_path / "repo")
-
-        for i in range(5):
-            record_run(repo, Run(type=f"run-{i}"))
-
-        runs = list_runs(repo, n=3)
-        assert len(runs) == 3
-
-    def test_run_json_on_disk(self, tmp_path: Path):
-        """run.json is written to the worktree and is valid JSON."""
-        from src.core.services.ledger.ledger_ops import record_run
-        from src.core.services.ledger.worktree import worktree_path
-        repo = _init_test_repo(tmp_path / "repo")
-
-        run = Run(type="detect", summary="test")
-        run_id = record_run(repo, run)
-
-        run_json = worktree_path(repo) / "ledger" / "runs" / run_id / "run.json"
-        assert run_json.is_file()
-        data = json.loads(run_json.read_text())
-        assert data["type"] == "detect"
-        assert data["summary"] == "test"
+        assert delete_saved_audit(repo, "security_1") is True
+        assert get_saved_audit(repo, "security_1") is None
+        assert read_tag_message(repo, "scp/audit/security_1") is None
+        assert delete_saved_audit(repo, "security_1") is False
 
     def test_ensure_ledger_idempotent(self, tmp_path: Path):
         """ensure_ledger can be called multiple times safely."""
@@ -369,56 +320,113 @@ class TestLedgerOps:
         assert p1 == p2
         assert p1.is_dir()
 
-    def test_works_without_remote(self, tmp_path: Path):
-        """All operations work in a repo with no remote."""
-        from src.core.services.ledger.ledger_ops import (
-            get_run,
-            list_runs,
-            record_run,
-        )
+
+def _snapshot(snapshot_id: str) -> dict:
+    return {
+        "snapshot_id": snapshot_id,
+        "card_key": "security",
+        "status": "ok",
+        "summary": "2 findings",
+        "iso": "2026-01-01T00:00:00+00:00",
+        "data": {"findings": [1, 2]},
+    }
+
+
+# ═══════════════════════════════════════════════════════════════════════
+#  Run History Tests — runs live in .state/runs.jsonl, not on the ledger
+# ═══════════════════════════════════════════════════════════════════════
+
+
+class TestRunHistory:
+    """Tests for tracked_run() and the local run history."""
+
+    def test_record_and_list(self, tmp_path: Path):
+        """Record a run and list it back."""
+        from src.core.services.run_tracker import load_runs, tracked_run
         repo = _init_test_repo(tmp_path / "repo")
-        # No remote — should not error
-        run = Run(type="detect")
-        run_id = record_run(repo, run)
-        runs = list_runs(repo)
-        assert len(runs) >= 1
-        loaded = get_run(repo, run_id)
+
+        with tracked_run(repo, "scan", "scan:full", summary="Full scan") as run:
+            pass
+
+        assert run["run_id"].startswith("run_")
+        assert "_scan_" in run["run_id"]
+        runs = load_runs(repo)
+        assert [r["run_id"] for r in runs] == [run["run_id"]]
+        assert runs[0]["type"] == "scan"
+        assert runs[0]["subtype"] == "scan:full"
+        assert runs[0]["summary"] == "Full scan"
+        assert runs[0]["status"] == "ok"
+
+    def test_run_file_on_disk(self, tmp_path: Path):
+        """Runs are JSON lines under .state/ and leave the git ledger alone."""
+        from src.core.services.ledger.worktree import list_run_tags, worktree_path
+        from src.core.services.run_tracker import tracked_run
+        repo = _init_test_repo(tmp_path / "repo")
+
+        with tracked_run(repo, "scan", "scan:full"):
+            pass
+
+        lines = (repo / ".state" / "runs.jsonl").read_text().splitlines()
+        assert len(lines) == 1
+        assert json.loads(lines[0])["type"] == "scan"
+        assert not worktree_path(repo).exists()
+        assert list_run_tags(repo) == []
+
+    def test_fills_code_ref_and_user(self, tmp_path: Path):
+        """code_ref comes from HEAD and user from git config."""
+        from src.core.services.ledger.worktree import current_head_sha
+        from src.core.services.run_tracker import get_run_local, tracked_run
+        repo = _init_test_repo(tmp_path / "repo")
+
+        with tracked_run(repo, "scan", "scan:full") as run:
+            pass
+
+        loaded = get_run_local(repo, run["run_id"])
         assert loaded is not None
+        assert loaded["code_ref"] == current_head_sha(repo)
+        assert loaded["user"] == "Test User"
 
-
-# ═══════════════════════════════════════════════════════════════════════
-#  Event Bus Integration Tests
-# ═══════════════════════════════════════════════════════════════════════
-
-
-class TestEventBusIntegration:
-    """Tests that record_run publishes to the event bus."""
-
-    def test_record_publishes_event(self, tmp_path: Path):
-        """record_run publishes a ledger:run event to the bus."""
-        from src.core.services.event_bus import bus
-        from src.core.services.ledger.ledger_ops import record_run
+    def test_failure_is_recorded_and_reraised(self, tmp_path: Path):
+        from src.core.services.run_tracker import load_runs, tracked_run
         repo = _init_test_repo(tmp_path / "repo")
 
-        # Record the initial bus sequence
-        initial_seq = bus.seq
+        with pytest.raises(RuntimeError, match="boom"):
+            with tracked_run(repo, "deploy", "deploy:k8s"):
+                raise RuntimeError("boom")
 
-        run = Run(type="detect", summary="Bus test")
-        run_id = record_run(repo, run)
+        assert [r["status"] for r in load_runs(repo)] == ["failed"]
 
-        # Bus should have received at least one new event
-        assert bus.seq > initial_seq
+    def test_get_run_not_found(self, tmp_path: Path):
+        """Unknown run_id → None, also when nothing was ever recorded."""
+        from src.core.services.run_tracker import get_run_local
+        repo = _init_test_repo(tmp_path / "repo")
+        assert get_run_local(repo, "nonexistent-run-id") is None
 
-        # Check the buffer for our event
-        found = False
+    def test_newest_first_and_limited(self, tmp_path: Path):
+        from src.core.services.run_tracker import load_runs, tracked_run
+        repo = _init_test_repo(tmp_path / "repo")
+
+        ids = []
+        for i in range(5):
+            with tracked_run(repo, "scan", f"scan:{i}") as run:
+                ids.append(run["run_id"])
+
+        assert [r["run_id"] for r in load_runs(repo, n=3)] == ids[:1:-1]
+
+    def test_publishes_lifecycle_events(self, tmp_path: Path):
+        """run:started and run:completed reach the event bus."""
+        from src.core.services.event_bus import bus
+        from src.core.services.run_tracker import tracked_run
+        repo = _init_test_repo(tmp_path / "repo")
+
+        with tracked_run(repo, "scan", "scan:full", summary="Bus test") as run:
+            pass
+
         with bus._lock:
-            for event in bus._buffer:
-                if event.get("type") == "ledger:run" and event.get("key") == run_id:
-                    found = True
-                    assert event["data"]["type"] == "detect"
-                    assert event["data"]["summary"] == "Bus test"
-                    break
-        assert found, "ledger:run event not found in bus buffer"
+            events = [e for e in bus._buffer if e.get("key") == run["run_id"]]
+        assert [e["type"] for e in events] == ["run:started", "run:completed"]
+        assert events[1]["data"]["summary"] == "Bus test"
+        assert events[1]["data"]["status"] == "ok"
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -451,44 +459,49 @@ class TestPushPull:
     """Tests for push/pull with a local bare remote."""
 
     def test_push_ledger(self, tmp_path: Path):
-        """push_ledger pushes branch and tags to origin."""
-        from src.core.services.ledger.ledger_ops import push_ledger, record_run
+        """push_ledger pushes the ledger branch to origin."""
+        from src.core.services.ledger.ledger_ops import push_ledger, save_audit_snapshot
         repo, bare = _init_repo_with_remote(tmp_path)
+        save_audit_snapshot(repo, "security_1", _snapshot("security_1"))
 
-        run = Run(type="detect", summary="Push test")
-        run_id = record_run(repo, run)
+        assert push_ledger(repo) is True
 
-        ok = push_ledger(repo)
-        assert ok is True
-
-        # Verify remote has the ledger branch
+        # The remote's ledger branch carries the snapshot
         r = subprocess.run(
-            ["git", "-C", str(bare), "branch", "--list"],
+            ["git", "-C", str(bare), "show", "ledger:audits/security_1.json"],
             capture_output=True, text=True,
         )
-        assert "ledger" in r.stdout
+        assert r.returncode == 0, r.stderr
+        assert json.loads(r.stdout)["snapshot_id"] == "security_1"
 
-        # Verify remote has the tag
-        r = subprocess.run(
-            ["git", "-C", str(bare), "tag", "-l", "scp/run/*"],
-            capture_output=True, text=True,
-        )
-        assert run_id in r.stdout
+    def test_first_push_is_not_a_conflict(self, tmp_path: Path, monkeypatch):
+        """A remote without a ledger branch must not raise a rebase conflict."""
+        from src.core.services.event_bus import bus
+        from src.core.services.ledger import worktree
+        from src.core.services.ledger.ledger_ops import push_ledger, save_audit_snapshot
+        monkeypatch.setattr(worktree, "_rebase_fail_ts", 0)
+        published: list[str] = []
+        monkeypatch.setattr(bus, "publish", lambda t, **_kw: published.append(t))
+        repo, _bare = _init_repo_with_remote(tmp_path)
+        save_audit_snapshot(repo, "security_1", _snapshot("security_1"))
+
+        assert push_ledger(repo) is True
+        assert "ledger:conflict" not in published
+        assert worktree._rebase_fail_ts == 0  # no sync cooldown either
 
     def test_pull_ledger_from_remote(self, tmp_path: Path):
-        """Pull runs recorded by another clone."""
+        """Pull snapshots saved by another clone."""
         from src.core.services.ledger.ledger_ops import (
-            list_runs,
+            get_saved_audit,
             pull_ledger,
             push_ledger,
-            record_run,
+            save_audit_snapshot,
         )
         from src.core.services.ledger.worktree import ensure_worktree
 
-        # Clone 1: record and push
+        # Clone 1: save and push
         repo1, bare = _init_repo_with_remote(tmp_path)
-        run = Run(type="detect", summary="From clone 1")
-        run_id = record_run(repo1, run)
+        save_audit_snapshot(repo1, "security_1", _snapshot("security_1"))
         push_ledger(repo1)
 
         # Clone 2: fresh clone from the same bare remote
@@ -508,10 +521,9 @@ class TestPushPull:
 
         # Pull ledger into clone 2
         ensure_worktree(repo2)
-        pull_ledger(repo2)
+        assert pull_ledger(repo2) is True
 
-        # Clone 2 should see the run from clone 1
-        runs = list_runs(repo2)
-        found = next((r for r in runs if r.run_id == run_id), None)
-        assert found is not None, f"Run {run_id} not found in clone 2"
-        assert found.summary == "From clone 1"
+        # Clone 2 should see the snapshot from clone 1
+        found = get_saved_audit(repo2, "security_1")
+        assert found is not None, "Snapshot not found in clone 2"
+        assert found["summary"] == "2 findings"
