@@ -9,7 +9,7 @@ detail: >
   matter.
   
   Technical: Flask web application detected via flask dependency in
-  pyproject.toml. Inherits all Python base capabilities (lint, format, test,
+  pyproject.toml or requirements.txt. Inherits all Python base capabilities (lint, format, test,
   types) and adds a serve command (flask run --debug) with overridden install
   for dev extras.
 domain: service
@@ -17,8 +17,9 @@ domain: service
 detection:
   files_any_of: []
   files_all_of: []
-  content_contains:
+  content_any_of:
     pyproject.toml: "flask"
+    requirements.txt: "flask"
 
 # Inherits lint, format, test, types from parent
 # Overrides install, adds serve

@@ -127,8 +127,9 @@ def _resolve_parents(raw: dict[str, Stack]) -> dict[str, Stack]:
         domain      child's value if non-empty and != "service" default, else parent's
         icon        child's if set, else parent's
         requires    parent list + child list (dedup by adapter, child wins)
-        detection   child's files_any_of replace the parent's; files_all_of
-                    and content_contains add to them (child wins on conflict).
+        detection   child's files_any_of and content_any_of replace the
+                    parent's; files_all_of and content_contains add to
+                    them (child wins on conflict).
                     A child with no rule of its own is not detected
         capabilities  parent list with child entries overriding by name,
                       child extras appended
@@ -200,8 +201,9 @@ def _merge_detection(
 ) -> DetectionRule:
     """Merge parent and child detection rules.
 
-    The child must be narrower than the parent, so its files_any_of replace
-    the parent's: joined, any pyproject.toml would pass for Django's manage.py.
+    The child must be narrower than the parent, so its files_any_of and
+    content_any_of replace the parent's: joined, any pyproject.toml would pass
+    for Django's manage.py.
     files_all_of and content_contains add up (child wins on conflict).
     """
     from src.core.models.stack import DetectionRule
@@ -214,9 +216,13 @@ def _merge_detection(
         files_any_of=merged_any,
         files_all_of=merged_all,
         content_contains=merged_cc,
+        content_any_of=child.content_any_of or parent.content_any_of,
         priority=child.priority,
         automatic=bool(
-            child.files_any_of or child.files_all_of or child.content_contains
+            child.files_any_of
+            or child.files_all_of
+            or child.content_contains
+            or child.content_any_of
         ),
     )
 

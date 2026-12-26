@@ -120,6 +120,7 @@ capabilities:                   # What can be done with this stack
 | `files_any_of` | Module detected if ANY of these files exist in its directory |
 | `files_all_of` | Module detected only if ALL of these files exist |
 | `content_contains` | Map of `filename: string` — file must contain the string |
+| `content_any_of` | Map of `filename: string` — at least one file must contain its string, ignoring case |
 | `fallback_files` | Files too generic to decide, like a `Makefile`. Used only when no stack matches |
 | `priority` | When several stacks match, the highest wins (default `0`) |
 
@@ -131,7 +132,7 @@ Multiple detection rules are AND-ed together: if both `files_any_of` *and*
 
 A variant such as `python-flask` inherits its parent's detection rules and must narrow them:
 
-- Its `files_any_of` replaces the parent's. `files_all_of` and `content_contains` add to them.
+- Its `files_any_of` and `content_any_of` replace the parent's. `files_all_of` and `content_contains` add to them.
 - A variant with no rule of its own (`python-lib`, `go-lib`, `node-lib`, `typescript-lib`,
   `dotnet-aspnet`, `dotnet-blazor`) is never detected. Files cannot tell it from its parent,
   so declare it in `project.yml`.

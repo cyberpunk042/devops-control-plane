@@ -273,6 +273,7 @@ def create_app(
                     "filesAnyOf": s.detection.files_any_of,
                     "filesAllOf": s.detection.files_all_of,
                     "contentContains": s.detection.content_contains,
+                    "contentAnyOf": s.detection.content_any_of,
                 },
             }
             for s in sorted(_stacks_raw.values(), key=lambda s: s.name)

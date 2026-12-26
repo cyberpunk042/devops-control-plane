@@ -211,6 +211,11 @@ class TestBuiltInStacks:
         (PY | {"manage.py": "print('hi')"}, "python"),
         ({"pyproject.toml": "flask"}, "python-flask"),
         ({"pyproject.toml": "fastapi"}, "python-fastapi"),
+        ({"pyproject.toml": "Flask>=3"}, "python-flask"),
+        ({"requirements.txt": "Flask==3.0.3"}, "python-flask"),
+        ({"requirements.txt": "fastapi"}, "python-fastapi"),
+        (PY | {"requirements.txt": "flask"}, "python-flask"),
+        ({"setup.py": "", "requirements.txt": "requests"}, "python"),
         ({"pyproject.toml": "[project.scripts]"}, "python-cli"),
         (NODE, "node"),
         ({"package.json": "react", "next.config.js": ""}, "node-nextjs"),
@@ -269,8 +274,11 @@ class TestBuiltInStacks:
             if stack.parent and stack.detection.automatic:
                 parent = stacks[stack.parent].detection
                 own = stack.detection
-                assert (own.files_any_of, own.files_all_of, own.content_contains) != (
-                    parent.files_any_of, parent.files_all_of, parent.content_contains,
+                fields = {
+                    "files_any_of", "files_all_of", "content_contains", "content_any_of",
+                }
+                assert own.model_dump(include=fields) != parent.model_dump(
+                    include=fields,
                 ), stack.name
 
     def test_stack_without_rules_matches_nothing(self, tmp_path: Path):

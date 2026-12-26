@@ -141,6 +141,7 @@ setup, wizard configuration, and dashboard status.
 - `files_any_of` — at least one must exist
 - `files_all_of` — all must exist
 - `content_contains` — file must contain a specific string
+- `content_any_of` — at least one file must contain its string, ignoring case
 - `fallback_files` — used only when no stack matches the rules above
 - `priority` — the highest wins when several stacks match
 

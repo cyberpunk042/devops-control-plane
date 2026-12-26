@@ -23,6 +23,10 @@ class DetectionRule(BaseModel):
     content_contains: dict[str, str] = Field(default_factory=dict)
     # e.g. {"pyproject.toml": "fastapi"} — file must contain string
 
+    content_any_of: dict[str, str] = Field(default_factory=dict)
+    # e.g. {"pyproject.toml": "flask", "requirements.txt": "flask"} — at least
+    # one file must contain its string. Ignores case, as package names do.
+
     fallback_files: list[str] = Field(default_factory=list)
     # Files too generic to decide (a Makefile): used only when no stack matches
 

@@ -14,8 +14,9 @@ domain: service
 detection:
   files_any_of: []
   files_all_of: []
-  content_contains:
+  content_any_of:
     pyproject.toml: "fastapi"
+    requirements.txt: "fastapi"
 
 # Inherits lint, format, test, types from parent
 # Overrides install, adds serve

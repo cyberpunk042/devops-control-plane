@@ -54,9 +54,27 @@ class DetectionResult:
         }
 
 
+def _contains(path: Path, text: str, *, ignore_case: bool = False) -> bool:
+    """Whether a file exists, can be read and contains the text."""
+    if not path.is_file():
+        return False
+    try:
+        content = path.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return False
+    if ignore_case:
+        return text.lower() in content.lower()
+    return text in content
+
+
 def _rule_matches(directory: Path, rule: DetectionRule) -> bool:
     """Whether a directory meets every part of a detection rule."""
-    if not (rule.files_any_of or rule.files_all_of or rule.content_contains):
+    if not (
+        rule.files_any_of
+        or rule.files_all_of
+        or rule.content_contains
+        or rule.content_any_of
+    ):
         return False
 
     if rule.files_any_of and not any(
@@ -67,18 +85,15 @@ def _rule_matches(directory: Path, rule: DetectionRule) -> bool:
     if not all((directory / f).exists() for f in rule.files_all_of):
         return False
 
-    for filename, search_string in rule.content_contains.items():
-        filepath = directory / filename
-        if not filepath.is_file():
-            return False
-        try:
-            content = filepath.read_text(encoding="utf-8", errors="ignore")
-        except OSError:
-            return False
-        if search_string not in content:
-            return False
+    if not all(
+        _contains(directory / f, text) for f, text in rule.content_contains.items()
+    ):
+        return False
 
-    return True
+    return not rule.content_any_of or any(
+        _contains(directory / f, text, ignore_case=True)
+        for f, text in rule.content_any_of.items()
+    )
 
 
 def _family(stack: Stack) -> str:
@@ -97,6 +112,7 @@ def match_stack(
     - files_any_of: at least one must exist
     - files_all_of: all must exist
     - content_contains: file must contain the specified string
+    - content_any_of: at least one file must contain its string, ignoring case
     - fallback_files: used only when no stack matches the rules above
 
     When several stacks match, the highest priority wins, then the family in
