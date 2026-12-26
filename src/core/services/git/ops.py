@@ -14,6 +14,7 @@ import logging
 import subprocess
 from pathlib import Path
 
+from src.core.context import get_project_root
 from src.core.services.audit_helpers import make_auditor
 
 logger = logging.getLogger(__name__)
@@ -63,10 +64,9 @@ def get_stored_gh_token() -> str | None:
 def _read_gh_token_from_dotenv() -> str | None:
     """Read GH_TOKEN directly from the project .env file."""
     try:
-        # Find project root — look for .env relative to this package
-        # src/core/services/git/ops.py → 4 levels up → project root
-        ops_dir = Path(__file__).resolve().parent
-        project_root = ops_dir.parent.parent.parent.parent
+        project_root = get_project_root()
+        if project_root is None:
+            return None
         env_file = project_root / ".env"
         if not env_file.exists():
             return None
@@ -95,7 +95,7 @@ def store_gh_token(token: str, project_root: Path | None = None) -> None:
     Args:
         token: The GitHub OAuth token.
         project_root: Project root directory (for .env file).
-                      If None, derived from this file's location.
+                      If None, the project the app was started for.
     """
     import os
 
@@ -105,8 +105,10 @@ def store_gh_token(token: str, project_root: Path | None = None) -> None:
 
     # 2. Persist to .env file
     if project_root is None:
-        ops_dir = Path(__file__).resolve().parent
-        project_root = ops_dir.parent.parent.parent.parent
+        project_root = get_project_root()
+    if project_root is None:
+        logger.warning("No project root — GH_TOKEN kept for this process only")
+        return
 
     env_file = project_root / ".env"
     try:

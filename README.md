@@ -98,7 +98,37 @@ same core:
 
 ---
 
+## Install (beta)
+
+Needs Python 3.11+ on Linux, macOS or WSL. [uv](https://docs.astral.sh/uv/) installs it as a
+standalone tool, in its own environment:
+
+```bash
+uv tool install "devops-control-plane[web] @ git+https://github.com/cyberpunk042/devops-control-plane"
+```
+
+Then, in the folder of the project you want to manage:
+
+```bash
+controlplane detect
+controlplane web
+```
+
+`[web]` adds the dashboard. Leave it out for the command line only.
+
+With pip, use an environment made for it, **not your project's own**. The package installs a
+top-level module named `src`, which can hide your project's `src` folder:
+
+```bash
+python3 -m venv ~/.venvs/controlplane
+~/.venvs/controlplane/bin/pip install "devops-control-plane[web] @ git+https://github.com/cyberpunk042/devops-control-plane"
+```
+
+---
+
 ## Quick Start
+
+To work on the control plane itself:
 
 ```bash
 # Clone and install
@@ -118,7 +148,7 @@ pip install -e ".[dev]"
 ./manage.sh web
 ```
 
-See [docs/QUICKSTART.md](docs/QUICKSTART.md) for the full setup guide.
+See [docs/QUICKSTART.md](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/QUICKSTART.md) for the full setup guide.
 
 ---
 
@@ -142,16 +172,16 @@ Global flags: `--verbose`, `--quiet`, `--config <path>`, `--json`
 
 | Document | Description |
 |----------|-------------|
-| [QUICKSTART.md](docs/QUICKSTART.md) | Setup guide |
-| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | System architecture and file layout |
-| [DESIGN.md](docs/DESIGN.md) | Design philosophy and principles |
-| [WEB_ADMIN.md](docs/WEB_ADMIN.md) | Web dashboard guide |
-| [PAGES.md](docs/PAGES.md) | Pages builder system |
-| [VAULT.md](docs/VAULT.md) | Vault & secrets encryption |
-| [CONTENT.md](docs/CONTENT.md) | Content management |
-| [STACKS.md](docs/STACKS.md) | Stack definitions |
-| [ADAPTERS.md](docs/ADAPTERS.md) | Adapter protocol |
-| [DEVELOPMENT.md](docs/DEVELOPMENT.md) | Developer setup |
+| [QUICKSTART.md](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/QUICKSTART.md) | Setup guide |
+| [ARCHITECTURE.md](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/ARCHITECTURE.md) | System architecture and file layout |
+| [DESIGN.md](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/DESIGN.md) | Design philosophy and principles |
+| [WEB_ADMIN.md](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/WEB_ADMIN.md) | Web dashboard guide |
+| [PAGES.md](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/PAGES.md) | Pages builder system |
+| [VAULT.md](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/VAULT.md) | Vault & secrets encryption |
+| [CONTENT.md](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/CONTENT.md) | Content management |
+| [STACKS.md](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/STACKS.md) | Stack definitions |
+| [ADAPTERS.md](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/ADAPTERS.md) | Adapter protocol |
+| [DEVELOPMENT.md](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/DEVELOPMENT.md) | Developer setup |
 
 ---
 
@@ -163,7 +193,7 @@ make check    # lint + types + tests
 make test     # pytest only
 ```
 
-See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for the full development guide.
+See [docs/DEVELOPMENT.md](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/DEVELOPMENT.md) for the full development guide.
 
 ---
 

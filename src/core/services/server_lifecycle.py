@@ -390,8 +390,9 @@ def request_restart(project_root: Path, *, new_cwd: str | None = None) -> dict:
     """Request a graceful server restart.
 
     Writes a ``.restart-signal`` file (optionally with a new CWD)
-    and exits the process with code 42.  The ``manage.sh`` wrapper
-    catches this exit code and re-launches the server.
+    and shuts the server down.  Under ``manage.sh`` the process exits
+    with code 42 and the wrapper re-launches it; otherwise the process
+    replaces itself with a new server.
 
     If ``new_cwd`` is a different directory, this function attempts
     to ``os.rename()`` the project folder before exiting.
@@ -401,8 +402,7 @@ def request_restart(project_root: Path, *, new_cwd: str | None = None) -> dict:
         new_cwd: Optional new CWD to restart into (e.g. after folder rename).
 
     Returns:
-        This function never returns — it calls ``os._exit(42)``.
-        The dict return type is for error responses only.
+        A result for the HTTP response; the restart follows shortly after.
     """
     signal_path = project_root / _RESTART_SIGNAL_FILE
     current_cwd = str(project_root)
@@ -457,8 +457,9 @@ def request_restart(project_root: Path, *, new_cwd: str | None = None) -> dict:
     logger.info("Scheduling restart (exit code %d)", _RESTART_EXIT_CODE)
 
     # Set the restart flag so the signal handler knows to exit with 42
-    global _restart_requested
+    global _restart_requested, _restart_cwd
     _restart_requested = True
+    _restart_cwd = new_cwd or current_cwd
 
     # Schedule a SIGTERM to ourselves — this triggers the graceful
     # shutdown handler which will exit with code 42 (not 0).
@@ -480,6 +481,30 @@ def request_restart(project_root: Path, *, new_cwd: str | None = None) -> dict:
 
 # Module-level flag: True when a restart has been requested via API
 _restart_requested = False
+_restart_cwd = ""
+
+# Set by manage.sh, which re-launches the server itself
+_SUPERVISED_ENV = "DCP_SUPERVISED"
+
+
+def _restart_in_place() -> None:
+    """Replace this process with a fresh server, started the same way.
+
+    Returns only if that fails.
+    """
+    try:
+        os.chdir(_restart_cwd)
+        Path(_RESTART_SIGNAL_FILE).unlink(missing_ok=True)
+        # Werkzeug lets child processes inherit the listening socket. The new
+        # server would inherit it too, and find its own port occupied.
+        server_fd = os.environ.pop("WERKZEUG_SERVER_FD", "")
+        if server_fd:
+            os.set_inheritable(int(server_fd), False)
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os.execv(sys.executable, [sys.executable, *sys.orig_argv[1:]])
+    except OSError:
+        logger.exception("Could not restart the server")
 
 
 def install_signal_handlers() -> None:
@@ -489,8 +514,8 @@ def install_signal_handlers() -> None:
     Ensures vault auto-lock, SSE cleanup, and event bus flush
     happen before the process exits.
 
-    If ``_restart_requested`` is set, exits with code 42 instead of 0
-    so that ``manage.sh`` catches it and re-launches the server.
+    If ``_restart_requested`` is set, restarts in place, or under
+    ``manage.sh`` exits with code 42 so that it re-launches the server.
     """
     def _graceful_shutdown(signum: int, frame: object) -> None:
         sig_name = signal.Signals(signum).name
@@ -534,6 +559,10 @@ def install_signal_handlers() -> None:
                 logger.debug("PID file cleared on shutdown")
         except Exception:
             pass
+
+        if _restart_requested and not os.environ.get(_SUPERVISED_ENV):
+            logger.info("Graceful shutdown complete — restarting")
+            _restart_in_place()
 
         # Exit with 42 if restart was requested, 0 otherwise
         exit_code = _RESTART_EXIT_CODE if _restart_requested else 0

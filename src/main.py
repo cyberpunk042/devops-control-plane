@@ -433,7 +433,16 @@ def health(ctx: click.Context, as_json: bool) -> None:
 @click.pass_context
 def web(ctx: click.Context, host: str | None, port: int | None, mock: bool, timing: bool, debug_startup: bool) -> None:
     "Start the web admin dashboard."
-    from src.ui.web.server import create_app, run_server
+    try:
+        from src.ui.web.server import create_app, run_server
+    except ModuleNotFoundError as exc:
+        if exc.name != "flask":
+            raise
+        raise click.ClickException(
+            "The web dashboard needs the 'web' extra. Install it with one of:\n"
+            '  uv tool install "devops-control-plane[web]"\n'
+            '  pip install "devops-control-plane[web]"'
+        ) from exc
 
     config_path: Path | None = ctx.obj.get("config_path")
     if config_path is None:
