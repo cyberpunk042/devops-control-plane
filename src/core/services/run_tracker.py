@@ -11,6 +11,9 @@ Both ensure:
   - Run is recorded to local ephemeral storage (.state/runs.jsonl)
   - run_id is available for referencing
 
+The timeline does not read this file. Routes report to it through the event
+store (``events.tracked`` / ``events.emit``).
+
 Fail-safe: tracking failures never break the wrapped action.
 """
 
@@ -167,7 +170,7 @@ def tracked_run(
 
     The run dict is a mutable bag — set ``status``, ``summary``, or any
     other fields before the ``with`` block exits.  On exit the Run is
-    recorded to the ledger and an SSE event fires.
+    recorded to .state/runs.jsonl and an SSE event fires.
     """
     from src.core.services.ledger.models import Run
     from src.core.services.ledger.worktree import current_head_sha, current_user
@@ -223,7 +226,8 @@ def tracked_run(
         yield run_bag
     except Exception as exc:
         run_bag["status"] = "failed"
-        run_bag.setdefault("summary", str(exc))
+        given = run_bag.get("summary")
+        run_bag["summary"] = f"{given}: {exc}" if given else str(exc)
         raise
     finally:
         duration_ms = int((time.time() - t0) * 1000)
@@ -241,7 +245,7 @@ def tracked_run(
         if isinstance(bag_metadata, dict) and bag_metadata:
             run_model.metadata.update(bag_metadata)
 
-        # Store chain info in metadata (RunsAdapter reads these)
+        # Store chain info in metadata
         _chain_id = run_bag.get("_chain_id") or chain_id
         _chain_role = run_bag.get("_chain_role") or chain_role
         _chain_parent = run_bag.get("_chain_parent_ref") or chain_parent_ref
@@ -276,15 +280,6 @@ def tracked_run(
             "metadata": run_model.metadata or {},
         })
 
-        # Invalidate timeline source so SSE pushes the new run to the frontend
-        try:
-            from flask import current_app
-            mediator = current_app.config.get("MEDIATOR")
-            if mediator:
-                mediator.invalidate("timeline.source.runs")
-        except Exception:
-            pass
-
 
 # ═══════════════════════════════════════════════════════════════════════
 #  Decorator — run_tracked()
@@ -297,7 +292,6 @@ def run_tracked(
     *,
     summary_key: str = "summary",
     ok_key: str = "ok",
-    chain_domain: str | None = None,
 ):
     """Decorator for Flask route handlers that should create a Run.
 
@@ -315,7 +309,7 @@ def run_tracked(
       3. Calls the original handler
       4. Inspects the Flask response to extract result data
       5. Sets status from result (ok/failed)
-      6. Records to ledger
+      6. Records to .state/runs.jsonl
       7. Adds ``run_id`` to the response JSON
 
     Fail-safe: if Run tracking fails at any point, the original
@@ -333,20 +327,7 @@ def run_tracked(
                 # Can't get project root — skip tracking, run handler normally
                 return fn(*args, **kwargs)
 
-            # Resolve chain context if a domain is specified
-            _cid = None
-            _crole = "step"
-            if chain_domain:
-                try:
-                    from src.core.engine.chain_context import get_chain
-                    _cid = get_chain(chain_domain)
-                except Exception:
-                    pass
-
-            with tracked_run(
-                project_root, run_type, subtype,
-                chain_id=_cid, chain_role=_crole if _cid else None,
-            ) as run:
+            with tracked_run(project_root, run_type, subtype) as run:
                 # Call the original handler
                 response = fn(*args, **kwargs)
 

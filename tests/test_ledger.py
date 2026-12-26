@@ -393,7 +393,49 @@ class TestRunHistory:
             with tracked_run(repo, "deploy", "deploy:k8s"):
                 raise RuntimeError("boom")
 
-        assert [r["status"] for r in load_runs(repo)] == ["failed"]
+        (run,) = load_runs(repo)
+        assert run["status"] == "failed"
+        assert run["summary"] == "boom"
+
+    def test_failure_keeps_a_given_summary(self, tmp_path: Path):
+        from src.core.services.run_tracker import load_runs, tracked_run
+        repo = _init_test_repo(tmp_path / "repo")
+
+        with pytest.raises(RuntimeError, match="boom"):
+            with tracked_run(repo, "script", "script:x", summary="Nightly report"):
+                raise RuntimeError("boom")
+
+        assert load_runs(repo)[0]["summary"] == "Nightly report: boom"
+
+    def test_run_tracked_route(self, tmp_path: Path):
+        """The decorator records the route's result and returns the run id."""
+        from flask import Flask, jsonify
+
+        from src.core.services.run_tracker import get_run_local, run_tracked
+        repo = _init_test_repo(tmp_path / "repo")
+        app = Flask(__name__)
+        app.config["PROJECT_ROOT"] = repo
+
+        @app.route("/ok")
+        @run_tracked("git", "git:commit")
+        def ok():
+            return jsonify({"ok": True, "summary": "Committed", "hash": "abc"})
+
+        @app.route("/bad")
+        @run_tracked("git", "git:push")
+        def bad():
+            return jsonify({"ok": False, "error": "no remote"}), 400
+
+        good = get_run_local(repo, app.test_client().get("/ok").get_json()["run_id"])
+        assert good is not None
+        assert (good["status"], good["summary"]) == ("ok", "Committed")
+        assert good["metadata"] == {"hash": "abc"}
+
+        response = app.test_client().get("/bad")
+        assert response.status_code == 400
+        failed = get_run_local(repo, response.get_json()["run_id"])
+        assert failed is not None
+        assert (failed["status"], failed["summary"]) == ("failed", "no remote")
 
     def test_get_run_not_found(self, tmp_path: Path):
         """Unknown run_id → None, also when nothing was ever recorded."""

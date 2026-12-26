@@ -227,7 +227,7 @@ overrides), web routes (dev mode badge).
 
 ---
 
-### `run_tracker.py` — Run Tracking (379 lines · 26 consumers)
+### `run_tracker.py` — Run Tracking
 
 Decorator + context manager for wrapping any action as a tracked "Run".
 Persists runs to `.state/runs.jsonl` and publishes SSE events.
@@ -257,7 +257,8 @@ def k8s_apply():
 # Pattern 2: Context manager (for service functions)
 with tracked_run(root, "deploy", "deploy:k8s", summary="Apply manifests") as run:
     result = k8s_ops.k8s_apply(root, path)
-    run["result"] = result
+    run["summary"] = result.get("summary", "")
+    run["status"] = "ok" if result.get("ok") else "failed"
 ```
 
 **Functions:**
@@ -269,12 +270,16 @@ with tracked_run(root, "deploy", "deploy:k8s", summary="Apply manifests") as run
 | `load_runs(root, n=50)` | Load latest N runs from runs.jsonl |
 | `get_run_local(root, run_id)` | Get single run by ID |
 
-**SSE integration:** Publishes `run:start` and `run:done` events
+**SSE integration:** Publishes `run:started` and `run:completed` events
 on the EventBus. The decorator also injects `run_id` into the JSON
 response body.
 
 **Persistence:** Runs are appended to `.state/runs.jsonl` (JSONL format,
-capped at 200 entries).
+capped at 200 entries). The timeline does not read this file; routes reach it
+through the event store (`events.tracked`, `events.emit`).
+
+**Used by:** `scripts/executor.py` runs scripts inside `tracked_run`. No route
+uses `run_tracked` today; routes use `@tracked`.
 
 ---
 
