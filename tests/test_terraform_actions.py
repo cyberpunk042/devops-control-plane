@@ -11,29 +11,25 @@ from __future__ import annotations
 
 import json
 import subprocess
-import textwrap
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
-import pytest
-
+from src.core.services.terraform.actions import (
+    terraform_apply,
+    terraform_destroy,
+    terraform_fmt,
+    terraform_init,
+    terraform_output,
+    terraform_workspace_select,
+)
 from src.core.services.terraform.ops import (
     _run_terraform,
     _terraform_available,
-    terraform_validate,
     terraform_plan,
     terraform_state,
+    terraform_validate,
     terraform_workspaces,
 )
-from src.core.services.terraform.actions import (
-    terraform_init,
-    terraform_apply,
-    terraform_output,
-    terraform_destroy,
-    terraform_workspace_select,
-    terraform_fmt,
-)
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  Helpers
@@ -162,7 +158,7 @@ class TestTerraformApply:
     """terraform_apply() tests."""
 
     def test_success(self, tmp_path: Path):
-        tf_dir = _make_initialized(tmp_path)
+        _make_initialized(tmp_path)
         with patch("src.core.services.terraform.actions._terraform_available",
                     return_value=_cli_available()), \
              patch("src.core.services.terraform.actions._run_terraform",
@@ -182,7 +178,7 @@ class TestTerraformApply:
             assert "not initialized" in result["error"].lower()
 
     def test_auto_approve_flag(self, tmp_path: Path):
-        tf_dir = _make_initialized(tmp_path)
+        _make_initialized(tmp_path)
         with patch("src.core.services.terraform.actions._terraform_available",
                     return_value=_cli_available()), \
              patch("src.core.services.terraform.actions._run_terraform",
@@ -192,7 +188,7 @@ class TestTerraformApply:
             assert "-auto-approve" in call_args
 
     def test_timeout(self, tmp_path: Path):
-        tf_dir = _make_initialized(tmp_path)
+        _make_initialized(tmp_path)
         with patch("src.core.services.terraform.actions._terraform_available",
                     return_value=_cli_available()), \
              patch("src.core.services.terraform.actions._run_terraform",
@@ -206,7 +202,7 @@ class TestTerraformPlan:
     """terraform_plan() tests."""
 
     def test_success(self, tmp_path: Path):
-        tf_dir = _make_initialized(tmp_path)
+        _make_initialized(tmp_path)
         with patch("src.core.services.terraform.ops._terraform_available",
                     return_value=_cli_available()), \
              patch("src.core.services.terraform.ops._run_terraform",
@@ -226,7 +222,7 @@ class TestTerraformPlan:
             assert "not initialized" in result["error"].lower()
 
     def test_var_file(self, tmp_path: Path):
-        tf_dir = _make_initialized(tmp_path)
+        _make_initialized(tmp_path)
         with patch("src.core.services.terraform.ops._terraform_available",
                     return_value=_cli_available()), \
              patch("src.core.services.terraform.ops._run_terraform",
@@ -244,7 +240,7 @@ class TestTerraformDestroy:
     """terraform_destroy() tests."""
 
     def test_success(self, tmp_path: Path):
-        tf_dir = _make_initialized(tmp_path)
+        _make_initialized(tmp_path)
         with patch("src.core.services.terraform.actions._terraform_available",
                     return_value=_cli_available()), \
              patch("src.core.services.terraform.actions._run_terraform",
@@ -261,7 +257,7 @@ class TestTerraformDestroy:
             assert "not initialized" in result["error"].lower()
 
     def test_auto_approve_flag(self, tmp_path: Path):
-        tf_dir = _make_initialized(tmp_path)
+        _make_initialized(tmp_path)
         with patch("src.core.services.terraform.actions._terraform_available",
                     return_value=_cli_available()), \
              patch("src.core.services.terraform.actions._run_terraform",
@@ -275,7 +271,7 @@ class TestTerraformOutput:
     """terraform_output() tests."""
 
     def test_json_parsed(self, tmp_path: Path):
-        tf_dir = _make_initialized(tmp_path)
+        _make_initialized(tmp_path)
         mock_output = json.dumps({
             "vpc_id": {"value": "vpc-123", "type": "string", "sensitive": False},
             "db_password": {"value": "***", "type": "string", "sensitive": True},
@@ -291,7 +287,7 @@ class TestTerraformOutput:
             assert result["outputs"]["db_password"]["sensitive"] is True
 
     def test_no_outputs(self, tmp_path: Path):
-        tf_dir = _make_initialized(tmp_path)
+        _make_initialized(tmp_path)
         with patch("src.core.services.terraform.actions._terraform_available",
                     return_value=_cli_available()), \
              patch("src.core.services.terraform.actions._run_terraform",

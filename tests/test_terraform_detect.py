@@ -14,12 +14,11 @@ from unittest.mock import patch
 import pytest
 
 from src.core.services.terraform.ops import (
-    terraform_status,
     _classify_tf_file,
     _find_tf_root,
+    terraform_status,
 )
 from src.core.services.terraform_generate import generate_terraform
-
 
 # ═══════════════════════════════════════════════════════════════════
 #  Helpers

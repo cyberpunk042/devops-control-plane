@@ -14,11 +14,9 @@ from unittest.mock import patch
 
 import pytest
 
-from src.core.services.wizard_setup import setup_terraform
-from src.core.services.wizard_setup import delete_generated_configs
 from src.core.services.terraform.ops import terraform_status
 from src.core.services.terraform_generate import generate_terraform
-
+from src.core.services.wizard_setup import delete_generated_configs, setup_terraform
 
 # ═══════════════════════════════════════════════════════════════════
 #  Helpers

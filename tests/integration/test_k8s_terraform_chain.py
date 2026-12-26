@@ -11,8 +11,9 @@ Spec grounding:
 
 from __future__ import annotations
 
-import pytest
 from pathlib import Path
+
+import pytest
 
 from src.core.services.terraform_generate import generate_terraform_k8s
 

@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import pytest
 import yaml
-from pathlib import Path
 
 from src.core.services.generators.github_workflow import generate_terraform_ci
 

@@ -10,13 +10,14 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+from src.core.services.audit_helpers import make_auditor
+
 from .ops import (
-    _run_terraform,
-    _terraform_available,
     _find_tf_root,
     _parse_plan_output,
+    _run_terraform,
+    _terraform_available,
 )
-from src.core.services.audit_helpers import make_auditor
 
 _audit = make_auditor("terraform")
 
