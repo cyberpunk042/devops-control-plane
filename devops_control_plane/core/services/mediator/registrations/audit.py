@@ -116,7 +116,7 @@ def register_audit(mediator: QueryMediator) -> None:
         persist=True,
         mtime_paths=[
             "project.yml", f"{source_dir(root)}/", "Dockerfile",
-            "docker-compose.yml", "docker-compose.yaml",
+            "docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml",
             ".github/workflows/", "Makefile",
         ],
     ))

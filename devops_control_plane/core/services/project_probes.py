@@ -17,6 +17,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from devops_control_plane.core.services.docker.detect import find_compose_file
+
 logger = logging.getLogger(__name__)
 
 
@@ -185,12 +187,7 @@ def probe_docker(root: Path) -> dict:
     """Check Docker setup."""
     _has_cli = has_cmd("docker")
     has_dockerfile = (root / "Dockerfile").is_file()
-    has_compose = any([
-        (root / "docker-compose.yml").is_file(),
-        (root / "docker-compose.yaml").is_file(),
-        (root / "compose.yml").is_file(),
-        (root / "compose.yaml").is_file(),
-    ])
+    has_compose = find_compose_file(root) is not None
     has_dockerignore = (root / ".dockerignore").is_file()
 
     if _has_cli and has_dockerfile:

@@ -9,6 +9,8 @@ from typing import Any
 
 from devops_control_plane.core.services.audit_helpers import make_auditor
 
+from .detect import _COMPOSE_FILENAMES, find_compose_file
+
 logger = logging.getLogger(__name__)
 
 
@@ -67,6 +69,15 @@ def generate_dockerignore(project_root: Path, stack_names: list[str]) -> dict:
     return {"ok": True, "file": result.model_dump()}
 
 
+def _compose_path(project_root: Path) -> str:
+    """Name of the project's Compose file, or the default one when it has none.
+
+    Docker Compose reads one file and ignores the others: never write a second.
+    """
+    existing = find_compose_file(project_root)
+    return existing.name if existing else "docker-compose.yml"
+
+
 def generate_compose(
     project_root: Path,
     modules: list[dict] | None = None,
@@ -91,19 +102,26 @@ def generate_compose(
         if modules is None:
             stacks = discover_stacks()
             detection = detect_modules(project, project_root, stacks)
-            modules = [m.model_dump() for m in detection.modules]
+            modules = [
+                {**m.model_dump(), "effective_stack": m.effective_stack}
+                for m in detection.modules
+            ]
 
     from devops_control_plane.core.services.generators.compose import generate_compose as _gen
 
     result = _gen(project_root, modules, project_name=project_name)
     if result is None:
-        return {"error": "No eligible modules for compose generation"}
+        return {
+            "error": "No module can run as a service: each needs a Dockerfile, "
+            "or a stack that one can be generated for",
+        }
+    result.path = _compose_path(project_root)
 
     _audit(
         "📝 Compose Generated",
-        f"Generated docker-compose.yml ({len(modules)} module(s))",
+        f"Generated {result.path} ({len(modules)} module(s))",
         action="generated",
-        target="docker-compose.yml",
+        target=result.path,
         after_state={"modules": len(modules), "project_name": project_name or "(auto)"},
     )
     return {"ok": True, "file": result.model_dump()}
@@ -239,8 +257,9 @@ def generate_compose_from_wizard(
         allow_unicode=True,
     )
 
+    compose_path = _compose_path(project_root)
     file_data = GeneratedFile(
-        path="docker-compose.yml",
+        path=compose_path,
         content=content,
         overwrite=False,
         reason=f"Compose wizard: {len(compose['services'])} service(s)",
@@ -248,7 +267,7 @@ def generate_compose_from_wizard(
 
     # Compute diff if the file already exists on disk
     diff_detail: dict[str, Any] = {
-        "file": "docker-compose.yml",
+        "file": compose_path,
         "services": list(compose["services"].keys()),
     }
     before_state = None
@@ -256,7 +275,7 @@ def generate_compose_from_wizard(
         from devops_control_plane.core.context import get_project_root
         root = get_project_root()
         if root:
-            existing = root / "docker-compose.yml"
+            existing = root / compose_path
             if existing.is_file():
                 import difflib
                 old_content = existing.read_text(encoding="utf-8", errors="ignore")
@@ -264,8 +283,8 @@ def generate_compose_from_wizard(
                 new_lines_list = content.splitlines()
                 diff_lines = list(difflib.unified_diff(
                     old_lines_list, new_lines_list,
-                    fromfile="a/docker-compose.yml",
-                    tofile="b/docker-compose.yml",
+                    fromfile=f"a/{compose_path}",
+                    tofile=f"b/{compose_path}",
                     lineterm="",
                 ))
                 added = sum(1 for line in diff_lines if line.startswith("+") and not line.startswith("+++"))
@@ -282,10 +301,10 @@ def generate_compose_from_wizard(
 
     _audit(
         "📝 Compose Wizard Generated",
-        f"Generated docker-compose.yml ({len(compose['services'])} service(s) via wizard)"
+        f"Generated {compose_path} ({len(compose['services'])} service(s) via wizard)"
         + (f" — +{diff_detail.get('lines_added', 0)} -{diff_detail.get('lines_removed', 0)} lines" if "diff" in diff_detail else ""),
         action="generated",
-        target="docker-compose.yml",
+        target=compose_path,
         detail=diff_detail,
         before_state=before_state,
         after_state={
@@ -320,9 +339,19 @@ def write_generated_file(project_root: Path, file_data: dict) -> dict:
     if not target.is_relative_to(project_root.resolve()):
         return {"error": f"Path traversal outside project root: {rel_path}"}
 
+    if target.name in _COMPOSE_FILENAMES:
+        existing = find_compose_file(target.parent)
+        if existing and existing.name != target.name:
+            return {
+                "error": f"This project already has a Compose file: {existing.name}. "
+                "Docker Compose would ignore one of the two",
+                "path": rel_path,
+                "written": False,
+            }
+
     if target.exists() and not overwrite:
         return {
-            "error": f"File already exists: {rel_path} (use overwrite=true to replace)",
+            "error": f"File already exists: {rel_path}. It was left as it is",
             "path": rel_path,
             "written": False,
         }

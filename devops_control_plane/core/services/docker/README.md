@@ -1002,7 +1002,7 @@ def write_generated_file(project_root, file_data):
 
     # Safety 2: overwrite guard
     if target.exists() and not overwrite:
-        return {"error": f"File already exists: {rel_path} (use overwrite=true)"}
+        return {"error": f"File already exists: {rel_path}. It was left as it is"}
 
     # Capture old content for diff
     was_override = target.exists()

@@ -69,6 +69,7 @@ def setup_docker(root: Path, data: dict) -> dict:
         dockerignore, registry, image_name, build_args.
     """
     from devops_control_plane.core.services.devops import cache as devops_cache
+    from devops_control_plane.core.services.docker.detect import find_compose_file
 
     base_image = data.get("base_image", "python:3.12-slim")
     workdir = data.get("workdir", "/app")
@@ -112,7 +113,7 @@ def setup_docker(root: Path, data: dict) -> dict:
     files_created.append("Dockerfile")
 
     if compose:
-        compose_dest = root / "docker-compose.yml"
+        compose_dest = find_compose_file(root) or root / "docker-compose.yml"
         if not compose_dest.exists() or overwrite:
             name = root.name.replace(" ", "-").lower()
             compose_dest.write_text(
@@ -127,7 +128,7 @@ def setup_docker(root: Path, data: dict) -> dict:
                 f"      - .:{workdir}\n"
                 f"    restart: unless-stopped\n"
             )
-            files_created.append("docker-compose.yml")
+            files_created.append(compose_dest.name)
 
     if dockerignore:
         ignore_dest = root / ".dockerignore"

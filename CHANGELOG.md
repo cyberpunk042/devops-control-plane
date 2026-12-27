@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `packages outdated` no longer lists the project itself when PyPI has another package with its name
 - `packages install` uses the Gradle wrapper of the project, and a command that takes too long is
   reported instead of crashing
+- `docker generate compose`, the Compose wizard and the setup wizard use the project's Compose file, under
+  any of its four names, instead of writing a second one that Docker Compose ignores
+- `docker generate compose` gives each service its own port and image, sets `NODE_ENV` for Node only, and
+  leaves out documentation and libraries
 - Dependencies window: installing or removing packages of another language no longer runs pip
 
 ## [0.2.0b4] - 2026-12-27

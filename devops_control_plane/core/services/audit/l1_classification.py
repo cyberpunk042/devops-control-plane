@@ -18,6 +18,7 @@ from devops_control_plane.core.services.audit.catalog import (
     classify_deps,
 )
 from devops_control_plane.core.services.audit.l1_parsers import PARSERS as _PARSERS
+from devops_control_plane.core.services.docker.detect import find_compose_file
 
 logger = logging.getLogger(__name__)
 
@@ -264,8 +265,7 @@ def l1_structure(project_root: Path) -> dict:
             or (project_root / "Jenkinsfile").is_file()
             or (project_root / ".circleci").is_dir(),
         "has_docker": (project_root / "Dockerfile").is_file()
-            or (project_root / "docker-compose.yml").is_file()
-            or (project_root / "docker-compose.yaml").is_file(),
+            or find_compose_file(project_root) is not None,
     }
 
     # Detect entrypoints
