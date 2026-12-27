@@ -123,12 +123,12 @@ Handles the complexity of real-world solutions:
 
 The goal is that every capability is accessible from all three interfaces, all
 driving the same core services. Today the dashboard offers the most: the setup
-wizard and chat, for example, only exist there. `manage.sh` is a
-menu for a checkout of this repository.
+wizard and chat, for example, only exist there. The menu is made from the
+commands, so it has all of them.
 
 | Interface | How | Best For |
 |---|---|---|
-| `./manage.sh` | Interactive terminal menu | Daily ops, guided workflows |
+| Menu | `controlplane menu`, or `./manage.sh` in a checkout | Daily ops, finding a command |
 | CLI | `controlplane <command>` | Scripting, CI, automation |
 | Web Dashboard | Flask SPA at localhost | Visual management, content, setup wizard |
 
@@ -146,7 +146,7 @@ Stack, Environment, Action), it does not belong in the system.
 
 ### 4.2 Thin interfaces, thick core
 
-Interface layers (CLI, Web, manage.sh) are thin wrappers. Core services
+Interface layers (CLI, menu, Web) are thin wrappers. Core services
 contain all domain logic and are channel-independent.
 
 ### 4.3 Dependency direction

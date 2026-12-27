@@ -21,6 +21,7 @@ from devops_control_plane.core.observability.logging_config import setup_logging
 from devops_control_plane.ui.cli.audit import audit
 from devops_control_plane.ui.cli.backup import backup
 from devops_control_plane.ui.cli.ci import ci
+from devops_control_plane.ui.cli.config import env as config_env, module as config_module
 from devops_control_plane.ui.cli.content import content
 from devops_control_plane.ui.cli.dns import dns
 from devops_control_plane.ui.cli.docker import docker
@@ -28,6 +29,7 @@ from devops_control_plane.ui.cli.docs import docs
 from devops_control_plane.ui.cli.git import git
 from devops_control_plane.ui.cli.infra import infra
 from devops_control_plane.ui.cli.k8s import k8s
+from devops_control_plane.ui.cli.menu import menu
 from devops_control_plane.ui.cli.metrics import metrics
 from devops_control_plane.ui.cli.packages import packages
 from devops_control_plane.ui.cli.pages import pages
@@ -236,7 +238,11 @@ def status(ctx: click.Context, as_json: bool) -> None:
 
 @cli.group()
 def config() -> None:
-    """Project configuration commands."""
+    """Check project.yml, and change its modules and environments."""
+
+
+config.add_command(config_module)
+config.add_command(config_env)
 
 
 @config.command("check")
@@ -376,11 +382,12 @@ def run(
         environment=environment,
         dry_run=dry_run,
         mock_mode=mock,
+        has_terminal=not as_json,
     )
 
     if as_json:
         click.echo(json.dumps(result.to_dict(), indent=2))
-        if result.report and result.report.failed > 0:
+        if result.error or (result.report and result.report.failed > 0):
             sys.exit(1)
         return
 
@@ -569,6 +576,7 @@ def web(ctx: click.Context, host: str | None, port: int | None, mock: bool, timi
 # ── Register sub-command groups from devops_control_plane/ui/cli/ ──────────────────
 
 
+cli.add_command(menu)
 cli.add_command(vault)
 cli.add_command(content)
 cli.add_command(pages)

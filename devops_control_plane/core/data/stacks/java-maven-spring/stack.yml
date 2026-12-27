@@ -22,6 +22,7 @@ capabilities:
     adapter: shell
     command: "mvn spring-boot:run"
     description: "Run Spring Boot app"
+    interactive: true
   - name: test
     adapter: shell
     command: "mvn test"

@@ -363,7 +363,9 @@
             });
 
             if (result.success) {
-                toast(`Restored ${result.restored.length} file(s)`, 'success');
+                const failed = (result.failed || []).map(f => f.path);
+                toast(`Restored ${result.restored.length} file(s)${failed.length ? `. Failed: ${failed.join(', ')}` : ''}`,
+                    failed.length ? 'error' : 'success');
                 archiveRefreshTree();
                 contentLoaded = false;
             } else {

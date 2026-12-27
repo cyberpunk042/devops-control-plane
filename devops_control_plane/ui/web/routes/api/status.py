@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import threading
 from pathlib import Path
 
 from flask import current_app, jsonify, request
@@ -12,6 +13,9 @@ from devops_control_plane.ui.web.helpers import project_root as _project_root
 from . import api_bp
 
 logger = logging.getLogger(__name__)
+
+# Two runs at once in the same folders would get in each other's way
+_run_lock = threading.Lock()
 
 
 def _config_path() -> Path | None:
@@ -65,14 +69,22 @@ def api_run():  # type: ignore[no-untyped-def]
     dry_run = data.get("dry_run", False)
     mock_mode = data.get("mock", current_app.config.get("MOCK_MODE", False))
 
-    result = run_automation(
-        capability=capability,
-        config_path=_config_path(),
-        modules=modules,
-        environment=environment,
-        dry_run=dry_run,
-        mock_mode=mock_mode,
-    )
+    executes = not (dry_run or mock_mode)
+    if executes and not _run_lock.acquire(blocking=False):
+        return jsonify({"error": "Another command is still running. Wait for it to finish."}), 409
+    try:
+        result = run_automation(
+            capability=capability,
+            config_path=_config_path(),
+            modules=modules,
+            environment=environment,
+            dry_run=dry_run,
+            mock_mode=mock_mode,
+            has_terminal=False,
+        )
+    finally:
+        if executes:
+            _run_lock.release()
 
     if result.error:
         return jsonify({"error": result.error}), 400

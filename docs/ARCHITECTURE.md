@@ -8,7 +8,7 @@ How the control plane is organised, how data flows, and where to find the code.
 
 | Layer | Where | Role |
 |---|---|---|
-| **Interfaces** | `ui/cli/`, `ui/web/`, `manage.sh` | Read the input, call a service, show the result |
+| **Interfaces** | `ui/cli/` with its menu, `ui/web/` | Read the input, call a service, show the result |
 | **Services** | `core/services/` | All the business logic, one package for each domain |
 | **Use cases and engine** | `core/use_cases/`, `core/engine/` | Detection, status and `run` |
 | **Adapters** | `adapters/` | Run the actions of `run` with a tool |

@@ -143,6 +143,7 @@ def get_capabilities(
     """
     from devops_control_plane.core.config.stack_loader import discover_stacks
     from devops_control_plane.core.engine.executor import _resolve_stack
+    from devops_control_plane.core.services.detection import detect_modules
 
     if config_path is None:
         config_path = find_project_file(project_root)
@@ -154,8 +155,9 @@ def get_capabilities(
 
     capabilities: dict[str, dict] = {}
 
-    for m in project.modules:
-        stack_name = m.stack or ""
+    # The same modules and stacks as run_automation
+    for m in detect_modules(project, config_path.parent.resolve(), stacks).modules:
+        stack_name = m.effective_stack if m.detected else ""
         stack = _resolve_stack(stack_name, stacks) if stack_name else None
         if stack is None:
             continue
@@ -165,6 +167,7 @@ def get_capabilities(
                 capabilities[cap.name] = {
                     "name": cap.name,
                     "description": cap.description,
+                    "interactive": False,
                     "modules": [],
                 }
             capabilities[cap.name]["modules"].append({
@@ -172,6 +175,8 @@ def get_capabilities(
                 "stack": stack.name,
                 "command": cap.command,
                 "adapter": cap.adapter or "shell",
+                "interactive": cap.interactive,
             })
+            capabilities[cap.name]["interactive"] |= cap.interactive
 
     return capabilities

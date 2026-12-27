@@ -78,6 +78,7 @@ def run_automation(
     dry_run: bool = False,
     mock_mode: bool = False,
     registry: AdapterRegistry | None = None,
+    has_terminal: bool = True,
 ) -> RunResult:
     """Execute an automation capability across project modules.
 
@@ -91,6 +92,8 @@ def run_automation(
         dry_run: If True, plan but don't execute.
         mock_mode: If True, use mock adapter responses.
         registry: Optional pre-configured adapter registry.
+        has_terminal: Whether commands that need one, such as a server or a
+            console, can run.
 
     Returns:
         RunResult with execution report.
@@ -134,6 +137,11 @@ def run_automation(
 
     # Filter to specific modules if requested
     if modules:
+        unknown = [name for name in modules if detection.get_module(name) is None]
+        if unknown:
+            names = ", ".join(m.name for m in target_modules) or "none"
+            result.error = f"Unknown module: {', '.join(unknown)}. In project.yml: {names}"
+            return result
         target_modules = [m for m in target_modules if m.name in modules]
 
     # Only target detected modules
@@ -149,6 +157,22 @@ def run_automation(
     if plan.total_actions == 0:
         result.error = f"No actions to execute: capability '{capability}' not found in any targeted module's stack."
         return result
+
+    interactive = [a for a in plan.actions if a.params.get("interactive")]
+    if interactive and not (dry_run or mock_mode):
+        names = ", ".join(str(a.for_module) for a in interactive)
+        if not has_terminal:
+            result.error = (
+                f"'{capability}' needs a terminal. Run it there: "
+                f"controlplane run {capability} -m {interactive[0].for_module}"
+            )
+            return result
+        if plan.total_actions > 1:
+            result.error = (
+                f"'{capability}' runs until you stop it, so it works on one module at a time. "
+                f"Choose with -m: {names}"
+            )
+            return result
 
     # ── Set up adapter registry ──────────────────────────────────
     if registry is None:
@@ -176,6 +200,8 @@ def run_automation(
         dry_run=dry_run,
     )
     result.report = report
+    if dry_run:  # nothing happened, so there is nothing to remember
+        return result
 
     # ── Persist state ────────────────────────────────────────────
     state_path = default_state_path(project_root)

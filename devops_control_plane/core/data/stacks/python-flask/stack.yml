@@ -41,3 +41,4 @@ capabilities:
     adapter: shell
     command: "flask run --debug"
     description: "Run Flask dev server"
+    interactive: true

@@ -23,6 +23,7 @@ capabilities:
     adapter: shell
     command: "mix phx.server"
     description: "Run Phoenix dev server"
+    interactive: true
   - name: migrate
     adapter: shell
     command: "mix ecto.migrate"

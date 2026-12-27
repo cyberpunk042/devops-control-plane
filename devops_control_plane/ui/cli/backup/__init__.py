@@ -118,7 +118,8 @@ def list_backups_cmd(ctx: click.Context, folder: str, check_release: bool, as_js
         git = " 📌" if b.get("git_tracked") else ""
         size_kb = b.get("size_bytes", 0) / 1024
         click.echo(f"   {b['filename']}{enc}{git}  ({size_kb:.0f} KB)")
-    click.echo()
+    archive = Path(folder) / ".backup" / backups[0]["filename"]
+    click.echo(f"\n   To restore: controlplane backup restore {archive}\n")
 
 
 @backup.command()
@@ -153,6 +154,113 @@ def preview(ctx: click.Context, path: str, as_json: bool) -> None:
         size_kb = f.get("size", 0) / 1024
         click.echo(f"   {f['path']:50s} [{f.get('type', '?'):6s}] {size_kb:7.1f} KB")
     click.echo()
+
+
+@backup.command()
+@click.argument("path")
+@click.argument("files", nargs=-1)
+@click.option("--keep-existing", is_flag=True, help="Only add missing files, replace nothing.")
+@click.option("--decrypt", is_flag=True, help="Decrypt the .enc files that are restored.")
+@click.option("--encrypt", is_flag=True, help="Encrypt the files that are restored.")
+@click.option("--dry-run", is_flag=True, help="Show what would be restored, and stop.")
+@click.option("--yes", "-y", is_flag=True, help="Don't ask before replacing files.")
+@click.option("--json-output", "--json", "as_json", is_flag=True,
+              help="Output as JSON. Restores only with --yes.")
+@click.pass_context
+def restore(
+    ctx: click.Context,
+    path: str,
+    files: tuple[str, ...],
+    keep_existing: bool,
+    decrypt: bool,
+    encrypt: bool,
+    dry_run: bool,
+    yes: bool,
+    as_json: bool,
+) -> None:
+    """Put the files of a backup back in the project.
+
+    PATH is the archive, as shown by 'backup create' and 'backup list'.
+    FILES are files or folders in it. Without them, everything is restored.
+
+    Examples:
+
+        controlplane backup restore docs/.backup/backup_20260101T120000.tar.gz
+
+        controlplane backup restore docs/.backup/backup_20260101T120000.tar.gz docs/guides
+    """
+    from devops_control_plane.core.services.backup.ops import (
+        import_backup,
+        plan_restore,
+        restore_backup,
+    )
+
+    def fail(message: str) -> None:
+        if as_json:
+            click.echo(json.dumps({"error": message}, indent=2))
+        else:
+            click.secho(f"❌ {message}", fg="red")
+        sys.exit(1)
+
+    if decrypt and encrypt:
+        fail("Choose --decrypt or --encrypt, not both")
+    if keep_existing and (decrypt or encrypt):
+        fail("--keep-existing doesn't work with --decrypt or --encrypt")
+
+    project_root = _resolve_project_root(ctx)
+    plan = plan_restore(
+        project_root, path, list(files),
+        keep_existing=keep_existing, decrypt=decrypt, encrypt=encrypt,
+    )
+    if "error" in plan:
+        fail(plan["error"])
+
+    if as_json and (dry_run or not yes):
+        click.echo(json.dumps({**plan, "restored": False}, indent=2))
+        return
+
+    if not as_json:
+        click.secho(f"\n♻️  {path}", fg="cyan", bold=True)
+        for title, names in (("New", plan["new"]), ("Replaced", plan["replaced"]),
+                             ("Kept as they are", plan["kept"])):
+            if names:
+                click.secho(f"   {title}: {len(names)}", bold=True)
+                for name in names:
+                    click.echo(f"     • {name}")
+        click.echo()
+        if dry_run:
+            click.echo("   Nothing was restored (dry run).\n")
+            return
+        if not plan["new"] and not plan["replaced"]:
+            click.echo("   Nothing to restore.\n")
+            return
+        if plan["replaced"] and not yes and not click.confirm(
+            f"   Replace {len(plan['replaced'])} file(s)? Their current contents will be lost.",
+        ):
+            click.echo("   Nothing was restored.")
+            return
+
+    if keep_existing:
+        result = import_backup(project_root, path, paths=plan["selected"])
+    else:
+        result = restore_backup(
+            project_root, path, paths=plan["selected"],
+            decrypt_restored=decrypt, encrypt_restored=encrypt,
+        )
+    if "error" in result:
+        fail(result["error"])
+
+    failed = result.get("failed", [])
+    if as_json:
+        click.echo(json.dumps(result, indent=2))
+    else:
+        done = result.get("imported", result.get("restored", []))
+        click.secho(f"✅ Restored {len(done)} file(s)", fg="green", bold=True)
+        for item in failed:
+            click.secho(f"   ❌ {item['path']}: {item['error']}", fg="red")
+        click.echo()
+    if failed:
+        sys.exit(1)
 
 
 @backup.command()

@@ -6,13 +6,16 @@ import contextlib
 import io
 import json
 import logging
+import posixpath
 import tarfile
 import tempfile
+import zlib
 from datetime import UTC, datetime
 from pathlib import Path
 
 from devops_control_plane.core.services.audit_helpers import make_auditor
 
+from .archive import preview_backup
 from .common import (
     backup_dir_for,
     decrypt_archive,
@@ -31,6 +34,41 @@ _PROTECTED_DIRS = frozenset({
     ".backup", ".git", ".github", ".venv", "venv", "__pycache__",
     "node_modules", ".mypy_cache", ".ruff_cache", ".pytest_cache",
 })
+
+
+def _write_file(dest: Path, content: bytes, mode: int) -> None:
+    """Write a restored file. A new one gets the permissions it had in the backup."""
+    is_new = not dest.exists()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(content)
+    if is_new:
+        dest.chmod(mode & 0o777 | 0o600)
+
+
+def _convert(name: str, content: bytes, key: str, *, encrypt: bool) -> bytes:
+    """Encrypt or decrypt the contents of a file from a backup."""
+    from devops_control_plane.core.services.content.crypto import (
+        decrypt_file_to_memory,
+        encrypt_file,
+    )
+
+    with tempfile.TemporaryDirectory() as folder:  # only readable by this user
+        path = Path(folder) / Path(name).name
+        path.write_bytes(content)
+        if encrypt:
+            return encrypt_file(path, key).read_bytes()
+        return decrypt_file_to_memory(path, key)[0]
+
+
+def _check_selection(tar_path: Path, selected: set[str]) -> str:
+    """Why nothing should be changed: the archive is damaged, or lacks a chosen file."""
+    try:
+        with tarfile.open(tar_path, "r:gz") as tar:
+            missing = selected - {m.name for m in tar.getmembers() if m.isfile()}
+    except (tarfile.TarError, OSError, EOFError, zlib.error) as e:
+        return f"Failed to read archive: {e}"
+    return f"Not in this backup: {', '.join(sorted(missing))}" if missing else ""
+
 
 def restore_backup(
     project_root: Path,
@@ -79,6 +117,14 @@ def restore_backup(
         except Exception as e:
             return {"error": f"Failed to decrypt archive: {e}"}
 
+    problem = _check_selection(tar_path, selected_paths)
+    if not problem and wipe_first and target_folder and resolve_folder(root, target_folder) is None:
+        problem = f"Wipe folder not found: {target_folder}"
+    if problem:
+        if is_encrypted:
+            tar_path.unlink(missing_ok=True)
+        return {"error": problem}
+
     # Wipe before restore
     wiped_count = 0
     if wipe_first and target_folder:
@@ -120,6 +166,8 @@ def restore_backup(
                         tar.add(str(f), arcname=str(f.relative_to(root)))
             except Exception as e:
                 logger.exception("Pre-wipe backup failed — aborting restore")
+                if is_encrypted:
+                    tar_path.unlink(missing_ok=True)
                 return {"error": f"Pre-wipe backup failed (restore aborted): {e}"}
 
             for f in to_wipe:
@@ -145,6 +193,7 @@ def restore_backup(
     restored: list[str] = []
     overridden: list[str] = []
     skipped: list[str] = []
+    failed: list[dict[str, str]] = []
 
     try:
         with tarfile.open(tar_path, "r:gz") as tar:
@@ -162,45 +211,26 @@ def restore_backup(
                     skipped.append(member.name)
                     continue
 
-                dest.parent.mkdir(parents=True, exist_ok=True)
                 fobj = tar.extractfile(member)
                 if fobj:
                     content = fobj.read()
                     final_dest = dest
+                    is_enc = member.name.endswith(".enc")
 
-                    if decrypt_restored and member.name.endswith(".enc") and enc_key:
-                        try:
-                            tmp_enc = Path(tempfile.mktemp(suffix=".enc"))
-                            tmp_enc.write_bytes(content)
-                            from devops_control_plane.core.services.content.crypto import (
-                                decrypt_file_to_memory,
-                            )
-                            plaintext, _meta = decrypt_file_to_memory(tmp_enc, enc_key)
-                            content = plaintext
-                            final_dest = root / member.name[:-4]
-                            final_dest.parent.mkdir(parents=True, exist_ok=True)
-                            tmp_enc.unlink(missing_ok=True)
-                        except Exception:
-                            pass
+                    try:
+                        if decrypt_restored and is_enc:
+                            content = _convert(member.name, content, enc_key, encrypt=False)
+                            final_dest = root / member.name.removesuffix(".enc")
+                        elif encrypt_restored and not is_enc:
+                            content = _convert(member.name, content, enc_key, encrypt=True)
+                            final_dest = root / f"{member.name}.enc"
+                        was_override = final_dest.exists()
+                        _write_file(final_dest, content, member.mode)
+                    except Exception as e:
+                        logger.warning("Could not restore %s: %s", member.name, e)
+                        failed.append({"path": member.name, "error": str(e)})
+                        continue
 
-                    elif encrypt_restored and not member.name.endswith(".enc") and enc_key:
-                        try:
-                            tmp_plain = Path(tempfile.mktemp(suffix=Path(member.name).suffix))
-                            tmp_plain.write_bytes(content)
-                            from devops_control_plane.core.services.content.crypto import (
-                                encrypt_file,
-                            )
-                            enc_result = encrypt_file(tmp_plain, enc_key)
-                            content = enc_result.read_bytes()
-                            enc_result.unlink(missing_ok=True)
-                            tmp_plain.unlink(missing_ok=True)
-                            final_dest = root / (member.name + ".enc")
-                            final_dest.parent.mkdir(parents=True, exist_ok=True)
-                        except Exception:
-                            pass
-
-                    was_override = final_dest.exists()
-                    final_dest.write_bytes(content)
                     rel = str(final_dest.relative_to(root))
                     restored.append(rel)
                     if was_override:
@@ -217,6 +247,7 @@ def restore_backup(
             "restored": restored,
             "overridden": overridden,
             "skipped": skipped,
+            "failed": failed,
             "wiped_count": wiped_count,
         }
         new_files = [f for f in restored if f not in overridden]
@@ -226,6 +257,7 @@ def restore_backup(
             + f" ({len(restored)} files"
             + (f", {len(overridden)} overrides" if overridden else "")
             + ")"
+            + (f" · {len(failed)} failed" if failed else "")
             + (" · wiped first" if wipe_first else ""),
             action="restored",
             target=backup_path,
@@ -233,6 +265,7 @@ def restore_backup(
                 "files": restored,
                 **({"overridden": overridden} if overridden else {}),
                 **({"new": new_files} if new_files else {}),
+                **({"failed": failed} if failed else {}),
             },
             before_state={
                 "source": backup_path,
@@ -272,7 +305,57 @@ def restore_backup(
                 tar_path.unlink()
 
 
-def import_backup(project_root: Path, backup_path: str) -> dict:
+def plan_restore(
+    project_root: Path,
+    backup_path: str,
+    paths: list[str] | None = None,
+    *,
+    keep_existing: bool = False,
+    encrypt: bool = False,
+    decrypt: bool = False,
+) -> dict:
+    """What a restore would do, without changing anything.
+
+    Args:
+        paths: Files or folders of the backup. None or empty = everything.
+
+    Returns:
+        {"selected": names in the archive, "new", "replaced", "kept": files of
+        the project} or {"error": "..."}.
+    """
+    root = project_root.resolve()
+    preview = preview_backup(root, backup_path)
+    if "error" in preview:
+        return {"error": preview["error"]}
+    names = [str(f["path"]) for f in preview["files"]]
+
+    if paths:
+        chosen: set[str] = set()
+        for path in paths:
+            wanted = posixpath.normpath(path)
+            matches = {
+                n for n in names if wanted == "." or n == wanted or n.startswith(f"{wanted}/")
+            }
+            if not matches:
+                return {"error": f"Not in this backup: {path}"}
+            chosen |= matches
+        names = [n for n in names if n in chosen]
+
+    plan: dict[str, list[str]] = {"selected": names, "new": [], "replaced": [], "kept": []}
+    for name in names:
+        if not (root / name).resolve().is_relative_to(root):
+            return {"error": f"This backup has a file outside the project: {name}"}
+        target = name
+        if decrypt and name.endswith(".enc"):
+            target = name.removesuffix(".enc")
+        elif encrypt and not name.endswith(".enc"):
+            target = f"{name}.enc"
+        exists = (root / target).exists()
+        plan["new" if not exists else "kept" if keep_existing else "replaced"].append(target)
+    return plan
+
+
+def import_backup(project_root: Path, backup_path: str, *, paths: list[str] | None = None) -> dict:
     """Import (ADDITIVE) from a backup archive. Existing files are skipped."""
     if not backup_path:
         return {"error": "Missing 'backup_path'"}
@@ -300,6 +383,13 @@ def import_backup(project_root: Path, backup_path: str) -> dict:
         except Exception as e:
             return {"error": f"Failed to decrypt archive: {e}"}
 
+    selected_paths = set(paths) if paths else set()
+    problem = _check_selection(tar_path, selected_paths)
+    if problem:
+        if is_encrypted:
+            tar_path.unlink(missing_ok=True)
+        return {"error": problem}
+
     imported: list[str] = []
     skipped: list[str] = []
 
@@ -307,6 +397,9 @@ def import_backup(project_root: Path, backup_path: str) -> dict:
         with tarfile.open(tar_path, "r:gz") as tar:
             for member in tar.getmembers():
                 if not member.isfile() or member.name == "backup_manifest.json":
+                    continue
+
+                if selected_paths and member.name not in selected_paths:
                     continue
 
                 dest = root / member.name
@@ -320,10 +413,9 @@ def import_backup(project_root: Path, backup_path: str) -> dict:
                     skipped.append(f"{member.name} (exists)")
                     continue
 
-                dest.parent.mkdir(parents=True, exist_ok=True)
                 fobj = tar.extractfile(member)
                 if fobj:
-                    dest.write_bytes(fobj.read())
+                    _write_file(dest, fobj.read(), member.mode)
                     imported.append(member.name)
                 else:
                     skipped.append(f"{member.name} (empty)")

@@ -24,3 +24,4 @@ capabilities:
     adapter: shell
     command: "python -m src.main"
     description: "Run CLI entry point"
+    interactive: true

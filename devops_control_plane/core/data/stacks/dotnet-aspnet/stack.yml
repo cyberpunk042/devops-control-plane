@@ -20,3 +20,4 @@ capabilities:
     adapter: shell
     command: "dotnet watch run"
     description: "Run with hot-reload"
+    interactive: true

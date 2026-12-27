@@ -173,6 +173,7 @@ In a variant, `files_any_of` and `content_any_of` replace those of the parent. `
 | `command` | Required. Runs in the module's folder |
 | `adapter` | `shell` by default. See [Adapters](ADAPTERS.md) |
 | `description` | Shown to people |
+| `interactive` | `true` for a server or a console: `run` gives it the terminal, without a time limit |
 
 Then run the detection tests:
 

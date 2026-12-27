@@ -42,3 +42,4 @@ capabilities:
     adapter: shell
     command: "bundle exec irb"
     description: "Open interactive console"
+    interactive: true

@@ -10,6 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `controlplane init` creates `project.yml` from the modules it finds, without the dashboard. `--dry-run`
   shows what it would write, `--yes` doesn't ask, and an existing file is never replaced
+- `controlplane menu` lists every command, asks for what it needs and runs it. `./manage.sh` now opens the
+  same menu, whose tests, lint and dashboard entries are no longer simulated
+- `backup restore` puts the files of a backup back. It shows what is new and what would be replaced, and
+  asks first. `--keep-existing` only adds missing files, and it can restore only some files or folders
+- `config module add` and `remove`, `config env add` and `remove` change `project.yml` without touching its
+  comments and layout
+- The **Commands** card of the dashboard runs commands for real, after showing them and asking, and shows
+  why one failed. `web --mock` keeps the simulation
+- `run serve`, and other commands that keep running or read the keyboard, use the terminal until Ctrl+C.
+  They were stopped after 5 minutes, without showing anything. In a stack of your own, set
+  `interactive: true`
 - `detect` lists the modules it found that `project.yml` doesn't have
 - Commands started by `run` receive the chosen environment as `DCP_ENV`
 - A folder of plain Markdown files is recognized as documentation. `run build` and `run serve` use MkDocs
@@ -34,6 +45,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and the dashboard. What was encrypted while the key had this mark needs the key written as
   `CONTENT_VAULT_ENC_KEY="<key>  # local-only"`
 - `git status` works before the first commit
+- The **Commands** card shows modules whose stack is detected, not only those with a stack in `project.yml`
+- `run` stops everything a command started when its time is up. A server could stay behind
+- `run --dry-run` and **Preview** are no longer recorded as the last operation, nor in the audit log
+- `run -m` names a module that doesn't exist, and `run --json` exits with an error when nothing could run
+- Restoring a backup reports files that couldn't be decrypted or encrypted, instead of restoring them as
+  they were, and keeps permissions such as executable. A damaged backup is refused before the folder is
+  emptied
 - `run --env` refuses an environment that isn't in `project.yml`, and defaults to the project's own.
   `status` marks the active one; its `--env` option did nothing and was removed
 - `quality generate config python` writes a valid `ruff.toml`
@@ -43,7 +61,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `secrets envs cleanup` fails when there is nothing to clean up, or when GitHub refused
 - `testing coverage` says what is missing, such as pytest-cov, and exits with an error
 - `security scan` skips Rust's `target/` and other folders marked as caches
-- The menu of `manage.sh` stays open when a command fails
 - Links in the generated class reports work for headings with a dot
 - Setup wizard: **Auto-Detect Modules** works before `project.yml` exists. It scans the project and adds
   what it finds to the modules you listed, instead of replacing them. It could also show the modules of

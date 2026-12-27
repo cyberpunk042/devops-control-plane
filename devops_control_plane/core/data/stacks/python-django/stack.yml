@@ -40,6 +40,7 @@ capabilities:
     adapter: shell
     command: "python manage.py runserver"
     description: "Run Django dev server"
+    interactive: true
   - name: migrate
     adapter: shell
     command: "python manage.py migrate"
@@ -48,3 +49,4 @@ capabilities:
     adapter: shell
     command: "python manage.py shell"
     description: "Open Django shell"
+    interactive: true

@@ -38,3 +38,4 @@ capabilities:
     adapter: shell
     command: "uvicorn src.main:app --reload"
     description: "Run Uvicorn dev server"
+    interactive: true

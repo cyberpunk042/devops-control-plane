@@ -102,8 +102,11 @@
             <p class="panel-description">
                 Run a DevOps command across your project modules.
                 Pick what to do, choose which module(s) to target, then execute.
-                <span class="mock-notice">🛡️ <strong>Mock mode</strong> — commands are simulated, nothing actually runs
-                    on your system.</span>
+                <strong>Execute</strong> runs the commands on your system, <strong>Preview</strong> only shows them.
+                {% if config.MOCK_MODE %}
+                <span class="mock-notice">🛡️ <strong>Mock mode</strong> — the dashboard was started with --mock:
+                    commands are simulated.</span>
+                {% endif %}
             </p>
             <form class="run-form" id="run-form" onsubmit="return executeRun(event)">
                 <div class="form-group" style="flex:1.5;min-width:200px">

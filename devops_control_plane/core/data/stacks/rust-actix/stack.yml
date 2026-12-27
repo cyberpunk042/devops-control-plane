@@ -22,3 +22,4 @@ capabilities:
     adapter: shell
     command: "cargo run"
     description: "Run Actix-web server"
+    interactive: true

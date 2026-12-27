@@ -47,3 +47,4 @@ capabilities:
       elif ls docusaurus.config.* >/dev/null 2>&1; then npx docusaurus start;
       else echo "Plain Markdown: nothing to serve. To see it as a site, use 'controlplane pages'." >&2; exit 1; fi
     description: "Serve docs locally"
+    interactive: true

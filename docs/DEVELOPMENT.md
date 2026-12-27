@@ -25,7 +25,7 @@ make check
 | `make lint`, `make types`, `make test` | One of them |
 | `make test-cov` | Tests with coverage |
 | `make format` | Format the code |
-| `./manage.sh` | Menu with common actions |
+| `./manage.sh` | `controlplane menu`, for this checkout |
 | `./manage.sh web --auto` | Dashboard. **Space** restarts it after a change to Python code, **q** stops it |
 
 ## Where things are

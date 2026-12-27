@@ -22,3 +22,4 @@ capabilities:
     adapter: shell
     command: "go run ."
     description: "Run Gin server"
+    interactive: true
