@@ -26,7 +26,9 @@ printf 'name: demo\nmodules:\n- {name: api, path: api}\n' > project.yml
 echo "▸ command line"
 controlplane --version
 devops-control-plane --version > /dev/null
-controlplane detect | grep -q "python-flask" || fail "detect did not find the module"
+# Not `| grep -q`: it stops reading at the match, and the command fails on its next line
+OUT="$(controlplane detect)" || fail "detect failed: $OUT"
+grep -q "python-flask" <<< "$OUT" || fail "detect did not find the module"
 echo "SECRET=1" > .env
 controlplane vault lock .env -p "check-package-1" > /dev/null || fail "vault lock failed"
 
@@ -55,7 +57,8 @@ wait_for_server() {
 controlplane web --port "$PORT" > server.log 2>&1 &
 SERVER_PID=$!
 wait_for_server
-curl -sf "$URL/api/stacks" | grep -q "python-flask" || fail "stack data is missing"
+OUT="$(curl -sf "$URL/api/stacks")" || fail "stacks did not load"
+grep -q "python-flask" <<< "$OUT" || fail "stack data is missing"
 
 echo "▸ restart from the dashboard"
 curl -sf -X POST -H "Content-Type: application/json" -d '{}' -o /dev/null "$URL/api/server/restart" \
