@@ -18,7 +18,9 @@ import os
 from datetime import UTC
 from pathlib import Path
 
+from devops_control_plane.core.services import dotenv
 from devops_control_plane.core.services.audit_helpers import make_auditor
+from devops_control_plane.core.services.git.ignore import ensure_ignored
 from devops_control_plane.core.services.vault.core import (
     EXPORT_FORMAT,
     EXPORT_KDF_ITERATIONS,
@@ -168,6 +170,7 @@ def import_vault_file(
                 changes.append({"key": k, "action": "removed"})
 
     if not dry_run:
+        ensure_ignored(target_path)
         target_path.write_bytes(plaintext)  # keys and certificates aren't always text
         logger.info("Vault imported — written to %s", target_path.name)
         _audit(
@@ -338,26 +341,15 @@ def list_env_keys(env_path: Path) -> list[dict]:
             pending_meta = {}
             continue
 
-        # Detect # local-only marker at end of line (legacy)
-        local_only = False
-        if "# local-only" in line:
-            local_only = True
-            line = line[: line.index("# local-only")].rstrip()
-
-        # Also pick up @local-only from meta comment
-        if pending_meta.get("local_only"):
-            local_only = True
-
-        key, _, value = line.partition("=")
-        key = key.strip()
-        value = value.strip()
-
-        # Strip quotes
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in ('"', "'"):
-            value = value[1:-1]
+        parsed = dotenv.parse_line(line)
+        if parsed is None:
+            continue
+        key, value = parsed.key, parsed.value
+        # The marker is at the end of the line (legacy) or in the comment above it
+        local_only = parsed.local_only or bool(pending_meta.get("local_only"))
 
         has_value = bool(value)
-        if has_value and len(value) > 3:
+        if has_value and len(value) >= 12:  # showing part of a short one gives it away
             masked = value[:2] + "•" * min(len(value) - 3, 20) + value[-1:]
         elif has_value:
             masked = "•" * len(value)
@@ -456,24 +448,15 @@ def list_env_sections(env_path: Path) -> list[dict]:
             pending_meta = {}
             continue
 
-        # Detect # local-only marker at end of line (legacy)
-        local_only = False
-        if "# local-only" in stripped:
-            local_only = True
-            stripped = stripped[: stripped.index("# local-only")].rstrip()
-
-        if pending_meta.get("local_only"):
-            local_only = True
-
-        key, _, value = stripped.partition("=")
-        key = key.strip()
-        value = value.strip()
-
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in ('"', "'"):
-            value = value[1:-1]
+        parsed = dotenv.parse_line(stripped)
+        if parsed is None:
+            continue
+        key, value = parsed.key, parsed.value
+        # The marker is at the end of the line (legacy) or in the comment above it
+        local_only = parsed.local_only or bool(pending_meta.get("local_only"))
 
         has_value = bool(value)
-        if has_value and len(value) > 3:
+        if has_value and len(value) >= 12:  # showing part of a short one gives it away
             masked = value[:2] + "•" * min(len(value) - 3, 20) + value[-1:]
         elif has_value:
             masked = "•" * len(value)
@@ -498,17 +481,4 @@ def list_env_sections(env_path: Path) -> list[dict]:
 
 def _parse_env_lines(content: str) -> dict:
     """Parse .env content into key→value dict."""
-    result = {}
-    for line in content.splitlines():
-        line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-        if "=" not in line:
-            continue
-        k, _, v = line.partition("=")
-        k = k.strip()
-        v = v.strip()
-        if len(v) >= 2 and v[0] == v[-1] and v[0] in ('"', "'"):
-            v = v[1:-1]
-        result[k] = v
-    return result
+    return dotenv.parse(content)

@@ -177,7 +177,7 @@ class TestLaterSwitches:
         before = {p.name for p in active.iterdir()}
         for name in ("staging", "development", "staging", "development"):
             assert activate_env(active, name)["success"]
-        assert {p.name for p in active.iterdir()} - {".state"} == before
+        assert {p.name for p in active.iterdir()} - {".state", ".gitignore"} == before
 
 
 class TestCommandsOnLockedFiles:

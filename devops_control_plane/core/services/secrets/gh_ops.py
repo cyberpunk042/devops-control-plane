@@ -12,11 +12,11 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from devops_control_plane.core.services import dotenv
 from devops_control_plane.core.services.audit_helpers import make_auditor
 from devops_control_plane.core.services.secrets.ops import (
     classify_key,
     env_path_for,
-    fresh_env,
     gh_repo_flag,
 )
 
@@ -123,24 +123,7 @@ def set_secret(
     # Save to .env
     if target in ("local", "both") and value:
         try:
-            env_file = env_path_for(project_root, env_name)
-            existing: dict[str, str] = {}
-            if env_file.exists():
-                with open(env_file) as f:
-                    for line in f:
-                        line = line.strip()
-                        if line and not line.startswith("#") and "=" in line:
-                            key, _, val = line.partition("=")
-                            existing[key.strip()] = val.strip()
-
-            existing[name] = (
-                f'"{value}"' if " " in value or "=" in value else value
-            )
-
-            with open(env_file, "w") as f:
-                for key, val in sorted(existing.items()):
-                    f.write(f"{key}={val}\n")
-
+            dotenv.change(env_path_for(project_root, env_name), {name: value})
             results["local"] = {"success": True}
         except Exception as e:
             results["local"] = {"success": False, "error": str(e)}
@@ -194,13 +177,7 @@ def remove_secret(
         try:
             env_file = env_path_for(project_root, env_name)
             if env_file.exists():
-                lines = []
-                with open(env_file) as f:
-                    for line in f:
-                        if not line.strip().startswith(f"{name}="):
-                            lines.append(line)
-                with open(env_file, "w") as f:
-                    f.writelines(lines)
+                dotenv.change(env_file, {}, delete=[name])
                 results["local"] = {"success": True}
             else:
                 results["local"] = {"success": True, "note": "File not found"}
@@ -262,7 +239,9 @@ def push_secrets(
 
     # sync_keys: read from .env for GitHub push
     if sync_list and push_to_github:
-        raw = fresh_env(project_root)
+        env_file = env_path_for(project_root, env_name)
+        raw = dotenv.read(env_file)
+        excludes |= dotenv.local_only_keys(env_file)
         for key_name in sync_list:
             if key_name in excludes:
                 continue
@@ -284,50 +263,9 @@ def push_secrets(
     if save_to_env and (all_values or del_list):
         env_file = env_path_for(project_root, env_name)
 
-        existing_lines: list[str] = []
-        existing_keys: dict[str, int] = {}
-        if env_file.exists():
-            with open(env_file) as f:
-                for i, line in enumerate(f):
-                    existing_lines.append(line.rstrip("\n"))
-                    stripped = line.strip()
-                    if (
-                        stripped
-                        and not stripped.startswith("#")
-                        and "=" in stripped
-                    ):
-                        key, _, _ = stripped.partition("=")
-                        existing_keys[key.strip()] = i
-
-        appended: list[str] = []
-        for name, value in all_values.items():
-            if not value:
-                continue
-            formatted = (
-                f'"{value}"' if " " in value or "=" in value else value
-            )
-            if name in existing_keys:
-                existing_lines[existing_keys[name]] = f"{name}={formatted}"
-            else:
-                appended.append(f"{name}={formatted}")
-
-        deleted_indices: set[int] = set()
-        for name in del_list:
-            if name in existing_keys:
-                deleted_indices.add(existing_keys[name])
-                deletions_applied.append(name)
-
-        final_lines = [
-            line
-            for i, line in enumerate(existing_lines)
-            if i not in deleted_indices
-        ]
-        final_lines.extend(appended)
-
-        with open(env_file, "w") as f:
-            f.write("\n".join(final_lines))
-            if final_lines[-1] != "" if final_lines else True:
-                f.write("\n")
+        deletions_applied = dotenv.change(
+            env_file, {k: v for k, v in all_values.items() if v}, delete=del_list,
+        )
 
     # Push to GitHub
     if push_to_github:
@@ -370,7 +308,8 @@ def push_secrets(
                 continue
             try:
                 result = subprocess.run(
-                    ["gh", "secret", "set", name, "--body", value, *env_flag, *repo_flag],
+                    ["gh", "secret", "set", name, *env_flag, *repo_flag],
+                    input=value,  # not an argument: other users could see it
                     cwd=str(project_root),
                     capture_output=True,
                     text=True,

@@ -13,6 +13,7 @@ import logging
 import re
 from pathlib import Path
 
+from devops_control_plane.core.services import dotenv
 from devops_control_plane.core.services.audit_helpers import make_auditor
 from devops_control_plane.core.services.vault.env_ops import (
     _find_section_end,
@@ -48,13 +49,8 @@ def add_keys(
 
     key_lines: dict[str, int] = {}
     for i, line in enumerate(existing_lines):
-        stripped = line.strip()
-        if stripped and not stripped.startswith("#") and "=" in stripped:
-            clean = stripped
-            if "# local-only" in clean:
-                clean = clean[: clean.index("# local-only")].rstrip()
-            k, _, _ = clean.partition("=")
-            key_lines[k.strip()] = i
+        if parsed := dotenv.parse_line(line):
+            key_lines[parsed.key] = i
 
     insert_idx = _find_section_end(existing_lines, section) if section else None
 
@@ -67,10 +63,8 @@ def add_keys(
         if not key:
             continue
 
-        if " " in value or "#" in value or "=" in value:
-            formatted = f'{key}="{value}"'
-        else:
-            formatted = f"{key}={value}"
+        old = dotenv.parse_line(existing_lines[key_lines[key]]) if key in key_lines else None
+        formatted = dotenv.format_line(key, value, old)
 
         if key in key_lines:
             existing_lines[key_lines[key]] = formatted
@@ -127,17 +121,13 @@ def update_key(env_path: Path, key: str, value: str) -> dict:
     content = env_path.read_text(encoding="utf-8")
     lines = content.splitlines()
 
-    formatted_val = f'"{value}"' if " " in value or "#" in value or "=" in value else value
-
     found = False
     for i, line in enumerate(lines):
-        stripped = line.strip()
-        if stripped and not stripped.startswith("#") and "=" in stripped:
-            k, _, _ = stripped.partition("=")
-            if k.strip() == key:
-                lines[i] = f"{key}={formatted_val}"
-                found = True
-                break
+        parsed = dotenv.parse_line(line)
+        if parsed and parsed.key == key:
+            lines[i] = dotenv.format_line(key, value, parsed)
+            found = True
+            break
 
     if not found:
         return {"error": f"Key '{key}' not found in .env"}
@@ -169,12 +159,10 @@ def delete_key(env_path: Path, key: str) -> dict:
     new_lines = []
     removed = False
     for line in lines:
-        stripped = line.strip()
-        if stripped and not stripped.startswith("#") and "=" in stripped:
-            k, _, _ = stripped.partition("=")
-            if k.strip() == key:
-                removed = True
-                continue
+        parsed = dotenv.parse_line(line)
+        if parsed and parsed.key == key:
+            removed = True
+            continue
         new_lines.append(line)
 
     if not removed:

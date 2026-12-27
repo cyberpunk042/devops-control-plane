@@ -21,6 +21,7 @@ import tempfile
 from pathlib import Path
 
 from devops_control_plane.core.data import classify_key  # noqa: F401 — re-exported for secrets.*
+from devops_control_plane.core.services import dotenv
 from devops_control_plane.core.services.audit_helpers import make_auditor
 
 logger = logging.getLogger(__name__)
@@ -35,24 +36,7 @@ _audit = make_auditor("secrets")
 
 def fresh_env(project_root: Path) -> dict:
     """Build subprocess env with fresh .env values."""
-    env = {**os.environ, "TERM": "dumb"}
-    env_file = project_root / ".env"
-    if env_file.exists():
-        with open(env_file) as f:
-            for line in f:
-                line = line.strip()
-                if line and not line.startswith("#") and "=" in line:
-                    key, _, value = line.partition("=")
-                    key = key.strip()
-                    value = value.strip()
-                    if (
-                        len(value) >= 2
-                        and value[0] == value[-1]
-                        and value[0] in ('"', "'")
-                    ):
-                        value = value[1:-1]
-                    env[key] = value
-    return env
+    return {**os.environ, "TERM": "dumb", **dotenv.read(project_root / ".env")}
 
 
 def gh_repo_flag(project_root: Path) -> list:
@@ -74,26 +58,7 @@ def env_path_for(project_root: Path, env_name: str = "") -> Path:
 
 def read_env_values(env_path: Path) -> dict[str, str]:
     """Read raw key=value pairs from .env file."""
-    if not env_path.exists():
-        return {}
-    values: dict[str, str] = {}
-    for line in env_path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        if "# local-only" in line:
-            line = line[: line.index("# local-only")].rstrip()
-        key, _, value = line.partition("=")
-        key = key.strip()
-        value = value.strip()
-        if (
-            len(value) >= 2
-            and value[0] == value[-1]
-            and value[0] in ('"', "'")
-        ):
-            value = value[1:-1]
-        values[key] = value
-    return values
+    return dotenv.read(env_path)
 
 
 # ═══════════════════════════════════════════════════════════════════

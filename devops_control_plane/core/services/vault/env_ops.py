@@ -23,7 +23,9 @@ from devops_control_plane.core.data import (
     classify_key,
     get_registry as _registry,
 )
+from devops_control_plane.core.services import dotenv
 from devops_control_plane.core.services.audit_helpers import make_auditor
+from devops_control_plane.core.services.git.ignore import ensure_ignored
 
 logger = logging.getLogger(__name__)
 
@@ -53,26 +55,7 @@ def _ensure_templates() -> list[dict]:
 
 def read_env_values(env_path: Path) -> dict[str, str]:
     """Read raw key=value pairs from .env file."""
-    if not env_path.exists():
-        return {}
-    values: dict[str, str] = {}
-    for line in env_path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        if "# local-only" in line:
-            line = line[: line.index("# local-only")].rstrip()
-        key, _, value = line.partition("=")
-        key = key.strip()
-        value = value.strip()
-        if (
-            len(value) >= 2
-            and value[0] == value[-1]
-            and value[0] in ('"', "'")
-        ):
-            value = value[1:-1]
-        values[key] = value
-    return values
+    return dotenv.read(env_path)
 
 
 def _find_section_end(lines: list[str], section: str) -> int:
@@ -126,10 +109,7 @@ def _find_section_end(lines: list[str], section: str) -> int:
 
 def _write_env(env_path: Path, lines: list[str]) -> None:
     """Write lines back to .env with trailing newline."""
-    final = "\n".join(lines)
-    if not final.endswith("\n"):
-        final += "\n"
-    env_path.write_text(final, encoding="utf-8")
+    dotenv.write_lines(env_path, lines)
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -165,6 +145,8 @@ def _copy_as(files: list[Path], project_root: Path, name: str) -> str:
     copies = []
     for path in files:
         dest = _env_pair(project_root, name)[path.name.endswith(".vault")]
+        if not dest.name.endswith(".vault"):
+            ensure_ignored(dest)
         shutil.copy2(str(path), str(dest))
         copies.append(dest.name)
     return copies[0]
@@ -321,6 +303,8 @@ def activate_env(
     active_path, other_path = (
         (env_vault, env_path) if source.name.endswith(".vault") else (env_path, env_vault)
     )
+    if active_path == env_path:
+        ensure_ignored(env_path)
     shutil.copy2(str(source), str(active_path))
     logger.info("Activated %s → %s", source.name, active_path.name)
     if other_path.exists():
@@ -328,6 +312,7 @@ def activate_env(
 
     # Step 3: Update marker
     marker = project_root / _ACTIVE_MARKER
+    ensure_ignored(marker)
     marker.write_text(new_name, encoding="utf-8")
 
     result = {
@@ -480,7 +465,10 @@ def create_env(
 
                 comment = f"  # {k['comment']}" if k.get("comment") else ""
 
-                if value:
+                if k["key"] == dotenv.ENC_KEY:
+                    # A comment on the same line would be read as part of the key
+                    lines.extend([comment.strip(), f"{k['key']}={value}"])
+                elif value:
                     lines.append(f"{k['key']}={value}{comment}")
                 else:
                     lines.append(f"# {k['key']}={comment.strip()}")
@@ -498,9 +486,7 @@ def create_env(
             value = entry.get("value", "").strip()
             if not key:
                 continue
-            if " " in value or "#" in value or "=" in value or not value:
-                value = f'"{value}"'
-            lines.append(f"{key}={value}")
+            lines.append(dotenv.format_line(key, value) if value else f'{key}=""')
             key_count += 1
 
         lines.append("")
@@ -510,12 +496,14 @@ def create_env(
         enc_key = base64.urlsafe_b64encode(raw).decode()
         lines.extend([
             "# ── Content Vault ──────────────────────────────────",
-            f"CONTENT_VAULT_ENC_KEY={enc_key}  # Auto-generated AES-256 key",
+            "# Auto-generated AES-256 key",
+            f"CONTENT_VAULT_ENC_KEY={enc_key}",
             "",
         ])
         key_count = 1
 
     lines.append("")
+    ensure_ignored(env_path)
     env_path.write_text("\n".join(lines), encoding="utf-8")
 
     logger.info("Created %s with %d entries", env_path.name, key_count)
@@ -535,6 +523,7 @@ def create_env(
         "success": True,
         "message": f"{env_path.name} created with {key_count} entries",
         "path": str(env_path),
+        "total_keys": key_count,
     }
 
 

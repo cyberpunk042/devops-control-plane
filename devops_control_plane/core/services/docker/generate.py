@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from devops_control_plane.core.services.audit_helpers import make_auditor
+from devops_control_plane.core.services.git.ignore import ensure_ignored
 
 from .detect import _COMPOSE_FILENAMES, find_compose_file
 
@@ -357,6 +358,8 @@ def write_generated_file(project_root: Path, file_data: dict) -> dict:
         }
 
     target.parent.mkdir(parents=True, exist_ok=True)
+    if target.name == ".env":
+        ensure_ignored(target)
     was_override = target.exists()
 
     # Capture old content for diff if overwriting

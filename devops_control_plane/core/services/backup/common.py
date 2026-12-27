@@ -16,6 +16,9 @@ import tarfile
 import tempfile
 from pathlib import Path
 
+from devops_control_plane.core.services import dotenv
+from devops_control_plane.core.services.git.ignore import ignore_contents
+
 logger = logging.getLogger(__name__)
 
 
@@ -57,6 +60,7 @@ def backup_dir_for(folder: Path) -> Path:
     """Get / create a .backup/ directory inside the given folder."""
     d = folder / ".backup"
     d.mkdir(exist_ok=True)
+    ignore_contents(d)  # archives can hold secrets
     return d
 
 
@@ -96,17 +100,10 @@ def read_manifest(archive_path: Path) -> dict | None:
 
 def get_enc_key(project_root: Path) -> str:
     """Read CONTENT_VAULT_ENC_KEY from .env."""
-    env_path = project_root / ".env"
-    if not env_path.is_file():
-        return ""
     try:
-        for line in env_path.read_text().splitlines():
-            line = line.strip()
-            if line.startswith("CONTENT_VAULT_ENC_KEY="):
-                return line.split("=", 1)[1].strip().strip('"').strip("'")
-    except Exception:
-        pass
-    return ""
+        return dotenv.read(project_root / ".env").get(dotenv.ENC_KEY, "")
+    except (OSError, UnicodeDecodeError):
+        return ""
 
 
 def encrypt_archive(archive_path: Path, passphrase: str) -> Path:
