@@ -62,7 +62,7 @@
                             ${(cfg.domains || []).map(d => `
                                 <span style="display:inline-flex;align-items:center;gap:0.3rem;padding:0.25rem 0.6rem;background:var(--accent-glow);border:1px solid var(--accent);border-radius:16px;font-size:0.8rem;color:var(--accent)">
                                     ${esc(d)}
-                                    <span style="cursor:pointer;opacity:0.6;font-size:0.7rem" onclick="wizardRemoveDomain(this,'${esc(d)}')" title="Remove">✕</span>
+                                    <span style="cursor:pointer;opacity:0.6;font-size:0.7rem" onclick="wizardRemoveDomain(this,'${escJs(d)}')" title="Remove">✕</span>
                                 </span>
                             `).join('')}
                         </div>
@@ -249,7 +249,7 @@
                             <code style="font-size:0.8rem;font-weight:500">GITHUB_REPOSITORY</code>
                             <span style="flex:1;font-size:0.78rem;color:var(--text-muted)">detected: <strong>${esc(detectedRepo)}</strong> — not in .env yet</span>
                             <button class="btn btn-sm btn-primary" style="font-size:0.72rem;padding:0.15rem 0.5rem"
-                                onclick="wizardSaveGhRepo('${esc(detectedRepo)}', this)">💾 Save to .env</button>
+                                onclick="wizardSaveGhRepo('${escJs(detectedRepo)}', this)">💾 Save to .env</button>
                         </div>`;
                 } else {
                     html += `
@@ -284,7 +284,7 @@
 
                     // Create button for missing envs
                     const createBtn = state === 'missing'
-                        ? `<button class="btn btn-sm" style="font-size:0.72rem;padding:0.15rem 0.5rem;border-radius:6px;margin-left:0.25rem" onclick="wizardCreateEnv('${esc(env.name)}',this)">+ Create</button>`
+                        ? `<button class="btn btn-sm" style="font-size:0.72rem;padding:0.15rem 0.5rem;border-radius:6px;margin-left:0.25rem" onclick="wizardCreateEnv('${escJs(env.name)}',this)">+ Create</button>`
                         : '';
 
                     const row = document.getElementById(`wiz-env-vault-${env.name}`);
@@ -342,7 +342,7 @@
                             const color = exists ? 'var(--success)' : 'var(--warning)';
                             const createBtn = !exists
                                 ? `<button class="btn btn-sm" style="font-size:0.72rem;padding:0.15rem 0.5rem;border-radius:6px;margin-left:0.25rem"
-                                    onclick="wizardCreateGhEnv('${esc(env.name)}',this)">🚀 Create</button>`
+                                    onclick="wizardCreateGhEnv('${escJs(env.name)}',this)">🚀 Create</button>`
                                 : '';
 
                             ghSection += `
@@ -518,7 +518,7 @@
                             <label style="display:flex;align-items:center;gap:0.6rem;padding:0.5rem 0.75rem;background:var(--bg-inset);border:1px solid ${isActive ? 'var(--accent)' : 'var(--border-subtle)'};border-radius:8px;font-size:0.85rem;transition:all 0.15s;cursor:pointer"
                                 onmouseenter="this.style.borderColor='var(--accent)'" onmouseleave="this.style.borderColor=${isActive ? "'var(--accent)'" : "'var(--border-subtle)'"}">
                                 <input type="checkbox" ${isActive ? 'checked' : ''}
-                                    onchange="wizardToggleContentFolder('${esc(f.name)}', this.checked, this.closest('label'))"
+                                    onchange="wizardToggleContentFolder('${escJs(f.name)}', this.checked, this.closest('label'))"
                                     style="width:16px;height:16px;accent-color:var(--accent);cursor:pointer">
                                 <div style="flex:1">
                                     <div style="font-weight:500">${esc(f.name)}${badge}</div>

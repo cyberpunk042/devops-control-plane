@@ -9694,16 +9694,6 @@ select option {
     background: hsl(45, 60%, 15%);
 }
 
-.posture-btn-reset {
-    background: transparent;
-    border-color: hsl(30, 60%, 40%);
-    color: hsl(30, 70%, 60%);
-}
-
-.posture-btn-reset:hover {
-    background: hsl(30, 60%, 15%);
-}
-
 /* ── Responsive ────────────────────────────────────────────────── */
 
 @media (max-width: 768px) {

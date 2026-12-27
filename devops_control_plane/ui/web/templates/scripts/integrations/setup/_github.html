@@ -296,8 +296,8 @@
                                         style="font-size:0.68rem;padding:2px 10px;border:1px solid ${visColor}"
                                         onclick="(async()=>{
                                             const btn=document.getElementById('gh-vis-toggle');
-                                            const target='${toggleTo}';
-                                            const slug='${esc(ghStatus.repo)}';
+                                            const target='${escJs(toggleTo)}';
+                                            const slug='${escJs(ghStatus.repo)}';
                                             if(!confirm('Change ' + slug + ' to ' + target.toUpperCase() + '?\\n\\n' +
                                                 (target==='public' ? '⚠️ This will make your code visible to everyone on the internet.' : '🔒 This will restrict access to collaborators only.') +
                                                 '\\n\\nAre you sure?')) return;
@@ -372,8 +372,8 @@
                                 <span style="flex:1"></span>
                                 <button type="button" class="btn btn-xs btn-secondary" style="font-size:0.68rem;padding:2px 8px"
                                     onclick="(async()=>{
-                                        const newBranch=prompt('Set default branch to:', '${esc(currentBranch)}');
-                                        if(!newBranch||newBranch==='${esc(currentBranch)}')return;
+                                        const newBranch=prompt('Set default branch to:', '${escJs(currentBranch)}');
+                                        if(!newBranch||newBranch==='${escJs(currentBranch)}')return;
                                         const res=await apiPost('/gh/repo/default-branch',{branch:newBranch});
                                         if(res.ok){toast('✅ '+res.message,'success');wizInvalidate('gh:detect');wizInvalidate('detect');_wizModalRender()}
                                         else{toast('❌ '+(res.error||'Failed'),'error')}

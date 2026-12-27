@@ -395,7 +395,7 @@
                                 h += '<div class="wiz-hint-italic">No environment variables</div>';
                             }
                             h += '</div>';
-                            h += '<button type="button" onclick="window._addEnvVar(\'' + compEnvId + '\')"'
+                            h += '<button type="button" onclick="window._addEnvVar(\'' + escJs(compEnvId) + '\')"'
                                 + ' style="margin-top:0.2rem;font-size:0.72rem;color:var(--accent);background:none;border:1px dashed var(--border-subtle);border-radius:4px;padding:0.15rem 0.4rem;cursor:pointer;width:100%">'
                                 + '+ Add variable</button>';
                             h += '</div></details>';

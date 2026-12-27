@@ -104,9 +104,9 @@
 
             // Detection list
             const detections = [];
-            (data.manifest_dirs || []).forEach(d => detections.push({ icon: '📁', label: 'Manifests', value: d, click: `openFileInEditor('${esc(d)}','raw')` }));
-            (data.helm_charts || []).forEach(h => detections.push({ icon: '⎈', label: 'Helm Chart', value: h.name, click: `openFileInEditor('${esc(h.path)}/Chart.yaml','raw')` }));
-            if (data.kustomize && data.kustomize.exists) detections.push({ icon: '🔧', label: 'Kustomize', value: data.kustomize.path, click: `openFileInEditor('${esc(data.kustomize.path)}','raw')` });
+            (data.manifest_dirs || []).forEach(d => detections.push({ icon: '📁', label: 'Manifests', value: d, click: `openFileInEditor('${escJs(d)}','raw')` }));
+            (data.helm_charts || []).forEach(h => detections.push({ icon: '⎈', label: 'Helm Chart', value: h.name, click: `openFileInEditor('${escJs(h.path)}/Chart.yaml','raw')` }));
+            if (data.kustomize && data.kustomize.exists) detections.push({ icon: '🔧', label: 'Kustomize', value: data.kustomize.path, click: `openFileInEditor('${escJs(data.kustomize.path)}','raw')` });
 
             // Infrastructure services detected
             (data.infra_services || []).forEach(svc => {
@@ -261,7 +261,7 @@
                 panel.innerHTML = cardDataTable(
                     ['Name', 'Namespace', 'Status', 'Chart', 'Rev'],
                     releases.map(r => [
-                        { text: r.name || '—', cls: 'name', click: `_intK8sHelmValues('${esc(r.name)}','${esc(r.namespace||'')}')` },
+                        { text: r.name || '—', cls: 'name', click: `_intK8sHelmValues('${escJs(r.name)}','${escJs(r.namespace||'')}')` },
                         { text: r.namespace || '—' },
                         { text: r.status || '—', cls: r.status === 'deployed' ? 'ok' : 'muted' },
                         { text: r.chart || '—' },
@@ -279,7 +279,7 @@
                     if (data.configs && data.configs.length > 0) {
                         html += data.configs.map(c =>
                             `<div style="padding:0.2rem 0;border-bottom:1px solid var(--border-subtle)">` +
-                            `<code style="color:var(--accent);cursor:pointer;text-decoration:underline dotted" onclick="openFileInEditor('${esc(c.path)}','edit')">${esc(c.path)}</code>` +
+                            `<code style="color:var(--accent);cursor:pointer;text-decoration:underline dotted" onclick="openFileInEditor('${escJs(c.path)}','edit')">${esc(c.path)}</code>` +
                             ` <span style="color:var(--text-muted);font-size:0.68rem">(${esc(c.api_version || '?')})</span>` +
                             (c.profiles && c.profiles.length > 0 ? ` · Profiles: ${c.profiles.map(p => `<code style="font-size:0.68rem">${esc(p)}</code>`).join(', ')}` : '') +
                             `</div>`
@@ -300,10 +300,10 @@
                         { text: e.name + (e.default ? ' ⭐' : ''), cls: 'name' },
                         { text: e.namespace },
                         e.has_overlay
-                            ? { text: e.overlay_path, click: `openFileInEditor('${esc(e.overlay_path)}','raw')` }
+                            ? { text: e.overlay_path, click: `openFileInEditor('${escJs(e.overlay_path)}','raw')` }
                             : { text: '—' },
                         e.values_file
-                            ? { text: e.values_file, click: `openFileInEditor('${esc(e.values_file)}','edit')` }
+                            ? { text: e.values_file, click: `openFileInEditor('${escJs(e.values_file)}','edit')` }
                             : { text: '—' },
                     ])
                 );

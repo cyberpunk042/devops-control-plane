@@ -137,7 +137,7 @@
             <div class="settings-btn-group">`;
         for (const [key, prof] of Object.entries(_SCALE_PROFILES)) {
             html += `<button class="settings-btn ${prefs.uiScale === key ? 'active' : ''}"
-                onclick="_prefSetScale('${key}')" title="${prof.rootPx}px root">${prof.icon} ${prof.label}</button>`;
+                onclick="_prefSetScale('${escJs(key)}')" title="${prof.rootPx}px root">${prof.icon} ${prof.label}</button>`;
         }
         html += `</div></div>`;
 
@@ -148,7 +148,7 @@
         for (const [key, prof] of Object.entries(_DENSITY_PROFILES)) {
             const icons = { dense: '▪️', normal: '◾', spacious: '⬛' };
             html += `<button class="settings-btn ${prefs.density === key ? 'active' : ''}"
-                onclick="_prefSetDensity('${key}')">${icons[key] || '◾'} ${prof.label}</button>`;
+                onclick="_prefSetDensity('${escJs(key)}')">${icons[key] || '◾'} ${prof.label}</button>`;
         }
         html += `</div></div>`;
 

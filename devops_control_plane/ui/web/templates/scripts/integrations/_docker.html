@@ -29,8 +29,8 @@
                 const hasFiles = (data.dockerfiles && data.dockerfiles.length) || data.has_compose;
                 if (hasFiles) {
                     html += cardDetectionList([
-                        ...(data.dockerfiles||[]).map(f => ({ icon: '📄', label: 'Dockerfile', value: f, click: `openFileInEditor('${esc(f)}','edit')` })),
-                        ...(data.has_compose ? [{ icon: '📋', label: 'Compose', value: data.compose_file || 'docker-compose.yml', click: `openFileInEditor('${esc(data.compose_file||'docker-compose.yml')}','edit')` }] : []),
+                        ...(data.dockerfiles||[]).map(f => ({ icon: '📄', label: 'Dockerfile', value: f, click: `openFileInEditor('${escJs(f)}','edit')` })),
+                        ...(data.has_compose ? [{ icon: '📋', label: 'Compose', value: data.compose_file || 'docker-compose.yml', click: `openFileInEditor('${escJs(data.compose_file||'docker-compose.yml')}','edit')` }] : []),
                     ]);
                 }
                 html += cardGenerateToolbar([
@@ -56,8 +56,8 @@
                 const hasFiles = (data.dockerfiles && data.dockerfiles.length) || data.has_compose;
                 if (hasFiles) {
                     html += cardDetectionList([
-                        ...(data.dockerfiles||[]).map(f => ({ icon: '📄', label: 'Dockerfile', value: f, click: `openFileInEditor('${esc(f)}','edit')` })),
-                        ...(data.has_compose ? [{ icon: '📋', label: 'Compose', value: data.compose_file || 'docker-compose.yml', click: `openFileInEditor('${esc(data.compose_file||'docker-compose.yml')}','edit')` }] : []),
+                        ...(data.dockerfiles||[]).map(f => ({ icon: '📄', label: 'Dockerfile', value: f, click: `openFileInEditor('${escJs(f)}','edit')` })),
+                        ...(data.has_compose ? [{ icon: '📋', label: 'Compose', value: data.compose_file || 'docker-compose.yml', click: `openFileInEditor('${escJs(data.compose_file||'docker-compose.yml')}','edit')` }] : []),
                     ]);
                 }
                 const genItems = [];
@@ -110,7 +110,7 @@
                     if (detail.ports && detail.ports.length) parts.push(`ports: ${detail.ports.join(', ')}`);
                     if (parts.length) desc = `${f}  ·  ${parts.join(' · ')}`;
                 }
-                detections.push({ icon: '📄', label: 'Dockerfile', value: desc, click: `openFileInEditor('${esc(f)}','edit')` });
+                detections.push({ icon: '📄', label: 'Dockerfile', value: desc, click: `openFileInEditor('${escJs(f)}','edit')` });
                 // Show warnings for malformed Dockerfiles
                 if (detail && detail.warnings && detail.warnings.length) {
                     detail.warnings.forEach(w => {
@@ -118,7 +118,7 @@
                     });
                 }
             });
-            if (data.has_compose) detections.push({ icon: '📋', label: 'Compose', value: data.compose_file || 'docker-compose.yml', click: `openFileInEditor('${esc(data.compose_file||'docker-compose.yml')}','edit')` });
+            if (data.has_compose) detections.push({ icon: '📋', label: 'Compose', value: data.compose_file || 'docker-compose.yml', click: `openFileInEditor('${escJs(data.compose_file||'docker-compose.yml')}','edit')` });
             if (data.compose_warnings && data.compose_warnings.length) {
                 data.compose_warnings.forEach(w => {
                     detections.push({ icon: '⚠️', label: 'Compose Warning', value: w, cls: 'warning' });
@@ -458,7 +458,7 @@
                 if (!container) return;
                 if (names.length === 0) { container.innerHTML = '<span style="color:var(--text-muted)">No stacks detected.</span>'; return; }
                 container.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:0.3rem">${names.map(n =>
-                    `<button class="btn btn-sm btn-ghost" onclick="_dockerGenDockerfile('${esc(n)}')" style="font-size:0.72rem;padding:0.15rem 0.5rem;font-family:var(--font-mono)">${esc(n)}</button>`
+                    `<button class="btn btn-sm btn-ghost" onclick="_dockerGenDockerfile('${escJs(n)}')" style="font-size:0.72rem;padding:0.15rem 0.5rem;font-family:var(--font-mono)">${esc(n)}</button>`
                 ).join('')}</div>`;
             } catch (e) {
                 const c = document.getElementById('dg-stacks');

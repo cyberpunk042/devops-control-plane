@@ -67,28 +67,28 @@
 
                 // Primary action: View Site (only when built)
                 const viewSiteBtn = serveUrl
-                    ? `<button class="btn btn-sm btn-primary" onclick="_meshNavigateTo('site:${esc(seg.name)}', '${esc(serveUrl)}')" style="padding:0.15rem 0.5rem;font-size:0.68rem;display:inline-flex;align-items:center;gap:0.2rem" title="View built site">🌐 View</button>`
+                    ? `<button class="btn btn-sm btn-primary" onclick="_meshNavigateTo('site:${escJs(seg.name)}', '${escJs(serveUrl)}')" style="padding:0.15rem 0.5rem;font-size:0.68rem;display:inline-flex;align-items:center;gap:0.2rem" title="View built site">🌐 View</button>`
                     : `<span style="font-size:0.68rem;color:var(--text-muted);font-style:italic">not built</span>`;
 
                 // Browse build workspace in Content Vault (.pages/<segment>)
                 const buildSourceBtn = buildOk
-                    ? `<button class="btn btn-sm btn-ghost" onclick="switchTab('content/docs/.pages/${esc(seg.name)}')" title="Browse build workspace (.pages/${esc(seg.name)}/)" style="padding:0.15rem 0.5rem;font-size:0.68rem;display:inline-flex;align-items:center;gap:0.2rem">📂 Build Source</button>`
+                    ? `<button class="btn btn-sm btn-ghost" onclick="switchTab('content/docs/.pages/${escJs(seg.name)}')" title="Browse build workspace (.pages/${esc(seg.name)}/)" style="padding:0.15rem 0.5rem;font-size:0.68rem;display:inline-flex;align-items:center;gap:0.2rem">📂 Build Source</button>`
                     : '';
 
                 return `
                 <div style="display:flex;align-items:center;gap:0.5rem;padding:0.5rem 0;border-bottom:1px solid var(--border-subtle);font-size:0.82rem" data-segment-row="${esc(seg.name)}">
                     <span style="display:flex;gap:0.15rem;align-items:center;flex-shrink:0;font-size:0.6rem">${stageDotsHtml}</span>
                     <span style="font-weight:600;min-width:60px">${esc(seg.name)}</span>
-                    <code style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text-muted);cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px" onclick="switchTab('content/docs/${esc(seg.source)}')" title="Browse content source in Content Vault">${esc(seg.source)}</code>
-                    <span style="background:var(--bg-inset);border:1px solid var(--border-subtle);border-radius:4px;padding:0 0.4rem;font-size:0.68rem;color:var(--accent);cursor:pointer" onclick="configureSegment('${esc(seg.name)}','${esc(seg.builder)}','${esc(seg.source)}','${esc(seg.path)}')" title="Click to change builder">${esc(seg.builder)} ▾</span>
+                    <code style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text-muted);cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px" onclick="switchTab('content/docs/${escJs(seg.source)}')" title="Browse content source in Content Vault">${esc(seg.source)}</code>
+                    <span style="background:var(--bg-inset);border:1px solid var(--border-subtle);border-radius:4px;padding:0 0.4rem;font-size:0.68rem;color:var(--accent);cursor:pointer" onclick="configureSegment('${escJs(seg.name)}','${escJs(seg.builder)}','${escJs(seg.source)}','${escJs(seg.path)}')" title="Click to change builder">${esc(seg.builder)} ▾</span>
                     ${viewSiteBtn}
                     ${buildSourceBtn}
                     <span class="segment-build-status" style="display:none"></span>
                     <span style="color:var(--text-muted);font-size:0.68rem;margin-left:auto">${timeInfo}</span>
-                    <button class="btn btn-sm btn-ghost" onclick="buildSegmentStream('${esc(seg.name)}')" title="Build with pipeline" style="padding:0.1rem 0.3rem;font-size:0.72rem">🔨</button>
-                    <button class="btn btn-sm btn-ghost" onclick="buildSegmentStream('${esc(seg.name)}', {clean:true})" title="Clean build (wipe caches)" style="padding:0.1rem 0.3rem;font-size:0.72rem">🧹</button>
-                    <button class="btn btn-sm btn-ghost" onclick="buildSegmentStream('${esc(seg.name)}', {wipe:true})" title="Full rebuild (wipe workspace)" style="padding:0.1rem 0.3rem;font-size:0.72rem">🔄</button>
-                    <button class="btn btn-sm btn-ghost" onclick="removeSegment('${esc(seg.name)}')" title="Remove" style="padding:0.1rem 0.3rem;font-size:0.72rem;color:var(--error)">✕</button>
+                    <button class="btn btn-sm btn-ghost" onclick="buildSegmentStream('${escJs(seg.name)}')" title="Build with pipeline" style="padding:0.1rem 0.3rem;font-size:0.72rem">🔨</button>
+                    <button class="btn btn-sm btn-ghost" onclick="buildSegmentStream('${escJs(seg.name)}', {clean:true})" title="Clean build (wipe caches)" style="padding:0.1rem 0.3rem;font-size:0.72rem">🧹</button>
+                    <button class="btn btn-sm btn-ghost" onclick="buildSegmentStream('${escJs(seg.name)}', {wipe:true})" title="Full rebuild (wipe workspace)" style="padding:0.1rem 0.3rem;font-size:0.72rem">🔄</button>
+                    <button class="btn btn-sm btn-ghost" onclick="removeSegment('${escJs(seg.name)}')" title="Remove" style="padding:0.1rem 0.3rem;font-size:0.72rem;color:var(--error)">✕</button>
                 </div>`;
             }).join('');
 
@@ -124,7 +124,7 @@
                         return `<span style="font-size:0.68rem;padding:0.1rem 0.4rem;border:1px solid var(--success);border-radius:4px;color:var(--success)" title="${esc(b.description)}">✓ ${esc(b.label)}</span>`;
                     }
                     const installBtn = b.installable
-                        ? `<button class="btn btn-sm btn-ghost" onclick="installBuilder('${esc(b.name)}')" style="padding:0 0.3rem;font-size:0.62rem;color:var(--accent);border:1px solid var(--accent);border-radius:3px;margin-left:0.2rem" title="${esc(b.install_hint)}">Install</button>`
+                        ? `<button class="btn btn-sm btn-ghost" onclick="installBuilder('${escJs(b.name)}')" style="padding:0 0.3rem;font-size:0.62rem;color:var(--accent);border:1px solid var(--accent);border-radius:3px;margin-left:0.2rem" title="${esc(b.install_hint)}">Install</button>`
                         : `<span style="font-size:0.6rem;color:var(--text-muted);margin-left:0.2rem" title="${esc(b.install_hint)}">ⓘ</span>`;
                     return `<span style="display:inline-flex;align-items:center;gap:0.15rem;font-size:0.68rem;padding:0.1rem 0.4rem;border:1px solid var(--border-subtle);border-radius:4px;color:var(--text-muted)" title="${esc(b.description)}">${esc(b.label)}${installBtn}</span>`;
                 }).join(' ');

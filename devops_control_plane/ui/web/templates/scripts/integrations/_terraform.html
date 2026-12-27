@@ -78,7 +78,7 @@
                 const detections = tfFiles.slice(0, 10).map(f => {
                     const fname = typeof f === 'string' ? f : (f.path || f.name || f);
                     const display = typeof f === 'string' ? f : (f.name || f);
-                    return { icon: '📄', label: 'File', value: display, click: `openFileInEditor('${esc(fname)}','edit')` };
+                    return { icon: '📄', label: 'File', value: display, click: `openFileInEditor('${escJs(fname)}','edit')` };
                 });
                 if (tfFiles.length > 10) detections.push({ icon: '…', label: '', value: `+${tfFiles.length - 10} more` });
                 html += cardDetectionList(detections);
@@ -154,7 +154,7 @@
                         (w === data.current ? '<span style="color:var(--success)">● </span>' : '<span style="color:var(--text-muted)">○ </span>') +
                         `<span style="flex:1">${esc(w)}</span>` +
                         (w === data.current ? ' <span style="font-size:0.68rem;color:var(--text-muted)">(active)</span>' :
-                            `<button class="btn btn-sm btn-ghost" onclick="_tfSwitchWorkspace('${esc(w)}')" style="font-size:0.68rem;padding:0.1rem 0.3rem">⇄ Switch</button>`) +
+                            `<button class="btn btn-sm btn-ghost" onclick="_tfSwitchWorkspace('${escJs(w)}')" style="font-size:0.68rem;padding:0.1rem 0.3rem">⇄ Switch</button>`) +
                         `</div>`
                     ).join('');
                 }

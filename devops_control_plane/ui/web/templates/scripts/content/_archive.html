@@ -75,7 +75,7 @@
                 } else {
                     h += `<span style="width:12px"></span>`;
                 }
-                h += `<span class="bk-folder-item ${selCls}" data-path="${esc(n.path)}" onclick="archiveSwitchFolder('${esc(n.path)}')" style="cursor:pointer;padding:1px 6px;border-radius:4px;transition:background 0.15s">📁 ${esc(n.name)}${filesBadge}${bkIcon}</span>`;
+                h += `<span class="bk-folder-item ${selCls}" data-path="${esc(n.path)}" onclick="archiveSwitchFolder('${escJs(n.path)}')" style="cursor:pointer;padding:1px 6px;border-radius:4px;transition:background 0.15s">📁 ${esc(n.name)}${filesBadge}${bkIcon}</span>`;
                 h += `</div>`;
                 if (hasKids) {
                     h += `<div style="display:${shouldExpand ? 'block' : 'none'}">`;

@@ -224,8 +224,8 @@ function _renderNotifications(notifications) {
                     '<div class="notif-item-time">' + _timeAgo(n.created_at) + '</div>' +
                 '</div>' +
                 '<div class="notif-item-actions">' +
-                    '<button class="notif-item-btn" onclick="_dismissNotif(\'' + n.id + '\')">✓</button>' +
-                    '<button class="notif-item-btn danger" onclick="_deleteNotif(\'' + n.id + '\')">✕</button>' +
+                    '<button class="notif-item-btn" onclick="_dismissNotif(\'' + escJs(n.id) + '\')">✓</button>' +
+                    '<button class="notif-item-btn danger" onclick="_deleteNotif(\'' + escJs(n.id) + '\')">✕</button>' +
                 '</div>' +
             '</div>';
     }
@@ -450,10 +450,7 @@ function _notifItemAction(itemEl) {
 // ── HTML escaping ───────────────────────────────────────────────
 
 function _esc(str) {
-    if (!str) return '';
-    var div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
+    return str ? esc(str) : '';
 }
 
 // ═══════════════════════════════════════════════════════════════════

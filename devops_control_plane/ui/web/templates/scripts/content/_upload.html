@@ -89,56 +89,14 @@
     // ═════════════════════════════════════════════════════════════════
 
     /**
-     * Markdown → HTML renderer using marked.js library.
-     * Custom link handling: anchor links (#section) → data-anchor,
-     * relative doc links → data-doclink, external links → target=_blank.
-     * Falls back to basic regex renderer if marked is not loaded.
+     * Markdown → HTML, without what could run code: files, messages and READMEs can come from anyone.
+     * The links are handled by the caller.
      */
-
     function renderMarkdown(md) {
-        // ── Use marked.js if available ──────────────────────────────
-        if (typeof marked !== 'undefined') {
-            try {
-                // Debug: log that marked is available
-                if (!window._markedLogged) {
-                    console.log('[renderMarkdown] marked loaded:', typeof marked.parse, typeof marked.Marked);
-                    window._markedLogged = true;
-                }
-                return marked.parse(md, { gfm: true, breaks: false });
-            } catch (e) {
-                console.error('[renderMarkdown] FAILED:', e);
-            }
-        } else {
-            console.warn('[renderMarkdown] marked not loaded, using fallback');
-        }
-
-        // ── Fallback: basic regex renderer ──────────────────────────
-        let html = esc(md);
-        html = html.replace(/```(\w*)\n([\s\S]*?)```/g, '<pre class="content-preview-code notranslate" translate="no"><code>$2</code></pre>');
-        html = html.replace(/^######\s+(.+)$/gm, (_, t) => `<h6>${t}</h6>`);
-        html = html.replace(/^#####\s+(.+)$/gm, (_, t) => `<h5>${t}</h5>`);
-        html = html.replace(/^####\s+(.+)$/gm, (_, t) => `<h4>${t}</h4>`);
-        html = html.replace(/^###\s+(.+)$/gm, (_, t) => `<h3>${t}</h3>`);
-        html = html.replace(/^##\s+(.+)$/gm, (_, t) => `<h2>${t}</h2>`);
-        html = html.replace(/^#\s+(.+)$/gm, (_, t) => `<h1>${t}</h1>`);
-        html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-        html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
-        html = html.replace(/`([^`]+)`/g, '<code style="background:var(--bg-inset);padding:0.1em 0.3em;border-radius:3px;font-size:0.9em">$1</code>');
-        html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
-        html = html.replace(/^[\-\*]\s+(.+)$/gm, '<li>$1</li>');
-        html = html.replace(/((?:<li>.*<\/li>\n?)+)/g, '<ul>$1</ul>');
-        html = html.replace(/^---+$/gm, '<hr>');
-        html = html.replace(/\n\n/g, '</p><p>');
-        html = '<p>' + html + '</p>';
-        html = html.replace(/<p><\/p>/g, '');
-        html = html.replace(/<p>\s*(<h[1-6]>)/g, '$1');
-        html = html.replace(/(<\/h[1-6]>)\s*<\/p>/g, '$1');
-        html = html.replace(/<p>\s*(<pre)/g, '$1');
-        html = html.replace(/(<\/pre>)\s*<\/p>/g, '$1');
-        html = html.replace(/<p>\s*(<ul>)/g, '$1');
-        html = html.replace(/(<\/ul>)\s*<\/p>/g, '$1');
-        html = html.replace(/<p>\s*(<hr>)/g, '$1');
-        return html;
+        return DOMPurify.sanitize(marked.parse(md || '', { gfm: true, breaks: false }), {
+            ADD_ATTR: ['target'],
+            FORBID_TAGS: ['style', 'form'],
+        });
     }
 
 

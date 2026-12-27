@@ -75,7 +75,7 @@
                 <span style="font-weight:600;color:var(--text-primary);min-width:60px">${esc(t.name)}</span>
                 <span style="font-size:0.6rem;padding:0.05rem 0.3rem;border:1px solid var(--border-subtle);border-radius:3px;color:var(--text-muted)">${esc(t.category)}</span>
                 ${t.config_found ? `<code style="font-family:var(--font-mono);font-size:0.6rem;color:var(--accent)" title="Config: ${esc(t.config_file||'')}">📄</code>` : ''}
-                ${!t.cli_available && t.install_hint ? `<code onclick="navigator.clipboard.writeText('${esc(t.install_hint)}');toast('Copied: ${esc(t.install_hint)}','success')" style="font-family:var(--font-mono);font-size:0.58rem;color:var(--warning);cursor:pointer;padding:0.05rem 0.3rem;border:1px dashed var(--warning);border-radius:3px" title="Click to copy install command">${esc(t.install_hint)}</code>` : !t.cli_available ? `<span style="font-size:0.6rem;color:var(--warning)">not installed</span>` : ''}
+                ${!t.cli_available && t.install_hint ? `<code onclick="navigator.clipboard.writeText('${escJs(t.install_hint)}');toast('Copied: ${escJs(t.install_hint)}','success')" style="font-family:var(--font-mono);font-size:0.58rem;color:var(--warning);cursor:pointer;padding:0.05rem 0.3rem;border:1px dashed var(--warning);border-radius:3px" title="Click to copy install command">${esc(t.install_hint)}</code>` : !t.cli_available ? `<span style="font-size:0.6rem;color:var(--warning)">not installed</span>` : ''}
             </div>`;
         });
 
@@ -104,9 +104,9 @@
         modalOpen({
             title: `🔧 ${label} Results`,
             body: `<div style="display:flex;gap:var(--space-sm);margin-bottom:var(--space-md)">
-                    <button class="btn btn-sm btn-primary" id="qual-run-btn" onclick="doQualityRun('${category}',false)">▶️ Run</button>
+                    <button class="btn btn-sm btn-primary" id="qual-run-btn" onclick="doQualityRun('${escJs(category)}',false)">▶️ Run</button>
                     ${category === 'lint' || category === 'format' ?
-                        `<button class="btn btn-sm btn-secondary" id="qual-fix-btn" onclick="doQualityRun('${category}',true)">🔧 Auto-Fix</button>` : ''}
+                        `<button class="btn btn-sm btn-secondary" id="qual-fix-btn" onclick="doQualityRun('${escJs(category)}',true)">🔧 Auto-Fix</button>` : ''}
                 </div>
                 <div id="qual-run-body" style="max-height:400px;overflow-y:auto">
                     <p class="empty-state-sm">Click Run to execute ${label.toLowerCase()} checks</p>

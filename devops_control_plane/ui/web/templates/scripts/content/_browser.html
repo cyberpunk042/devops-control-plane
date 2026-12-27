@@ -14,14 +14,14 @@
 
 function releaseBadge(f, compact) {
     const s = f.release_status || '';
-    const p = esc(f.path);
-    const n = esc(f.name);
+    const p = f.path;
+    const n = f.name;
     if (f.release_orphaned) {
-        if (compact) return `<span style="color:#f59e0b;cursor:pointer" title="⚠️ Release asset missing! Click to fix" onclick="event.stopPropagation();contentFixOrphanedRelease('${p}', '${n}')">⚠️☁️</span>`;
+        if (compact) return `<span style="color:#f59e0b;cursor:pointer" title="⚠️ Release asset missing! Click to fix" onclick="event.stopPropagation();contentFixOrphanedRelease('${escJs(p)}', '${escJs(n)}')">⚠️☁️</span>`;
         return '<span style="color:#f59e0b;font-size:0.75rem;font-weight:600" title="Release asset was deleted from GitHub">⚠️ release missing</span>';
     }
     if (s === 'stale') {
-        if (compact) return `<span style="color:#f59e0b;cursor:pointer" title="⚠️ Upload never finished — click to retry or clean" onclick="event.stopPropagation();contentFixOrphanedRelease('${p}', '${n}')">⏳⚠️</span>`;
+        if (compact) return `<span style="color:#f59e0b;cursor:pointer" title="⚠️ Upload never finished — click to retry or clean" onclick="event.stopPropagation();contentFixOrphanedRelease('${escJs(p)}', '${escJs(n)}')">⏳⚠️</span>`;
         return `<span style="color:#f59e0b;font-size:0.75rem;font-weight:600" title="Upload never finished">⏳ stale upload</span>`;
     }
     if (s === 'uploading') {
@@ -29,7 +29,7 @@ function releaseBadge(f, compact) {
         return '<span style="color:#eab308;font-size:0.75rem" title="Upload in progress">⏳ uploading…</span>';
     }
     if (s === 'failed') {
-        if (compact) return `<span style="color:#ef4444;cursor:pointer" title="Upload failed — click to retry" onclick="event.stopPropagation();contentFixOrphanedRelease('${p}', '${n}')">❌☁️</span>`;
+        if (compact) return `<span style="color:#ef4444;cursor:pointer" title="Upload failed — click to retry" onclick="event.stopPropagation();contentFixOrphanedRelease('${escJs(p)}', '${escJs(n)}')">❌☁️</span>`;
         return '<span style="color:#ef4444;font-size:0.75rem;font-weight:600" title="Upload failed">❌ upload failed</span>';
     }
     if (f.has_release) {
@@ -216,7 +216,7 @@ const icon = f.encrypted ? '🔐' : (CATEGORY_ICONS[f.category] || '📄');
 const relPath = f.path.replace(contentCurrentPath + '/', '');
 const dir = relPath.includes('/') ? relPath.substring(0, relPath.lastIndexOf('/')) + '/' : '';
 html += `<div class="content-file-row" style="cursor:pointer;padding:0.25rem 0.4rem;border-radius:4px"
-    onclick="contentPreviewFile('${esc(f.path)}', '${esc(f.name)}', '${esc(f.mime_type || '')}', ${f.encrypted || false})">
+    onclick="contentPreviewFile('${escJs(f.path)}', '${escJs(f.name)}', '${escJs(f.mime_type || '')}', ${f.encrypted || false})">
     <div class="content-file-icon">${icon}</div>
     <div class="content-file-info">
         <div class="content-file-name">${dir ? '<span style="color:var(--text-muted);font-size:0.75rem">' + esc(dir) +
@@ -297,7 +297,7 @@ const thumbSrc = isImage ? `/api/content/download?path=${encodeURIComponent(f.pa
 const relPath = f.path.replace(contentCurrentPath + '/', '');
 
 html += `<div class="media-gallery-item" data-name="${f.name.toLowerCase()}"
-    onclick="contentPreviewFile('${esc(f.path)}', '${esc(f.name)}', '${esc(f.mime_type || '')}', ${f.encrypted || false})"
+    onclick="contentPreviewFile('${escJs(f.path)}', '${escJs(f.name)}', '${escJs(f.mime_type || '')}', ${f.encrypted || false})"
     style="cursor:pointer">`;
     if (thumbSrc) {
     html += `<div class="media-gallery-thumb" style="background-image:url('${thumbSrc}')"></div>`;
@@ -334,7 +334,7 @@ let crumbs = '';
 let accumulated = '';
 for (let i = 0; i < parts.length; i++) { accumulated +=(i> 0 ? '/' : '') + parts[i];
     const p = accumulated;
-    crumbs += `<a href="#" onclick="event.preventDefault();contentLoadFolder('${esc(p)}')"
+    crumbs += `<a href="#" onclick="event.preventDefault();contentLoadFolder('${escJs(p)}')"
         style="color:${i === parts.length - 1 ? 'var(--text-primary);font-weight:600' : 'var(--primary)'}">${esc(parts[i])}</a>`;
     if (i < parts.length - 1) {
     crumbs += ' <span style="color:var(--text-muted);margin:0 0.15rem">›</span> ';
@@ -385,7 +385,7 @@ for (let i = 0; i < parts.length; i++) { accumulated +=(i> 0 ? '/' : '') + parts
         const isOn = modeFilters[cat] !== false;
         const opacity = isOn ? '1' : '0.35';
         filterBarHtml += `<button class="content-cat-filter-pill" data-cat="${cat}"
-            onclick="contentToggleCategoryFilter('${cat}')" style="display:inline-flex;align-items:center;gap:0.25rem;padding:0.2rem 0.55rem;border-radius:12px;
+            onclick="contentToggleCategoryFilter('${escJs(cat)}')" style="display:inline-flex;align-items:center;gap:0.25rem;padding:0.2rem 0.55rem;border-radius:12px;
                            border:1px solid ${color}40;background:${isOn ? color + '18' : 'transparent'};
                            color:${color};font-size:0.75rem;font-weight:500;cursor:pointer;
                            opacity:${opacity};transition:all 0.15s" title="${cat}">${icon} ${cat} <span
@@ -519,7 +519,7 @@ for (let i = 0; i < parts.length; i++) { accumulated +=(i> 0 ? '/' : '') + parts
     const _parentPathMedia = (typeof _glossaryGetParentPath === 'function') ? _glossaryGetParentPath(folderPath) : null;
     if (_parentPathMedia !== null) {
     html += `
-    <div class="content-file-row" onclick="contentLoadFolder('${esc(_parentPathMedia)}')" style="cursor:pointer;opacity:0.7">
+    <div class="content-file-row" onclick="contentLoadFolder('${escJs(_parentPathMedia)}')" style="cursor:pointer;opacity:0.7">
         <div class="content-file-icon" style="font-size:1.3rem">⬆️</div>
         <div class="content-file-info">
             <div class="content-file-name" translate="no">..</div>
@@ -531,7 +531,7 @@ for (let i = 0; i < parts.length; i++) { accumulated +=(i> 0 ? '/' : '') + parts
     // Directory cards — always show for navigation
     for (const d of dirs) {
     html += `
-    <div class="content-file-row" onclick="contentLoadFolder('${esc(d.path)}')" style="cursor:pointer">
+    <div class="content-file-row" onclick="contentLoadFolder('${escJs(d.path)}')" style="cursor:pointer">
         <div class="content-file-icon" style="font-size:1.3rem">📁</div>
         <div class="content-file-info">
             <div class="content-file-name" translate="no">${esc(d.name)}/</div>
@@ -565,8 +565,8 @@ for (let i = 0; i < parts.length; i++) { accumulated +=(i> 0 ? '/' : '') + parts
         const thumbSrc = isImage ? `/api/content/download?path=${encodeURIComponent(f.path)}` : '';
 
         const clickFn = f.encrypted
-        ? `contentPreviewEncrypted('${esc(f.path)}', '${esc(f.name)}')`
-        : `contentPreviewFile('${esc(f.path)}', '${esc(f.name)}', ${!!f.has_release})`;
+        ? `contentPreviewEncrypted('${escJs(f.path)}', '${escJs(f.name)}')`
+        : `contentPreviewFile('${escJs(f.path)}', '${escJs(f.name)}', ${!!f.has_release})`;
 
         html += `
         <div class="media-gallery-item" data-name="${f.name.toLowerCase()}" onclick="${clickFn}"
@@ -592,7 +592,7 @@ for (let i = 0; i < parts.length; i++) { accumulated +=(i> 0 ? '/' : '') + parts
                     ${f.encrypted ? '<span style="color:#f87171">🔒</span>' : ''}
                     ${f.release_orphaned
                     ? `<span style="color:#f59e0b;cursor:pointer" title="⚠️ Release asset missing! Click to fix"
-                        onclick="event.stopPropagation();contentFixOrphanedRelease('${esc(f.path)}', '${esc(f.name)}')">⚠️☁️</span>`
+                        onclick="event.stopPropagation();contentFixOrphanedRelease('${escJs(f.path)}', '${escJs(f.name)}')">⚠️☁️</span>`
                     : releaseBadge(f, true)}
                 </span>
             </div>
@@ -627,7 +627,7 @@ for (let i = 0; i < parts.length; i++) { accumulated +=(i> 0 ? '/' : '') + parts
         const _parentPathList = (typeof _glossaryGetParentPath === 'function') ? _glossaryGetParentPath(folderPath) : null;
         if (_parentPathList !== null) {
         html += `
-        <div class="content-file-row" onclick="contentLoadFolder('${esc(_parentPathList)}')" style="cursor:pointer;opacity:0.7">
+        <div class="content-file-row" onclick="contentLoadFolder('${escJs(_parentPathList)}')" style="cursor:pointer;opacity:0.7">
             <div class="content-file-icon" style="font-size:1.3rem">⬆️</div>
             <div class="content-file-info">
                 <div class="content-file-name" translate="no">..</div>
@@ -638,7 +638,7 @@ for (let i = 0; i < parts.length; i++) { accumulated +=(i> 0 ? '/' : '') + parts
 
         for (const d of dirs) {
         html += `
-        <div class="content-file-row" data-name="${d.name.toLowerCase()}" onclick="contentLoadFolder('${esc(d.path)}')"
+        <div class="content-file-row" data-name="${d.name.toLowerCase()}" onclick="contentLoadFolder('${escJs(d.path)}')"
             style="cursor:pointer">
             <div class="content-file-icon" style="font-size:1.3rem">📁</div>
             <div class="content-file-info">
@@ -654,10 +654,10 @@ for (let i = 0; i < parts.length; i++) { accumulated +=(i> 0 ? '/' : '') + parts
         const catColor = CATEGORY_COLORS[f.category] || '#94a3b8';
         const encOriginal = f.covault_meta ? f.covault_meta.filename : '';
         const clickFn = f.encrypted
-        ? `contentPreviewEncrypted('${esc(f.path)}', '${esc(f.name)}')`
-        : `contentPreviewFile('${esc(f.path)}', '${esc(f.name)}', ${!!f.has_release})`;
-        const escapedPath = esc(f.path).replace(/'/g, "\\'");
-        const escapedName = esc(f.name).replace(/'/g, "\\'");
+        ? `contentPreviewEncrypted('${escJs(f.path)}', '${escJs(f.name)}')`
+        : `contentPreviewFile('${escJs(f.path)}', '${escJs(f.name)}', ${!!f.has_release})`;
+        const escapedPath = escJs(f.path);
+        const escapedName = escJs(f.name);
 
         html += `
         <div class="content-file-row" data-name="${f.name.toLowerCase()}" data-file-path="${esc(f.path)}"
@@ -691,10 +691,10 @@ for (let i = 0; i < parts.length; i++) { accumulated +=(i> 0 ? '/' : '') + parts
                     title="Preview">👁️</button>
                 ${f.encrypted
                 ? `<button class="btn btn-secondary btn-sm"
-                    onclick="event.stopPropagation();contentDecryptFile('${esc(f.path)}', ${!!f.has_release})"
+                    onclick="event.stopPropagation();contentDecryptFile('${escJs(f.path)}', ${!!f.has_release})"
                     title="Decrypt to disk">🔓</button>`
                 : `<button class="btn btn-secondary btn-sm"
-                    onclick="event.stopPropagation();contentEncryptFile('${esc(f.path)}', ${!!f.has_release})"
+                    onclick="event.stopPropagation();contentEncryptFile('${escJs(f.path)}', ${!!f.has_release})"
                     title="Encrypt">🔒</button>`
                 }
                 ${!f.encrypted
@@ -703,7 +703,7 @@ for (let i = 0; i < parts.length; i++) { accumulated +=(i> 0 ? '/' : '') + parts
                 : ''
                 }
                 <button class="btn btn-secondary btn-sm"
-                    onclick="event.stopPropagation();contentDeleteFile('${esc(f.path)}', '${esc(f.name)}', false, ${!!f.has_release})"
+                    onclick="event.stopPropagation();contentDeleteFile('${escJs(f.path)}', '${escJs(f.name)}', false, ${!!f.has_release})"
                     title="Delete" style="color:var(--error)">🗑️</button>
             </div>
             <div class="content-file-size">${formatFileSize(f.size)}</div>

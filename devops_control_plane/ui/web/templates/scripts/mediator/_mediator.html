@@ -169,8 +169,8 @@
             const isBranchSelected = _mediatorSelectedBranch === branch;
             const branchBg = isBranchSelected ? 'rgba(99,102,241,0.08)' : 'transparent';
 
-            html += `<div onclick="_mediatorSelectBranch('${esc(branch)}')" style="display:flex;align-items:center;gap:6px;padding:5px 8px;font-size:0.74rem;user-select:none;cursor:pointer;background:${branchBg};border-left:${isBranchSelected ? '2px solid var(--accent)' : '2px solid transparent'}" onmouseover="this.style.background='rgba(99,102,241,0.05)'" onmouseout="this.style.background='${branchBg}'">
-                <span onclick="event.stopPropagation();_mediatorToggleBranch('${esc(branch)}')" style="cursor:pointer;font-size:0.65rem;width:10px">${arrow}</span>
+            html += `<div onclick="_mediatorSelectBranch('${escJs(branch)}')" style="display:flex;align-items:center;gap:6px;padding:5px 8px;font-size:0.74rem;user-select:none;cursor:pointer;background:${branchBg};border-left:${isBranchSelected ? '2px solid var(--accent)' : '2px solid transparent'}" onmouseover="this.style.background='rgba(99,102,241,0.05)'" onmouseout="this.style.background='${branchBg}'">
+                <span onclick="event.stopPropagation();_mediatorToggleBranch('${escJs(branch)}')" style="cursor:pointer;font-size:0.65rem;width:10px">${arrow}</span>
                 <span style="font-weight:600;color:${isBranchSelected ? 'var(--accent)' : 'var(--text-secondary)'}">${esc(branch)}</span>
                 <span style="font-size:0.65rem;color:var(--text-muted);font-weight:400">(${nodes.length})</span>
                 <span style="font-size:0.62rem;display:flex;gap:4px;margin-left:auto">${bSummary.join(' ')}</span>
@@ -246,7 +246,7 @@
             ? '<span style="font-size:0.6rem;color:#6b7280;margin-left:2px" title="Peek & Symbols disabled">🚫</span>'
             : '';
 
-        return `<div onclick="_mediatorSelectNode('${esc(path)}')" data-mediator-path="${esc(path)}" data-computed-at="${entry && entry.age_s !== undefined ? (Date.now()/1000 - entry.age_s) : ''}" style="cursor:pointer;padding:2px 8px 2px 16px;font-size:0.72rem;font-family:var(--font-mono,'Consolas','Monaco',monospace);display:flex;align-items:center;gap:0;border-left:${borderLeft};background:${bgColor};transition:background 0.15s;line-height:1.5" onmouseover="this.style.background='rgba(99,102,241,0.05)'" onmouseout="this.style.background='${bgColor}'">
+        return `<div onclick="_mediatorSelectNode('${escJs(path)}')" data-mediator-path="${esc(path)}" data-computed-at="${entry && entry.age_s !== undefined ? (Date.now()/1000 - entry.age_s) : ''}" style="cursor:pointer;padding:2px 8px 2px 16px;font-size:0.72rem;font-family:var(--font-mono,'Consolas','Monaco',monospace);display:flex;align-items:center;gap:0;border-left:${borderLeft};background:${bgColor};transition:background 0.15s;line-height:1.5" onmouseover="this.style.background='rgba(99,102,241,0.05)'" onmouseout="this.style.background='${bgColor}'">
             <span style="color:var(--text-muted);white-space:pre">${connector} </span>
             <span style="color:${cacheColor}">${cacheIcon}</span>
             <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-primary);padding:0 6px" title="${esc(path)}">${esc(shortName)}${peekDisabledBadge}</span>
@@ -353,7 +353,7 @@
                 </tr>`;
 
         for (const [name, b] of Object.entries(branches).sort()) {
-            html += `<tr onclick="_mediatorSelectBranch('${esc(name)}')" style="cursor:pointer;border-bottom:1px solid var(--border-subtle)" onmouseover="this.style.background='rgba(99,102,241,0.05)'" onmouseout="this.style.background=''">
+            html += `<tr onclick="_mediatorSelectBranch('${escJs(name)}')" style="cursor:pointer;border-bottom:1px solid var(--border-subtle)" onmouseover="this.style.background='rgba(99,102,241,0.05)'" onmouseout="this.style.background=''">
                 <td style="padding:3px 8px 3px 0"><a href="javascript:void(0)" style="color:var(--accent);text-decoration:none">${esc(name)}</a></td>
                 <td style="padding:3px 8px;text-align:center">${b.total}</td>
                 <td style="padding:3px 8px;text-align:center;color:var(--success)">${b.cached}</td>
@@ -401,8 +401,8 @@
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:6px">
                 <span style="font-weight:600;font-size:0.82rem;color:var(--text-primary)">${esc(branch)} branch</span>
                 <div style="display:flex;gap:6px">
-                    <button class="btn btn-sm btn-ghost" onclick="_mediatorRefreshBranch('${esc(branch)}')" style="font-size:0.65rem">🔄 Refresh Branch</button>
-                    <button class="btn btn-sm btn-ghost" onclick="_mediatorConfirmBustBranch('${esc(branch)}')" style="font-size:0.65rem">💥 Bust Branch</button>
+                    <button class="btn btn-sm btn-ghost" onclick="_mediatorRefreshBranch('${escJs(branch)}')" style="font-size:0.65rem">🔄 Refresh Branch</button>
+                    <button class="btn btn-sm btn-ghost" onclick="_mediatorConfirmBustBranch('${escJs(branch)}')" style="font-size:0.65rem">💥 Bust Branch</button>
                 </div>
             </div>`;
 
@@ -443,7 +443,7 @@
             const nSz = (e && e.size) || 1;
             const szColor = _szColors[nSz] || 'var(--text-muted)';
 
-            html += `<tr onclick="_mediatorSelectNode('${esc(p)}')" style="cursor:pointer;border-bottom:1px solid var(--border-subtle)" onmouseover="this.style.background='rgba(99,102,241,0.05)'" onmouseout="this.style.background=''">
+            html += `<tr onclick="_mediatorSelectNode('${escJs(p)}')" style="cursor:pointer;border-bottom:1px solid var(--border-subtle)" onmouseover="this.style.background='rgba(99,102,241,0.05)'" onmouseout="this.style.background=''">
                 <td style="padding:3px 8px 3px 0"><a href="javascript:void(0)" style="color:var(--accent);text-decoration:none">${esc(shortName)}</a></td>
                 <td style="padding:3px 8px;text-align:center">${statusIcon}</td>
                 <td style="padding:3px 4px;text-align:center;color:${szColor}">${nSz}</td>
@@ -462,7 +462,7 @@
         try {
             const result = await apiPost('/mediator/refresh-branch', { prefix: branch });
             const count = Object.keys(result.refreshed || {}).length;
-            toast(`Refreshed ${count} node${count !== 1 ? 's' : ''} in ${esc(branch)} branch`);
+            toast(`Refreshed ${count} node${count !== 1 ? 's' : ''} in ${branch} branch`);
             await loadMediatorDiag();
             // Re-select the branch to refresh the detail panel
             if (_mediatorSelectedBranch === branch) {
@@ -477,7 +477,7 @@
         try {
             const result = await apiPost('/mediator/bust', { max_age: 0, prefix: branch });
             const busted = result.busted || [];
-            toast(`Busted ${result.count || 0} entr${(result.count || 0) !== 1 ? 'ies' : 'y'} in ${esc(branch)} branch`);
+            toast(`Busted ${result.count || 0} entr${(result.count || 0) !== 1 ? 'ies' : 'y'} in ${branch} branch`);
             // Dispatch busted paths for immediate recompute
             if (busted.length > 0) {
                 apiPost('/mediator/dispatch', { paths: busted }).catch(() => {});
@@ -564,8 +564,8 @@
         html += `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:6px">
                 <span style="font-weight:600;font-size:0.82rem;color:var(--text-primary)">${esc(path)}</span>
                 <div style="display:flex;gap:6px">
-                    <button class="btn btn-sm btn-ghost" onclick="_mediatorRefreshPath('${esc(path)}')" style="font-size:0.65rem">🔄 Refresh</button>
-                    <button class="btn btn-sm btn-ghost" onclick="_mediatorBustPath('${esc(path)}')" style="font-size:0.65rem">💥 Bust</button>
+                    <button class="btn btn-sm btn-ghost" onclick="_mediatorRefreshPath('${escJs(path)}')" style="font-size:0.65rem">🔄 Refresh</button>
+                    <button class="btn btn-sm btn-ghost" onclick="_mediatorBustPath('${escJs(path)}')" style="font-size:0.65rem">💥 Bust</button>
                 </div>
             </div>`;
 
@@ -616,14 +616,14 @@
             if (data.depends_on && data.depends_on.length > 0) {
                 html += `<div style="font-size:0.72rem;color:var(--text-secondary);margin-bottom:2px">Depends on:</div>`;
                 for (const d of data.depends_on) {
-                    html += `<div style="padding:1px 0 1px 12px"><a href="javascript:void(0)" onclick="_mediatorSelectNode('${esc(d)}')" style="color:var(--accent);text-decoration:none;font-size:0.72rem">${esc(d)}</a></div>`;
+                    html += `<div style="padding:1px 0 1px 12px"><a href="javascript:void(0)" onclick="_mediatorSelectNode('${escJs(d)}')" style="color:var(--accent);text-decoration:none;font-size:0.72rem">${esc(d)}</a></div>`;
                 }
             }
 
             if (data.dependents && data.dependents.length > 0) {
                 html += `<div style="font-size:0.72rem;color:var(--text-secondary);margin-top:6px;margin-bottom:2px">Depended on by:</div>`;
                 for (const d of data.dependents) {
-                    html += `<div style="padding:1px 0 1px 12px"><a href="javascript:void(0)" onclick="_mediatorSelectNode('${esc(d)}')" style="color:var(--accent);text-decoration:none;font-size:0.72rem">${esc(d)}</a></div>`;
+                    html += `<div style="padding:1px 0 1px 12px"><a href="javascript:void(0)" onclick="_mediatorSelectNode('${escJs(d)}')" style="color:var(--accent);text-decoration:none;font-size:0.72rem">${esc(d)}</a></div>`;
                 }
             }
             html += `</div>`;
@@ -634,7 +634,7 @@
             html += `<div style="margin-top:8px">
                 <div style="font-size:0.72rem;color:var(--text-secondary);margin-bottom:2px">Children:</div>`;
             for (const c of data.children) {
-                html += `<div style="padding:1px 0 1px 12px"><a href="javascript:void(0)" onclick="_mediatorSelectNode('${esc(c)}')" style="color:var(--accent);text-decoration:none;font-size:0.72rem">${esc(c)}</a></div>`;
+                html += `<div style="padding:1px 0 1px 12px"><a href="javascript:void(0)" onclick="_mediatorSelectNode('${escJs(c)}')" style="color:var(--accent);text-decoration:none;font-size:0.72rem">${esc(c)}</a></div>`;
             }
             html += `</div>`;
         }
@@ -908,7 +908,7 @@
             ? path.split('.').slice(-2).join('.')
             : path;
 
-        return `<span onclick="_mediatorSelectNode('${esc(path)}')" title="${esc(path)}" style="cursor:pointer;color:${color};font-weight:500;white-space:nowrap" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">${esc(shortName)}</span>`;
+        return `<span onclick="_mediatorSelectNode('${escJs(path)}')" title="${esc(path)}" style="cursor:pointer;color:${color};font-weight:500;white-space:nowrap" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">${esc(shortName)}</span>`;
     }
 
     // (dropdown filter and tag functions removed — graph is now driven by tree selection)
@@ -1042,7 +1042,7 @@
             : paths.join(', ');
 
         const firstPath = paths[0] || '';
-        const clickAttr = firstPath ? `onclick="_mediatorSelectNode('${esc(firstPath)}')"` : '';
+        const clickAttr = firstPath ? `onclick="_mediatorSelectNode('${escJs(firstPath)}')"` : '';
 
         // Build extra info based on event type
         let extra = '';
@@ -1726,12 +1726,9 @@
 
     async function _configDispatchAll() {
         try {
-            await fetch('/api/mediator/dispatch', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ paths: [] }),  // empty = all
-            });
-        } catch (e) { console.error('[Config] dispatch all failed:', e); }
+            await apiPost('/mediator/dispatch', { all: true });
+            toast('Everything will be computed again', 'success');
+        } catch (e) { toast('Dispatch failed: ' + e.message, 'error'); }
     }
 
     async function _configForceRescan() {
@@ -2057,7 +2054,7 @@
                   + (isSuggested ? ' (recommended for ' + cpus + ' CPUs' + (memGb ? ', ' + memGb + 'GB RAM' : '') + ')' : '')
                   + ': ' + prof.workers.num_workers + ' threads, ' + prof.workers.capacity + ' capacity, yield '
                   + (prof.workers.yield_to_web ? 'ON' : 'OFF') + ', ' + prof.watcher.poll_interval + 's poll"'
-                  + ' onclick="_configApplyProfile(\'' + key + '\')">' 
+                  + ' onclick="_configApplyProfile(\'' + escJs(key) + '\')">' 
                   + prof.label + star
                   + '</button>';
         }
@@ -2257,11 +2254,11 @@
             }
 
             // Action button depends on status
-            let actionBtn = '<button style="' + _cfgAction + '" title="Dispatch all nodes in this tier now" onclick="_configDispatchTier(\'' + td.name + '\')">▶ Dispatch</button>';
+            let actionBtn = '<button style="' + _cfgAction + '" title="Dispatch all nodes in this tier now" onclick="_configDispatchTier(\'' + escJs(td.name) + '\')">▶ Dispatch</button>';
             if (tier.status === 'running') {
-                actionBtn = '<button style="' + _cfgAction + ';color:#ef4444" title="Cancel running tasks for this tier" onclick="_configDispatchTier(\'' + td.name + '\')">⏹ Cancel</button>';
+                actionBtn = '<button style="' + _cfgAction + ';color:#ef4444" title="Cancel running tasks for this tier" onclick="_configDispatchTier(\'' + escJs(td.name) + '\')">⏹ Cancel</button>';
             } else if (tier.status === 'done') {
-                actionBtn = '<button style="' + _cfgAction + '" title="Re-dispatch this tier (force re-computation)" onclick="_configDispatchTier(\'' + td.name + '\')">▶ Redispatch</button>';
+                actionBtn = '<button style="' + _cfgAction + '" title="Re-dispatch this tier (force re-computation)" onclick="_configDispatchTier(\'' + escJs(td.name) + '\')">▶ Redispatch</button>';
             }
 
             html += '<div style="display:grid;grid-template-columns:130px 60px 80px 1fr 100px;gap:4px;padding:4px 8px;align-items:center;border-bottom:1px solid rgba(148,163,184,0.05)" title="' + td.tip + '">';
@@ -2269,7 +2266,7 @@
             html += '<span style="' + _cfgVal + ';font-size:0.72rem">' + count + '</span>';
 
             // Priority dropdown
-            html += '<select title="Queue priority for this tier. CRIT = immediate (web), HIGH = first background, NORM = standard, LOW = deferred, IDLE = last" style="' + _cfgSelect + ';font-size:0.66rem" onchange="(function(v,k){var t={};t[k]={priority:+v};_configSave({tiers:t})})(this.value,\'' + td.key + '\')">'; 
+            html += '<select title="Queue priority for this tier. CRIT = immediate (web), HIGH = first background, NORM = standard, LOW = deferred, IDLE = last" style="' + _cfgSelect + ';font-size:0.66rem" onchange="(function(v,k){var t={};t[k]={priority:+v};_configSave({tiers:t})})(this.value,\'' + escJs(td.key) + '\')">'; 
             for (let p = 0; p <= 4; p++) {
                 html += '<option value="' + p + '"' + (p === currentPri ? ' selected' : '') + '>' + _priLabels[p] + '</option>';
             }

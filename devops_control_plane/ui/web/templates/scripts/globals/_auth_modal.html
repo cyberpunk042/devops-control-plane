@@ -179,7 +179,7 @@
                                         display:inline-block;cursor:pointer;border:2px solid var(--accent);user-select:all;
                                         transition:transform 0.15s"
                                  title="Click to copy"
-                                 onclick="navigator.clipboard.writeText('${esc(res.user_code)}').then(()=>{this.style.transform='scale(1.05)';setTimeout(()=>this.style.transform='',200);document.getElementById('ops-code-hint').textContent='✓ Copied!'})">
+                                 onclick="navigator.clipboard.writeText('${escJs(res.user_code)}').then(()=>{this.style.transform='scale(1.05)';setTimeout(()=>this.style.transform='',200);document.getElementById('ops-code-hint').textContent='✓ Copied!'})">
                                 ${esc(res.user_code)}
                             </div>
                             <div id="ops-code-hint" style="font-size:0.68rem;color:var(--text-muted);margin-top:6px">
@@ -456,7 +456,7 @@
                 <div style="display:flex;align-items:center;gap:0.5rem">
                     <code style="flex:1;background:var(--bg-tertiary);padding:6px 10px;border-radius:4px;font-size:0.78rem">${esc(command)}</code>
                     <button class="btn btn-xs btn-secondary" style="font-size:0.68rem;padding:3px 8px;white-space:nowrap"
-                        onclick="navigator.clipboard.writeText('${command.replace(/'/g, "\\'")}').then(()=>this.textContent='✓ Copied').catch(()=>{});setTimeout(()=>this.textContent='📋 Copy',2000)">📋 Copy</button>
+                        onclick="navigator.clipboard.writeText('${escJs(command)}').then(()=>this.textContent='✓ Copied').catch(()=>{});setTimeout(()=>this.textContent='📋 Copy',2000)">📋 Copy</button>
                 </div>
                 <button class="btn btn-xs btn-primary" style="margin-top:var(--space-sm);width:100%;padding:8px"
                     onclick="_opsAuthPollOnce()">🔄 Check Status</button>
@@ -529,7 +529,7 @@
                 <div style="display:flex;align-items:center;gap:0.5rem">
                     <code style="flex:1;background:var(--bg-tertiary);padding:6px 10px;border-radius:4px;font-size:0.78rem">${esc(res.command)}</code>
                     <button class="btn btn-xs btn-secondary" style="font-size:0.68rem;padding:3px 8px;white-space:nowrap"
-                        onclick="navigator.clipboard.writeText('${res.command.replace(/'/g, "\\'")}').then(()=>this.textContent='✓ Copied').catch(()=>{});setTimeout(()=>this.textContent='📋 Copy',2000)">📋 Copy</button>
+                        onclick="navigator.clipboard.writeText('${escJs(res.command)}').then(()=>this.textContent='✓ Copied').catch(()=>{});setTimeout(()=>this.textContent='📋 Copy',2000)">📋 Copy</button>
                 </div>
                 <div style="font-size:0.72rem;color:var(--text-muted);margin-top:var(--space-sm)">
                     After completing auth, click <strong>Check Status</strong> below.
@@ -610,7 +610,7 @@
                                     background:var(--bg-tertiary);padding:12px 24px;border-radius:var(--radius-md);display:inline-block;
                                     cursor:pointer;user-select:all;border:2px solid var(--accent)"
                                     title="Click to copy"
-                                    onclick="navigator.clipboard.writeText('${data.code}').then(()=>toast('Copied!','success'))">
+                                    onclick="navigator.clipboard.writeText('${escJs(data.code)}').then(()=>toast('Copied!','success'))">
                                     ${data.code}
                                 </div>
                                 <div id="ops-code-hint" style="font-size:0.72rem;color:var(--text-muted);margin-top:var(--space-xs)">

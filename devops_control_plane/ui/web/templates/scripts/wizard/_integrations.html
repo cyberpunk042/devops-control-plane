@@ -71,7 +71,7 @@ function _wizRenderIntegrations() {
                         <span style="width:1.3rem;text-align:center;color:var(--error);font-size:0.8rem">✗</span>
                         <code style="flex:1;font-size:0.82rem">${esc(tool)}</code>
                         <button class="btn btn-sm btn-secondary" style="font-size:0.72rem;padding:0.15rem 0.5rem"
-                            onclick="_wizInstallTool('${esc(tool)}', this)">📦 Install</button>
+                            onclick="_wizInstallTool('${escJs(tool)}', this)">📦 Install</button>
                     </div>`;
         }
         toolsHtml += `</div>`;
@@ -360,7 +360,7 @@ function _wizIntCard(key, info, enabled, desc) {
                 <div style="display:flex;align-items:flex-start;gap:0.5rem;padding:0.5rem 0.65rem">
                     <input type="checkbox" ${enabled ? 'checked' : ''}
                         id="wiz-int-${safeId}"
-                        onchange="_wizToggleBorder('${safeId}', this.checked)"
+                        onchange="_wizToggleBorder('${escJs(safeId)}', this.checked)"
                         style="width:15px;height:15px;accent-color:var(--accent);cursor:pointer;margin-top:0.1rem">
                     <div style="flex:1;min-width:0">
                         <div style="display:flex;align-items:center;gap:0.35rem;flex-wrap:wrap">
@@ -371,9 +371,9 @@ function _wizIntCard(key, info, enabled, desc) {
                         ${details}
                     </div>
                     <button class="btn btn-sm btn-secondary" style="font-size:0.68rem;padding:0.15rem 0.45rem;white-space:nowrap"
-                        onclick="_wizToggleSetup('${esc(key)}')">⚙️ Setup</button>
+                        onclick="_wizToggleSetup('${escJs(key)}')">⚙️ Setup</button>
                     <button class="btn btn-sm btn-ghost" style="font-size:0.62rem;padding:0.1rem 0.35rem;white-space:nowrap;color:var(--accent)"
-                        onclick="openSetupWizard('${esc(_wizKeyToSetupKey(key))}')" title="Open full setup wizard">🚀 Full Setup →</button>
+                        onclick="openSetupWizard('${escJs(_wizKeyToSetupKey(key))}')" title="Open full setup wizard">🚀 Full Setup →</button>
                 </div>
                 <div id="wiz-int-setup-${safeId}" style="display:none"></div>
             </div>`;
@@ -448,10 +448,10 @@ function _wizApplyBtn(key) {
     return `<div style="display:flex;gap:0.4rem;margin-top:0.6rem">
             <button class="btn btn-sm btn-primary" style="font-size:0.75rem"
                 id="wiz-apply-${safeId}"
-                onclick="_wizApplySetup('${esc(key)}', this)">✅ Apply</button>
+                onclick="_wizApplySetup('${escJs(key)}', this)">✅ Apply</button>
             <button class="btn btn-sm btn-secondary" style="font-size:0.75rem"
                 id="wiz-cancel-${safeId}"
-                onclick="_wizToggleSetup('${esc(key)}')">Cancel</button>
+                onclick="_wizToggleSetup('${escJs(key)}')">Cancel</button>
         </div>`;
 }
 
@@ -1629,7 +1629,7 @@ const _wizSubForms = {
                     <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-secondary);font-size:0.7rem">${esc(shortUrl)}</span>
                     <button class="btn btn-sm btn-ghost" style="font-size:0.6rem;padding:1px 4px;color:var(--error)"
                         onclick="if(!this.dataset.c){this.textContent='Sure?';this.dataset.c='1';setTimeout(()=>{this.textContent='✗';delete this.dataset.c},2500);return}
-                        (async()=>{try{await apiPost('/git/remote/remove',{name:'${esc(r.name)}'});toast('✅ Remote removed','success');_wizRedetect();}catch(e){toast('❌ '+e.message,'error')}})()">✗</button>
+                        (async()=>{try{await apiPost('/git/remote/remove',{name:'${escJs(r.name)}'});toast('✅ Remote removed','success');_wizRedetect();}catch(e){toast('❌ '+e.message,'error')}})()">✗</button>
                 </div>`;
             }
             html += `</div>`;
@@ -1967,7 +1967,7 @@ const _wizSubForms = {
                     <div style="display:flex;align-items:center;gap:0.5rem">
                         ${buildBadge}
                         <span style="font-size:0.65rem;color:var(--text-muted)">${esc(seg.source)} → ${esc(seg.path)}</span>
-                        <button onclick="_meshNavigateTo('site:${esc(seg.name)}', '${previewUrl}')" style="font-size:0.65rem;color:var(--accent);background:none;border:none;cursor:pointer;padding:0;text-decoration:none" title="Open local preview">🔗</button>
+                        <button onclick="_meshNavigateTo('site:${escJs(seg.name)}', '${escJs(previewUrl)}')" style="font-size:0.65rem;color:var(--accent);background:none;border:none;cursor:pointer;padding:0;text-decoration:none" title="Open local preview">🔗</button>
                     </div>
                 </div>`;
             }

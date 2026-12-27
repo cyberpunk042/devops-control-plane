@@ -29,7 +29,7 @@
                     <div id="content-preview-toggle" style="display:none;gap:4px"></div>
                     <div style="flex:1"></div>
                     <div id="content-preview-actions" style="display:flex;gap:4px">
-                        <button class="btn btn-secondary btn-sm" onclick="contentDecryptFile('${esc(path)}', false, true)" title="Decrypt to disk">🔓 Decrypt</button>
+                        <button class="btn btn-secondary btn-sm" onclick="contentDecryptFile('${escJs(path)}', false, true)" title="Decrypt to disk">🔓 Decrypt</button>
                         <button class="btn btn-secondary btn-sm" onclick="contentMoveFile()" title="Move to…">📂 Move</button>
                         <button class="btn btn-secondary btn-sm" onclick="contentDeleteFromPreview()" title="Delete" style="color:var(--error)">🗑️ Delete</button>
                     </div>
@@ -73,9 +73,9 @@
                             <div style="display:flex;gap:0.5rem;justify-content:center;max-width:500px;margin:0 auto">
                                 <input type="password" id="enc-preview-key" placeholder="Decryption key…"
                                        style="flex:1;font-family:monospace"
-                                       onkeydown="if(event.key==='Enter')contentTryEncPreviewKey('${esc(path)}','${esc(name)}')">
+                                       onkeydown="if(event.key==='Enter')contentTryEncPreviewKey('${escJs(path)}','${escJs(name)}')">
                                 <button class="btn btn-primary btn-sm"
-                                        onclick="contentTryEncPreviewKey('${esc(path)}','${esc(name)}')">
+                                        onclick="contentTryEncPreviewKey('${escJs(path)}','${escJs(name)}')">
                                     🔓 Unlock
                                 </button>
                             </div>
@@ -414,7 +414,7 @@
                 const style = isCurrent
                     ? 'background:var(--bg-secondary);color:var(--text-primary);border:2px solid var(--accent-primary)'
                     : 'background:var(--accent-primary);color:#fff;border:none';
-                pillsHtml += `<button class="btn btn-sm" style="${style};padding:0.2rem 0.6rem;font-size:0.8rem;border-radius:12px;cursor:pointer" onclick="_ctMoveSelectFolder('${esc(folder.name)}')" title="${esc(folder.name)}">📁 ${esc(folder.name)}</button>`;
+                pillsHtml += `<button class="btn btn-sm" style="${style};padding:0.2rem 0.6rem;font-size:0.8rem;border-radius:12px;cursor:pointer" onclick="_ctMoveSelectFolder('${escJs(folder.name)}')" title="${esc(folder.name)}">📁 ${esc(folder.name)}</button>`;
             }
             folderList.innerHTML = pillsHtml;
 

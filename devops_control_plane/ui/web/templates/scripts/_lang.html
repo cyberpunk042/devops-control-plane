@@ -20,7 +20,7 @@
         const dd = document.getElementById('lang-dropdown');
         if (!dd) return;
         dd.innerHTML = LANGUAGES.map(l =>
-            `<div class="lang-option${l.code === '' ? ' active' : ''}" data-lang="${l.code}" onclick="selectLang('${l.code}', '${l.flag}', '${l.label}')">
+            `<div class="lang-option${l.code === '' ? ' active' : ''}" data-lang="${l.code}" onclick="selectLang('${escJs(l.code)}', '${escJs(l.flag)}', '${escJs(l.label)}')">
                 <span>${l.flag}</span> ${l.label}
             </div>`
         ).join('');

@@ -69,7 +69,7 @@ const browser = document.getElementById('content-browser');
 let quickButtons = '';
 for (const name of suggestions.slice(0, 3)) {
 quickButtons += `
-<button class="btn btn-primary btn-sm" onclick="contentCreateFolder('${esc(name)}')" style="min-width:100px">
+<button class="btn btn-primary btn-sm" onclick="contentCreateFolder('${escJs(name)}')" style="min-width:100px">
     📁 Create <code>${esc(name)}/</code>
 </button>`;
 }
@@ -127,7 +127,7 @@ for (const f of contentFolders) {
 const isActive = contentCurrentPath && contentCurrentPath.startsWith(f.path);
 cards += `
 <div class="content-folder-card ${isActive ? 'active' : ''}" data-folder="${esc(f.path)}"
-    onclick="contentLoadFolder('${esc(f.path)}')" title="${esc(f.path)}">
+    onclick="contentLoadFolder('${escJs(f.path)}')" title="${esc(f.path)}">
     <span>📁</span>
     <span>${esc(f.name)}</span>
     <span class="folder-count">${f.file_count}</span>
@@ -143,7 +143,7 @@ const smartPath = (sf.target === sf.name) ? sf.name : sf.target + '/' + sf.name;
 const isActive = contentCurrentPath === smartPath;
 cards += `
 <div class="content-folder-card ${isActive ? 'active' : ''}" data-folder="${esc(smartPath)}"
-    onclick="contentLoadFolder('${esc(smartPath)}')" title="Smart: ${esc(sf.label || sf.name)}">
+    onclick="contentLoadFolder('${escJs(smartPath)}')" title="Smart: ${esc(sf.label || sf.name)}">
     <span>📖</span>
     <span>${esc(sf.label || sf.name)}</span>
     <span class="folder-count">${sf.total_files || 0}</span>
@@ -229,7 +229,7 @@ for (const f of extras) {
 const isActive = contentCurrentPath && contentCurrentPath.startsWith(f.path);
 extraCards += `
 <div class="content-folder-card ${isActive ? 'active' : ''}" data-folder="${esc(f.path)}" data-explore-extra
-    onclick="contentLoadFolder('${esc(f.path)}')" title="${esc(f.path)}"
+    onclick="contentLoadFolder('${escJs(f.path)}')" title="${esc(f.path)}"
     style="opacity:0.75">
     <span>🗂</span>
     <span>${esc(f.name)}</span>
@@ -643,7 +643,7 @@ if (bcEl) {
          let accumulated = '';
          for (let i = 0; i < parts.length; i++) {
              accumulated += (i > 0 ? '/' : '') + parts[i];
-             crumbs += `<a href="#" onclick="event.preventDefault();contentLoadFolder('${esc(accumulated)}')"
+             crumbs += `<a href="#" onclick="event.preventDefault();contentLoadFolder('${escJs(accumulated)}')"
                  style="color:${i === parts.length - 1 ? 'var(--text-primary);font-weight:600' : 'var(--primary)'}">${esc(parts[i])}</a>`;
              if (i < parts.length - 1) {
                  crumbs += ' <span style="color:var(--text-muted);margin:0 0.15rem">›</span> ';

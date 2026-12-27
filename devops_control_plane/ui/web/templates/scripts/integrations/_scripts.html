@@ -61,7 +61,7 @@
                     icon,
                     label: s.category || 'script',
                     value: (s.name || s.id) + srcBadge,
-                    click: `_scriptsOpenRunModal('${esc(s.id)}')`,
+                    click: `_scriptsOpenRunModal('${escJs(s.id)}')`,
                 };
             });
             html += cardDetectionList(detections);
@@ -110,6 +110,28 @@
         return labels[src] || src;
     }
 
+    // ── Templates that come with the control plane ───────────────────
+
+    async function _scriptsTemplatesModal() {
+        try {
+            const { templates } = await api('/scripts/templates');
+            const rows = templates.map(t => `<div class="card-detect-row">
+                <span class="card-detect-icon">${_scriptsLangIcon(t.language)}</span>
+                <span class="card-detect-label">${esc(t.name || t.id)}</span>
+                <span class="card-detect-value">${esc(t.description || '')}</span>
+            </div>`).join('');
+            modalOpen({
+                title: '📋 Script templates',
+                body: `<p>These scripts come with the control plane. <code>project.yml</code> leaves them out with
+                    <code>scripts.template_source: never</code>: remove that line to use them.</p>
+                    <div class="card-detection" style="max-height:400px;overflow:auto">${rows}</div>`,
+                footerButtons: [{ label: 'Close', cls: 'btn-secondary', onclick: 'modalClose()' }],
+            });
+        } catch (e) {
+            toast(`Can't list the templates: ${e.message}`, 'error');
+        }
+    }
+
     // ── Quick pick & run ─────────────────────────────────────────────
 
     async function _scriptsPickAndRun() {
@@ -129,7 +151,7 @@
         }
 
         let rows = scripts.map(s =>
-            `<div class="card-detect-row" style="cursor:pointer" onclick="_scriptsOpenRunModal('${esc(s.id)}')">
+            `<div class="card-detect-row" style="cursor:pointer" onclick="_scriptsOpenRunModal('${escJs(s.id)}')">
                 <span class="card-detect-icon">${_scriptsLangIcon(s.language)}</span>
                 <span class="card-detect-label">${esc(s.category || '')}</span>
                 <span class="card-detect-value" style="color:var(--accent)">${esc(s.name || s.id)}</span>
@@ -196,7 +218,7 @@
                         outputCell = {
                             text: '📁 Browse',
                             cls: 'muted',
-                            click: `modalClose();switchTab('content/docs/${esc(relPath)}')`,
+                            click: `modalClose();switchTab('content/docs/${escJs(relPath)}')`,
                         };
                     } else {
                         outputCell = { text: '—', cls: 'muted' };

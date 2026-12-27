@@ -90,7 +90,7 @@
             `<div class="card-live-tabs">${tabs.map(t =>
                 `<button class="card-live-tab" data-tab="${t.key}" ` +
                 `onclick="this.parentElement.querySelectorAll('.card-live-tab').forEach(b=>b.classList.remove('active'));` +
-                `this.classList.add('active');${onTabClick}('${t.key}','${panelId}')">${t.label}</button>`
+                `this.classList.add('active');${onTabClick}('${escJs(t.key)}','${escJs(panelId)}')">${t.label}</button>`
             ).join('')}</div>` +
             `<div class="card-live-panel" id="${panelId}">` +
             `<span style="color:var(--text-muted)">Select a tab above</span></div>` +

@@ -23,7 +23,7 @@
                                 + (portStr ? '<code class="wiz-note">' + esc(portStr) + '</code>' : '')
                                 + (volCount > 0 ? '<span class="wiz-note" title="' + volCount + ' volumes">💾' + volCount + '</span>' : '')
                                 + '<span style="flex:1"></span>'
-                                + '<button type="button" onclick="window._k8sRemoveInfra(\'' + eName + '\')"'
+                                + '<button type="button" onclick="window._k8sRemoveInfra(\'' + escJs(svcName) + '\')"'
                                 + ' style="background:none;border:none;cursor:pointer;font-size:0.88rem;color:var(--text-muted);padding:0 4px;line-height:1"'
                                 + ' title="Remove ' + eName + '">✕</button>'
                                 + '</div>'
@@ -108,7 +108,7 @@
                                 });
                             }
                             h += '</div>';
-                            h += '<button type="button" onclick="_addEnvVar(\'' + infraId + '\')"'
+                            h += '<button type="button" onclick="_addEnvVar(\'' + escJs(infraId) + '\')"'
                                 + ' class="wiz-add-btn">'
                                 + '+ Add variable'
                                 + '</button>';
@@ -138,7 +138,7 @@
                                 h += '<div class="wiz-hint-italic">No named volumes detected — click "+ Add volume" below</div>';
                             }
                             h += '</div>';
-                            h += '<button type="button" onclick="window._addVolRow(\'' + infraId + '\')"'
+                            h += '<button type="button" onclick="window._addVolRow(\'' + escJs(infraId) + '\')"'
                                 + ' class="wiz-add-btn">'
                                 + '+ Add volume'
                                 + '</button>';

@@ -193,9 +193,9 @@
                                         <button type="button" class="btn btn-xs btn-secondary" style="font-size:0.65rem;padding:1px 6px"
                                             onclick="(async()=>{
                                                 try{
-                                                    const newUrl=prompt('New URL for remote \\'${esc(r.name)}\\':', '${esc(url).replace(/'/g,"\\'")}');
-                                                    if(!newUrl||newUrl==='${esc(url).replace(/'/g,"\\'")}')return;
-                                                    await apiPost('/git/remote/set-url',{name:'${esc(r.name)}',url:newUrl});
+                                                    const newUrl=prompt('New URL for remote \\'${escJs(r.name)}\\':', '${escJs(url)}');
+                                                    if(!newUrl||newUrl==='${escJs(url)}')return;
+                                                    await apiPost('/git/remote/set-url',{name:'${escJs(r.name)}',url:newUrl});
                                                     toast('✅ Remote URL updated','success');wizInvalidate('git:detect');wizInvalidate('detect');_wizModalRender();
                                                 }catch(e){toast('❌ '+e.message,'error')}
                                             })()">✏️ URL</button>
@@ -203,7 +203,7 @@
                                             onclick="if(!this.dataset.c){this.textContent='Sure?';this.dataset.c='1';setTimeout(()=>{this.textContent='🗑';delete this.dataset.c},2500);return}
                                             (async()=>{
                                                 try{
-                                                    await apiPost('/git/remote/remove',{name:'${esc(r.name)}'});
+                                                    await apiPost('/git/remote/remove',{name:'${escJs(r.name)}'});
                                                     toast('✅ Remote removed','success');wizInvalidate('git:detect');wizInvalidate('detect');_wizModalRender();
                                                 }catch(e){toast('❌ '+e.message,'error')}
                                             })()">🗑</button>

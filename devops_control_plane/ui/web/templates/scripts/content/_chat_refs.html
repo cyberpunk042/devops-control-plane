@@ -630,7 +630,7 @@ function _chatEmbedRefs(escapedText) {
       if (isImg) {
         mediaEmbeds += '<div class="chat-ref-media-embed">'
           + '<img src="' + dlUrl + '" alt="' + esc(refId) + '" class="chat-ref-media-img"'
-          + ' onclick="chatRefClickMedia(\'' + esc(refId) + '\')" title="Click to preview">'
+          + ' onclick="chatRefClickMedia(\'' + escJs(refId) + '\')" title="Click to preview">'
           + '</div>';
       } else if (isVid) {
         mediaEmbeds += '<div class="chat-ref-media-embed">'
@@ -645,7 +645,7 @@ function _chatEmbedRefs(escapedText) {
       }
     }
     return '<span class="' + chipClass + '"'
-      + ' onclick="chatRefClick(\'' + refType + '\', \'' + esc(refId) + '\')"'
+      + ' onclick="chatRefClick(\'' + escJs(refType) + '\', \'' + escJs(refId) + '\')"'
       + ' title="' + tooltip + '">'
       + '<span class="chat-ref-chip-icon">' + icon + '</span>'
       + '<span class="chat-ref-chip-label">' + esc(label) + '</span>'
@@ -709,7 +709,7 @@ function chatRefClick(refType, refId) {
       if (data.size_str) b += _row('Size', data.size_str);
       if (data.content_type) b += _row('Type', data.content_type);
       if (data.download_url) b += '<div class="chat-ref-modal-row"><span class="chat-ref-modal-key">Download</span><span class="chat-ref-modal-val"><a href="' + esc(data.download_url) + '" target="_blank" rel="noopener">GitHub →</a></span></div>';
-      if (data.local_path) b += '<div class="chat-ref-modal-row"><span class="chat-ref-modal-key">Local</span><span class="chat-ref-modal-val"><a href="#" onclick="openFileInModal(\'' + esc(data.local_path) + '\');return false;">' + esc(data.local_path) + '</a></span></div>';
+      if (data.local_path) b += '<div class="chat-ref-modal-row"><span class="chat-ref-modal-key">Local</span><span class="chat-ref-modal-val"><a href="#" onclick="openFileInModal(\'' + escJs(data.local_path) + '\');return false;">' + esc(data.local_path) + '</a></span></div>';
       b += '</div>';
       modalOpen({ title: '📦 Release: ' + esc(data.asset_name || data.tag || refId), body: b });
     }).catch(function(e) {

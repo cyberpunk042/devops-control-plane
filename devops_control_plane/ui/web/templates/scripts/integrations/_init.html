@@ -44,7 +44,7 @@
                 <div class="card-setup-banner-title">${esc(title)}</div>
                 <div class="card-setup-banner-desc">${esc(desc)}</div>
             </div>
-            <button class="btn btn-sm btn-primary" onclick="openSetupWizard('${wizKey}')"
+            <button class="btn btn-sm btn-primary" onclick="openSetupWizard('${escJs(wizKey)}')"
                 style="flex-shrink:0">${esc(btnLabel || 'Set up →')}</button>
         </div>`;
     }
@@ -61,7 +61,7 @@
         const dep = _intStatus(depKey);
         if (dep.status === 'ready') return '';
         const btn = wizKey
-            ? ` <button class="btn btn-xs btn-secondary" onclick="openSetupWizard('${wizKey}')" style="font-size:0.68rem;padding:1px 6px;margin-left:4px">Set up ${esc(depLabel)} →</button>`
+            ? ` <button class="btn btn-xs btn-secondary" onclick="openSetupWizard('${escJs(wizKey)}')" style="font-size:0.68rem;padding:1px 6px;margin-left:4px">Set up ${esc(depLabel)} →</button>`
             : '';
         return `<div class="card-dep-hint">
             <span class="card-dep-hint-icon">💡</span>
@@ -77,7 +77,7 @@
      */
     function cardCrossLink(targetTab, label) {
         return `<div style="margin-top:var(--space-xs);text-align:right">
-            <button class="btn btn-xs btn-ghost" onclick="switchTab('${esc(targetTab)}')"
+            <button class="btn btn-xs btn-ghost" onclick="switchTab('${escJs(targetTab)}')"
                 style="font-size:0.66rem;padding:1px 6px;color:var(--accent)">
                 ${esc(label)} →
             </button>
@@ -158,11 +158,11 @@
                     detail.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;gap:0.5rem;padding:1rem 0">
                         <span style="color:var(--text-muted);font-size:0.82rem">Manual load — click to fetch</span>
                         <button class="btn btn-sm btn-secondary" onclick="(async()=>{
-                            const d=document.getElementById('${meta.detailId}');
-                            const b=document.getElementById('${meta.badgeId}');
+                            const d=document.getElementById('${escJs(meta.detailId)}');
+                            const b=document.getElementById('${escJs(meta.badgeId)}');
                             if(d)d.innerHTML='<span class=\\'spinner\\'></span>';
                             if(b){b.className='status-badge';b.textContent='—';}
-                            await _INT_CARDS['${key}'].loadFn();
+                            await _INT_CARDS['${escJs(key)}'].loadFn();
                         })()" style="font-size:0.78rem">▶ Load ${esc(meta.label)}</button>
                     </div>`;
                 }

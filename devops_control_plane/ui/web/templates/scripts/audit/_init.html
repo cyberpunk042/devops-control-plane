@@ -19,7 +19,7 @@ function _auditFileLink(filePath, line) {
     if (!filePath) return '';
     const label = filePath + (line ? `:${line}` : '');
     const lineParam = line ? `:${line}` : '';
-    const escapedPath = filePath.replace(/'/g, "\\'");
+    const escapedPath = escJs(filePath);
     return `<a href="#content/docs/${encodeURIComponent(filePath)}@preview${lineParam}" class="audit-file-link" onclick="_auditNavToFile('${escapedPath}',${line||0});return false" title="Open in Content Vault" style="font-family:var(--font-mono);font-size:0.72rem;color:var(--accent);text-decoration:none;cursor:pointer;word-break:break-all">${esc(label)}</a>`;
 }
 

@@ -138,7 +138,8 @@ _apiRelease()  ← hand slot to next waiter or decrement counter
 | `api(path, opts)` | `fetch('/api' + path)` with concurrency control, JSON parse, timeout, error handling |
 | `apiPost(path, body)` | Convenience wrapper — `api()` with `method: 'POST'` and `JSON.stringify(body)` |
 | `toast(message, type)` | Append a temporary notification to `#toast-container` (auto-removes after 6s) |
-| `esc(str)` | HTML-escape a string via `textContent` → `innerHTML` trick (XSS prevention) |
+| `esc(str)` | Text for HTML, between tags or in an attribute |
+| `escJs(str)` | Text for a string in the code of an attribute: `onclick="open('${escJs(path)}')"`. `esc()` isn't enough there: the browser decodes the HTML before it runs the code |
 | `showRefreshBar()` | Show the refresh indicator bar |
 | `hideRefreshBar()` | Hide the refresh indicator bar |
 

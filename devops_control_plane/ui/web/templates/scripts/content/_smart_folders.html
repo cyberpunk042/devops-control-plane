@@ -219,14 +219,14 @@ function _smartFolderBreadcrumb(breadcrumbEl, sf, subPath) {
 
     // Target folder link (only for non-standalone)
     if (sf.target !== sf.name) {
-        crumbs += `<a href="#" onclick="event.preventDefault();contentLoadFolder('${esc(sf.target)}')"
+        crumbs += `<a href="#" onclick="event.preventDefault();contentLoadFolder('${escJs(sf.target)}')"
             style="color:var(--primary)">${esc(sf.target)}</a>`;
         crumbs += ' <span style="color:var(--text-muted)">›</span> ';
     }
 
     // Smart folder root
     if (subPath) {
-        crumbs += `<a href="#" onclick="event.preventDefault();contentLoadFolder('${esc(root)}')"
+        crumbs += `<a href="#" onclick="event.preventDefault();contentLoadFolder('${escJs(root)}')"
             style="color:var(--accent)">${esc(sf.label || sf.name)}</a>`;
     } else {
         crumbs += `<span style="color:var(--accent);font-weight:600">${esc(sf.label || sf.name)}</span>`;
@@ -239,7 +239,7 @@ function _smartFolderBreadcrumb(breadcrumbEl, sf, subPath) {
         for (let i = 0; i < parts.length; i++) {
             accumulated += '/' + parts[i];
             crumbs += ' <span style="color:var(--text-muted);margin:0 0.15rem">›</span> ';
-            crumbs += `<a href="#" onclick="event.preventDefault();contentLoadFolder('${esc(accumulated)}')"
+            crumbs += `<a href="#" onclick="event.preventDefault();contentLoadFolder('${escJs(accumulated)}')"
                 style="color:${i === parts.length - 1 ? 'var(--text-primary);font-weight:600' : 'var(--primary)'}">${esc(parts[i])}</a>`;
         }
     }
@@ -330,7 +330,7 @@ function _smartFolderRenderModules(browserEl, sf) {
 
         html += `<div class="smart-peek-wrapper">
             <div data-peek-module="${esc(g.module)}"
-                onclick="contentLoadFolder('${esc(smartPath)}')"
+                onclick="contentLoadFolder('${escJs(smartPath)}')"
                 style="padding:0.75rem 1rem;background:var(--bg-inset);border:1px solid var(--border-subtle);border-radius:10px;cursor:pointer;transition:border-color 0.15s"
                 onmouseenter="this.style.borderColor='var(--accent)'" onmouseleave="if(!this.classList.contains('smart-peek-active'))this.style.borderColor='var(--border-subtle)'">
                 <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:0.3rem">
@@ -412,7 +412,7 @@ function _smartFolderRenderDocTree(browserEl, sf, subPath) {
             ? `<div style="margin-top:0.75rem">
                 <span style="font-size:0.82rem;color:var(--text-muted)">Did you mean:</span>
                 <div style="display:flex;flex-wrap:wrap;gap:0.3rem;margin-top:0.3rem">
-                    ${suggestions.map(s => `<button onclick="contentLoadFolder('${esc(sf._smartRoot + '/' + s.name)}')"
+                    ${suggestions.map(s => `<button onclick="contentLoadFolder('${escJs(sf._smartRoot + '/' + s.name)}')"
                         style="padding:0.25rem 0.6rem;border-radius:4px;border:1px solid var(--border);background:var(--bg-card);color:var(--accent);cursor:pointer;font-size:0.82rem"
                         >📦 ${esc(s.name)}</button>`).join('')}
                 </div>
@@ -424,7 +424,7 @@ function _smartFolderRenderDocTree(browserEl, sf, subPath) {
             <p>Module "${esc(moduleName)}" not found.</p>
             ${sugHtml}
             <div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-top:1rem">
-                <button onclick="contentLoadFolder('${esc(sf._smartRoot)}')"
+                <button onclick="contentLoadFolder('${escJs(sf._smartRoot)}')"
                     style="padding:0.3rem 0.7rem;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--text-muted);cursor:pointer;font-size:0.82rem"
                     >← All Modules</button>
             </div>
@@ -458,7 +458,7 @@ function _smartFolderRenderDocTree(browserEl, sf, subPath) {
                     <div style="display:flex;flex-wrap:wrap;gap:0.3rem;margin-top:0.3rem">
                         ${suggestions.map(s => {
                             const targetPath = parentVirtual + '/' + s.name;
-                            return `<button onclick="contentLoadFolder('${esc(targetPath)}')"
+                            return `<button onclick="contentLoadFolder('${escJs(targetPath)}')"
                                 style="padding:0.25rem 0.6rem;border-radius:4px;border:1px solid var(--border);background:var(--bg-card);color:var(--accent);cursor:pointer;font-size:0.82rem"
                                 >📖 ${esc(s.name)}</button>`;
                         }).join('')}
@@ -468,13 +468,13 @@ function _smartFolderRenderDocTree(browserEl, sf, subPath) {
 
             browserEl.innerHTML = `<div class="empty-state" style="padding:2rem">
                 <div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:1.25rem">
-                    <button onclick="contentLoadFolder('${esc(parentVirtual)}')"
+                    <button onclick="contentLoadFolder('${escJs(parentVirtual)}')"
                         style="padding:0.3rem 0.7rem;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--text-muted);cursor:pointer;font-size:0.82rem"
                         >← ${esc(traversedParts[traversedParts.length - 1] || 'Back')}</button>
-                    <button onclick="contentToggleExploreAll(true); setTimeout(function(){ contentLoadFolder('${esc(rawFullPath)}'); }, 200)"
+                    <button onclick="contentToggleExploreAll(true); setTimeout(function(){ contentLoadFolder('${escJs(rawFullPath)}'); }, 200)"
                         style="padding:0.3rem 0.7rem;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--text-muted);cursor:pointer;font-size:0.82rem"
                         >📂 Browse raw path</button>
-                    <button onclick="contentLoadFolder('${esc(sf._smartRoot)}')"
+                    <button onclick="contentLoadFolder('${escJs(sf._smartRoot)}')"
                         style="padding:0.3rem 0.7rem;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--text-muted);cursor:pointer;font-size:0.82rem"
                         >🏠 All Modules</button>
                 </div>
@@ -539,10 +539,10 @@ function _smartFolderRenderDocTree(browserEl, sf, subPath) {
                         </div>`;
                         // Wire post-creation buttons
                         document.getElementById('sf-post-open').onclick = () => {
-                            contentPreviewFile('${esc(readmePath)}', 'README.md');
+                            contentPreviewFile('${escJs(readmePath)}', 'README.md');
                         };
                         document.getElementById('sf-post-edit').onclick = () => {
-                            contentPreviewFile('${esc(readmePath)}', 'README.md');
+                            contentPreviewFile('${escJs(readmePath)}', 'README.md');
                             setTimeout(() => contentSetPreviewMode('edit'), 400);
                         };
                         document.getElementById('sf-post-refresh').onclick = async () => {
@@ -551,11 +551,11 @@ function _smartFolderRenderDocTree(browserEl, sf, subPath) {
                             try {
                                 _smartFolderTree = await api('/smart-folders/${encodeURIComponent(sf.name)}/tree');
                             } catch (_) {}
-                            contentLoadFolder('${esc(sf._smartRoot + '/' + subPath)}');
+                            contentLoadFolder('${escJs(sf._smartRoot + '/' + subPath)}');
                         };
                         document.getElementById('sf-post-raw').onclick = () => {
                             contentToggleExploreAll(true);
-                            setTimeout(() => contentLoadFolder('${esc(rawFullPath)}'), 200);
+                            setTimeout(() => contentLoadFolder('${escJs(rawFullPath)}'), 200);
                         };
                     } catch (err) {
                         createBtn.disabled = false;
@@ -592,7 +592,7 @@ function _smartFolderRenderDocTree(browserEl, sf, subPath) {
             <code style="font-size:0.72rem;color:var(--text-muted)">${esc(group.module_path)}${parts.length > 1 ? '/' + parts.slice(1).join('/') : ''}</code>
         </div>
         <div style="font-size:0.82rem;color:var(--text-muted)">
-            <span onclick="contentLoadFolder('${esc(parentPath)}')"
+            <span onclick="contentLoadFolder('${escJs(parentPath)}')"
                 style="cursor:pointer;color:var(--accent);transition:opacity 0.15s"
                 onmouseenter="this.style.opacity='0.7'" onmouseleave="this.style.opacity='1'"
                 >← ${esc(backLabel)}</span>
@@ -618,7 +618,7 @@ function _smartFolderRenderDocTree(browserEl, sf, subPath) {
         }
         html += `<div class="smart-peek-wrapper" style="margin-bottom:0.8rem">
             <div ${peekAttr}
-                onclick="contentPreviewFile('${esc(file.source_path)}', '${esc(sectionName + " — Overview")}')"
+                onclick="contentPreviewFile('${escJs(file.source_path)}', '${escJs(sectionName + " — Overview")}')"
                 style="padding:0.6rem 0.8rem;background:var(--accent-glow);border:1px solid var(--accent);border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:0.5rem;transition:opacity 0.15s"
                 onmouseenter="this.style.opacity='0.85'" onmouseleave="this.style.opacity='1'">
                 <span style="font-size:1rem">📖</span>
@@ -688,7 +688,7 @@ function _smartFolderRenderTocEntries(children, sf, parentPath, depth) {
             const file = child.files[0];
             html += `<div class="smart-peek-wrapper">
                 <div data-peek-topic="${esc(topicRelPath)}" data-peek-module="${esc(parentPath.split('/')[0])}"
-                    onclick="contentPreviewFile('${esc(file.source_path)}', '${esc(child.name)}')"
+                    onclick="contentPreviewFile('${escJs(file.source_path)}', '${escJs(child.name)}')"
                     style="display:flex;align-items:center;gap:0.5rem;padding:0.45rem 0.7rem;padding-left:${0.7 + indent}rem;background:var(--bg-inset);border:1px solid var(--border-subtle);border-radius:6px;cursor:pointer;transition:border-color 0.15s;font-size:0.85rem"
                     onmouseenter="this.style.borderColor='var(--accent)'" onmouseleave="if(!this.classList.contains('smart-peek-active'))this.style.borderColor='var(--border-subtle)'">
                     <span>${icon}</span>
@@ -700,7 +700,7 @@ function _smartFolderRenderTocEntries(children, sf, parentPath, depth) {
             // Section with sub-topics — clicking navigates deeper
             html += `<div class="smart-peek-wrapper">
                 <div data-peek-topic="${esc(topicRelPath)}" data-peek-module="${esc(parentPath.split('/')[0])}"
-                    onclick="contentLoadFolder('${esc(childPath)}')"
+                    onclick="contentLoadFolder('${escJs(childPath)}')"
                     style="display:flex;align-items:center;gap:0.5rem;padding:0.45rem 0.7rem;padding-left:${0.7 + indent}rem;background:var(--bg-inset);border:1px solid var(--border-subtle);border-radius:6px;cursor:pointer;transition:border-color 0.15s;font-size:0.85rem"
                     onmouseenter="this.style.borderColor='var(--accent)'" onmouseleave="if(!this.classList.contains('smart-peek-active'))this.style.borderColor='var(--border-subtle)'">
                     <span>${icon}</span>
@@ -1006,7 +1006,7 @@ function _smartPeekRenderTopic(container, data, folderName) {
                 const subTopicPath = (data.topic_path || data.topic) + '/' + sub.name;
                 const subSmartPath = folderName + '/' + data.module + '/' + subTopicPath;
                 html += '<span class="smart-peek-subtopic" style="cursor:pointer"'
-                    + ' onclick="event.stopPropagation();_smartPeekClose();contentLoadFolder(\'' + esc(subSmartPath) + '\')"'
+                    + ' onclick="event.stopPropagation();_smartPeekClose();contentLoadFolder(\'' + escJs(subSmartPath) + '\')"'
                     + '>' + icon + ' ' + esc(sub.name) + '</span>';
             }
             html += '</div>';
@@ -1039,8 +1039,8 @@ function _smartPeekRenderTopic(container, data, folderName) {
             const lastSeg = refPath.split('/').pop() || '';
             const isFile = lastSeg.includes('.');
             const clickAction = isFile
-                ? "contentPreviewFile('" + esc(refPath) + "', '" + esc(ref.text) + "')"
-                : "contentLoadFolder('" + esc(refPath) + "')";
+                ? "contentPreviewFile('" + escJs(refPath) + "', '" + escJs(ref.text) + "')"
+                : "contentLoadFolder('" + escJs(refPath) + "')";
             html += '<div class="smart-peek-ref" style="cursor:pointer"'
                 + ' onclick="event.stopPropagation();_smartPeekClose();' + clickAction + '"'
                 + '>' + typeBadge + ' ' + esc(ref.text)
@@ -1058,8 +1058,8 @@ function _smartPeekRenderTopic(container, data, folderName) {
                 const lastSeg2 = refPath2.split('/').pop() || '';
                 const isFile2 = lastSeg2.includes('.');
                 const click2 = isFile2
-                    ? "contentPreviewFile('" + esc(refPath2) + "', '" + esc(ref2.text) + "')"
-                    : "contentLoadFolder('" + esc(refPath2) + "')";
+                    ? "contentPreviewFile('" + escJs(refPath2) + "', '" + escJs(ref2.text) + "')"
+                    : "contentLoadFolder('" + escJs(refPath2) + "')";
                 html += '<div class="smart-peek-ref" style="cursor:pointer;display:none" data-tree-expand="' + refListId + '"'
                     + ' onclick="event.stopPropagation();_smartPeekClose();' + click2 + '"'
                     + '>' + badge2 + ' ' + esc(ref2.text)
@@ -1067,7 +1067,7 @@ function _smartPeekRenderTopic(container, data, folderName) {
                     + '</div>';
             }
             html += '<div class="smart-peek-ref-more" style="cursor:pointer"'
-                + ' onclick="event.stopPropagation();_smartPeekExpandTree(this,\'' + refListId + '\')"'
+                + ' onclick="event.stopPropagation();_smartPeekExpandTree(this,\'' + escJs(refListId) + '\')"'
                 + '>+' + (data.references.length - maxShow) + ' more…</div>';
         }
         html += '</div>';
@@ -1094,7 +1094,7 @@ function _smartPeekBuildOutlineHtml(outline, sourcePath) {
         if (sourcePath && line > 0) {
             html += '<div class="smart-peek-outline-item" style="padding-left:' + indent + 'rem;cursor:pointer"'
                 + ' onclick="event.stopPropagation();window._contentFocusLine=' + line
-                + ';_smartPeekClose();contentPreviewFile(\'' + esc(sourcePath) + '\', \'' + esc(item.text) + '\')"'
+                + ';_smartPeekClose();contentPreviewFile(\'' + escJs(sourcePath) + '\', \'' + escJs(item.text) + '\')"'
                 + '>'
                 + '<span style="color:var(--accent);margin-right:0.3rem;font-size:0.6rem">' + marker + '</span>'
                 + esc(item.text) + '</div>';
@@ -1135,7 +1135,7 @@ function _smartPeekBuildTreeHtml(items, folderName, moduleName, depth) {
         if (item.source_path) {
             html += '<div class="smart-peek-tree-item"' + hidden
                 + ' onclick="event.stopPropagation();_smartPeekClose();contentPreviewFile(\''
-                + esc(item.source_path) + "', '" + esc(item.name) + "')\">"
+                + escJs(item.source_path) + "', '" + escJs(item.name) + "')\">"
                 + icon + ' ' + esc(item.name) + countBadge
                 + '</div>';
         } else {
@@ -1153,7 +1153,7 @@ function _smartPeekBuildTreeHtml(items, folderName, moduleName, depth) {
     if (hasMore) {
         const remaining = items.length - maxShow;
         html += '<div class="smart-peek-ref-more" style="padding-left:' + (depth * 0.8) + 'rem;cursor:pointer"'
-            + ' onclick="event.stopPropagation();_smartPeekExpandTree(this, \'' + listId + '\')"'
+            + ' onclick="event.stopPropagation();_smartPeekExpandTree(this, \'' + escJs(listId) + '\')"'
             + '>+' + remaining + ' more…</div>';
     }
 

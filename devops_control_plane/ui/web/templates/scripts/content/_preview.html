@@ -401,7 +401,7 @@ if (path.endsWith('.md') || path.endsWith('.mdx')) {
         if (linkEl && res.matches && res.matches.length > 0) {
             const m = res.matches[0];
             linkEl.style.display = 'inline-flex';
-            linkEl.innerHTML = `<button onclick="_meshNavigateTo('site:${esc(m.segment)}', '${esc(m.preview_url)}')" style="font-size:0.72rem;color:#34d399;background:rgba(52,211,153,0.1);border:1px solid rgba(52,211,153,0.3);border-radius:6px;padding:0.1rem 0.45rem;cursor:pointer;display:inline-flex;align-items:center;gap:0.2rem" title="Preview in Pages (${esc(m.segment)})">📖 Pages</button>`;
+            linkEl.innerHTML = `<button onclick="_meshNavigateTo('site:${escJs(m.segment)}', '${escJs(m.preview_url)}')" style="font-size:0.72rem;color:#34d399;background:rgba(52,211,153,0.1);border:1px solid rgba(52,211,153,0.3);border-radius:6px;padding:0.1rem 0.45rem;cursor:pointer;display:inline-flex;align-items:center;gap:0.2rem" title="Preview in Pages (${esc(m.segment)})">📖 Pages</button>`;
         }
     }).catch(() => {});
 }
@@ -1292,7 +1292,7 @@ async function _openPeekPreview(ref) {
                 listingHtml += `<div style="padding:0.35rem 0.75rem;display:flex;align-items:center;gap:0.5rem;cursor:pointer;border-radius:var(--radius-sm)"
                     onmouseover="this.style.background='var(--hover-bg)'"
                     onmouseout="this.style.background=''"
-                    onclick="_closePeekPreview();contentLoadFolder('${esc(dirPath + '/' + d.name)}')">
+                    onclick="_closePeekPreview();contentLoadFolder('${escJs(dirPath + '/' + d.name)}')">
                     <span>📁</span>
                     <span style="color:var(--primary);font-weight:500">${esc(d.name)}</span>
                 </div>`;
@@ -1302,7 +1302,7 @@ async function _openPeekPreview(ref) {
                 listingHtml += `<div style="padding:0.35rem 0.75rem;display:flex;align-items:center;gap:0.5rem;cursor:pointer;border-radius:var(--radius-sm)"
                     onmouseover="this.style.background='var(--hover-bg)'"
                     onmouseout="this.style.background=''"
-                    onclick="_closePeekPreview();contentPreviewFile('${esc(fp)}','${esc(f.name)}')">
+                    onclick="_closePeekPreview();contentPreviewFile('${escJs(fp)}','${escJs(f.name)}')">
                     <span>📄</span>
                     <span style="color:var(--text-primary)">${esc(f.name)}</span>
                     ${f.size ? '<span style="color:var(--text-muted);font-size:0.75rem;margin-left:auto">' + (f.size > 1024 ? (f.size/1024).toFixed(1) + ' KB' : f.size + ' B') + '</span>' : ''}
