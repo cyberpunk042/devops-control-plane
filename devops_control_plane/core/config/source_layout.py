@@ -29,6 +29,14 @@ def source_dir(project_root: Path | None) -> str:
     return packages[0] if len(packages) == 1 else "src"
 
 
+def code_path(project_root: Path | None) -> str:
+    """Path for a tool that checks the code: ``src/``, or ``.`` without such a folder."""
+    source = source_dir(project_root)
+    if project_root is not None and not (project_root / source).is_dir():
+        return "."
+    return f"{source}/"
+
+
 def _has_files(folder: Path) -> bool:
     """Whether *folder* holds any file, ignoring leftover bytecode."""
     return any(

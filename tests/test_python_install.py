@@ -102,9 +102,19 @@ def test_generated_workflow_install(
     assert any(c.startswith("install -e .") for c in calls) != from_requirements
 
 
+@pytest.fixture
+def venv(tmp_path):
+    """Give the project an environment that has pip."""
+    python = tmp_path / ".venv" / "bin" / "python"
+    python.parent.mkdir(parents=True)
+    python.write_text("#!/bin/sh\n")
+    python.chmod(0o755)
+    return python
+
+
 @pytest.mark.parametrize("action", ["package_install", "package_update"])
 @pytest.mark.parametrize(("files", "from_requirements"), CASES)
-def test_package_actions(tmp_path, monkeypatch, action, files, from_requirements):
+def test_package_actions(tmp_path, monkeypatch, venv, action, files, from_requirements):
     for name, content in files.items():
         (tmp_path / name).write_text(content)
     commands: list[list[str]] = []
@@ -117,6 +127,7 @@ def test_package_actions(tmp_path, monkeypatch, action, files, from_requirements
     monkeypatch.setattr(actions.shutil, "which", lambda name: name)
     assert getattr(actions, action)(tmp_path, manager="pip")["ok"]
     target = ["-r", "requirements.txt"] if from_requirements else ["-e", "."]
+    assert commands[0][:3] == [str(venv), "-m", "pip"]
     assert commands[0][-2:] == target
 
 

@@ -11,11 +11,14 @@ Does NOT run builds. Focuses on fast, incremental quality checks.
 from __future__ import annotations
 
 import logging
+import os
 import shutil
 import subprocess
 from pathlib import Path
 
-from devops_control_plane.core.config.source_layout import source_dir
+from devops_control_plane.core.config.source_layout import code_path
+from devops_control_plane.core.services.dependency_mgr.venv_info import tool_path
+from devops_control_plane.core.services.detection import detect_stack_names
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +43,7 @@ _QUALITY_TOOLS: dict[str, dict] = {
         "category": "typecheck",
         "stacks": ["python"],
         "cli": "mypy",
-        "run_args": ["mypy", "{source}/", "--ignore-missing-imports"],
+        "run_args": ["mypy", "{code}", "--ignore-missing-imports"],
         "config_files": ["mypy.ini", ".mypy.ini", "pyproject.toml", "setup.cfg"],
         "install_hint": "pip install mypy",
     },
@@ -194,7 +197,13 @@ def _run(
         capture_output=True,
         text=True,
         timeout=timeout,
+        env={**os.environ, "PATH": tool_path(cwd)},
     )
+
+
+def _is_relevant(tool: dict, stack_names: list[str]) -> bool:
+    """Whether a tool is for one of the project's stacks. All are when there's no telling."""
+    return not stack_names or any(_tool_matches_stack(tool, s) for s in stack_names)
 
 
 def _tool_matches_stack(tool: dict, stack_name: str) -> bool:
@@ -222,12 +231,17 @@ def quality_status(project_root: Path, *, stack_names: list[str] | None = None) 
             "categories": {lint: int, typecheck: int, test: int, format: int},
             "has_quality": bool,
         }
+
+    *stack_names* defaults to the stacks of the project.
     """
+    if stack_names is None:
+        stack_names = detect_stack_names(project_root)
     tools: list[dict] = []
     categories: dict[str, int] = {"lint": 0, "typecheck": 0, "test": 0, "format": 0}
 
+    path = tool_path(project_root)
     for tool_id, spec in _QUALITY_TOOLS.items():
-        cli_available = shutil.which(spec["cli"]) is not None
+        cli_available = shutil.which(spec["cli"], path=path) is not None
 
         # Check config files
         config_found = False
@@ -238,10 +252,7 @@ def quality_status(project_root: Path, *, stack_names: list[str] | None = None) 
                 config_file = cf
                 break
 
-        # Relevance to detected stacks
-        relevant = True
-        if stack_names:
-            relevant = any(_tool_matches_stack(spec, s) for s in stack_names)
+        relevant = _is_relevant(spec, stack_names)
 
         # Only include if tool is relevant or has config
         if not relevant and not config_found:
@@ -265,9 +276,11 @@ def quality_status(project_root: Path, *, stack_names: list[str] | None = None) 
     # ── Missing tools (for installable quality tools) ───────────────
     from devops_control_plane.core.services.tool_requirements import check_required_tools
 
-    # Determine which tool IDs from our registry are relevant
-    quality_tool_ids = ["ruff", "mypy", "pytest", "black", "eslint", "prettier"]
-    missing_tools = check_required_tools(quality_tool_ids)
+    installable = ("ruff", "mypy", "pytest", "black", "eslint", "prettier")
+    missing_tools = check_required_tools([
+        t["id"] for t in tools
+        if t["id"] in installable and t["relevant"] and not t["cli_available"]
+    ])
 
     return {
         "tools": tools,
@@ -289,7 +302,7 @@ def quality_run(
     category: str | None = None,
     fix: bool = False,
 ) -> dict:
-    """Run quality checks.
+    """Run quality checks, with the tools for the project's stacks.
 
     Args:
         tool: Specific tool to run (e.g. 'ruff', 'mypy').
@@ -315,22 +328,20 @@ def quality_run(
             tools_to_run.append((tool, spec))
         else:
             return {"error": f"Unknown tool: {tool}", "available": list(_QUALITY_TOOLS.keys())}
-    elif category:
-        for tid, spec in _QUALITY_TOOLS.items():
-            if spec["category"] == category:
-                tools_to_run.append((tid, spec))
     else:
-        # Run all available tools
+        stack_names = detect_stack_names(project_root)
         for tid, spec in _QUALITY_TOOLS.items():
-            tools_to_run.append((tid, spec))
+            if category in (None, spec["category"]) and _is_relevant(spec, stack_names):
+                tools_to_run.append((tid, spec))
 
-    source = source_dir(project_root)
+    code = code_path(project_root)
+    path = tool_path(project_root)
     for tool_id, spec in tools_to_run:
-        if not shutil.which(spec["cli"]):
+        if not shutil.which(spec["cli"], path=path):
             continue
 
         args = spec["fix_args"] if fix and spec.get("fix_args") else spec["run_args"]
-        args = [arg.replace("{source}", source) for arg in args]
+        args = [arg.replace("{code}", code) for arg in args]
 
         try:
             r = _run(args, cwd=project_root, timeout=120)

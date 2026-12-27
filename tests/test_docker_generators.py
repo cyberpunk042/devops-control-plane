@@ -985,19 +985,13 @@ class TestErrorCases:
         assert "error" in result
         assert "ok" not in result or result.get("ok") is not True
 
-    def test_all_markdown_modules_still_generates(self, tmp_path: Path):
-        """Markdown-only modules → compose generator is stack-agnostic, still generates.
-
-        Verifies: compose generator treats all modules equally (doesn't filter by stack).
-        """
+    def test_documentation_only_returns_error(self, tmp_path: Path):
+        """Documentation doesn't run as a service → error that says what's needed."""
         from devops_control_plane.core.services.docker.generate import generate_compose
 
-        modules = [
-            {"name": "docs", "stack": "markdown", "path": "docs/"},
-        ]
+        modules = [{"name": "docs", "stack_name": "markdown", "path": "docs/"}]
         result = generate_compose(tmp_path, modules=modules, project_name="test")
-        # Stack-agnostic: generates a service for any module
-        assert result.get("ok") is True
+        assert "Dockerfile" in result["error"]
 
     # ── generate_compose_from_wizard ───────────────────────────
 

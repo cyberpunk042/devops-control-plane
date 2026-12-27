@@ -19,9 +19,7 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import subprocess
-import sys
 from pathlib import Path
 from typing import Any
 
@@ -40,7 +38,7 @@ def get_package_deps(
     Args:
         project_root: Project root.
         package: Package name (e.g. ``"flask"`` or ``"react"``).
-        venv_path: Target venv for pip (e.g. ``".venv-ft"``). ``None`` = active.
+        venv_path: Target venv for pip (e.g. ``".venv-ft"``). ``None`` = the project's own.
         ecosystem: ``"pip"`` or ``"npm"``. Auto-detected if None.
         module_path: For npm — directory containing package.json (relative).
 
@@ -196,7 +194,7 @@ def get_package_deps_batch(
     Args:
         project_root: Project root.
         packages: List of package names.
-        venv_path: Target venv (e.g. ``".venv-ft"``). ``None`` = active.
+        venv_path: Target venv (e.g. ``".venv-ft"``). ``None`` = the project's own.
         installed: Pre-fetched installed packages dict. If ``None``,
             calls ``get_installed_packages()`` internally.
 
@@ -249,52 +247,23 @@ def get_package_deps_batch(
 
 def _pip_show(project_root: Path, package: str, venv_path: str | None) -> dict[str, str] | None:
     """Run pip show and parse the output into a dict."""
-    # Determine python binary
-    if venv_path == "system":
-        from .venv_info import _find_system_python
-        python_bin = _find_system_python() or sys.executable
-    elif venv_path:
-        python_bin = str(project_root / venv_path / "bin" / "python")
-    else:
-        python_bin = sys.executable
+    from .venv_info import _python_for, pip_command
+    python_bin = _python_for(project_root, venv_path)
+    if python_bin is None:
+        return None
 
-    # Try pip show
     try:
         r = subprocess.run(
-            [python_bin, "-m", "pip", "show", package],
+            pip_command(python_bin, "show", package),
             capture_output=True, text=True, timeout=10,
             cwd=str(project_root),
-        )
-        if r.returncode == 0 and r.stdout.strip():
-            return _parse_pip_show(r.stdout)
-    except (subprocess.TimeoutExpired, OSError):
-        pass
-
-    # Fallback: uv pip show
-    try:
-        import shutil
-        if not shutil.which("uv"):
-            return None
-
-        env = os.environ.copy()
-        if venv_path and venv_path != "system":
-            env["VIRTUAL_ENV"] = str(project_root / venv_path)
-        elif not venv_path:
-            prefix = Path(sys.prefix)
-            if prefix != Path(sys.base_prefix):
-                env["VIRTUAL_ENV"] = str(prefix)
-
-        r = subprocess.run(
-            ["uv", "pip", "show", package],
-            capture_output=True, text=True, timeout=10,
-            cwd=str(project_root), env=env,
         )
         if r.returncode == 0 and r.stdout.strip():
             parsed = _parse_pip_show(r.stdout)
             _enrich_from_dist_info(parsed)
             return parsed
-    except (subprocess.TimeoutExpired, OSError, FileNotFoundError):
-        pass
+    except (subprocess.TimeoutExpired, OSError, ValueError):
+        logger.debug("pip show %s failed", package, exc_info=True)
 
     return None
 
@@ -312,53 +281,24 @@ def _pip_show_batch(
     if not packages:
         return {}
 
-    # Determine python binary (same logic as _pip_show)
-    if venv_path == "system":
-        from .venv_info import _find_system_python
-        python_bin = _find_system_python() or sys.executable
-    elif venv_path:
-        python_bin = str(project_root / venv_path / "bin" / "python")
-    else:
-        python_bin = sys.executable
+    from .venv_info import _python_for, pip_command
+    python_bin = _python_for(project_root, venv_path)
+    if python_bin is None:
+        return {}
 
-    # Try pip show with all packages at once
     try:
         r = subprocess.run(
-            [python_bin, "-m", "pip", "show", *list(packages)],
+            pip_command(python_bin, "show", *packages),
             capture_output=True, text=True, timeout=30,
             cwd=str(project_root),
         )
         if r.returncode == 0 and r.stdout.strip():
-            return _parse_pip_show_batch(r.stdout)
-    except (subprocess.TimeoutExpired, OSError):
-        pass
-
-    # Fallback: uv pip show with all packages
-    try:
-        import shutil
-        if not shutil.which("uv"):
-            return {}
-
-        env = os.environ.copy()
-        if venv_path and venv_path != "system":
-            env["VIRTUAL_ENV"] = str(project_root / venv_path)
-        elif not venv_path:
-            prefix = Path(sys.prefix)
-            if prefix != Path(sys.base_prefix):
-                env["VIRTUAL_ENV"] = str(prefix)
-
-        r = subprocess.run(
-            ["uv", "pip", "show", *list(packages)],
-            capture_output=True, text=True, timeout=30,
-            cwd=str(project_root), env=env,
-        )
-        if r.returncode == 0 and r.stdout.strip():
-            batch = _parse_pip_show_batch(r.stdout)
-            for parsed in batch.values():
+            results = _parse_pip_show_batch(r.stdout)
+            for parsed in results.values():
                 _enrich_from_dist_info(parsed)
-            return batch
-    except (subprocess.TimeoutExpired, OSError, FileNotFoundError):
-        pass
+            return results
+    except (subprocess.TimeoutExpired, OSError, ValueError):
+        logger.debug("pip show failed", exc_info=True)
 
     return {}
 

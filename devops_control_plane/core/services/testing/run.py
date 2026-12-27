@@ -14,12 +14,9 @@ from pathlib import Path
 
 from devops_control_plane.core.config.source_layout import source_dir
 from devops_control_plane.core.services.audit_helpers import make_auditor
+from devops_control_plane.core.services.dependency_mgr.venv_info import project_python
 
-from .ops import (
-    _FRAMEWORK_MARKERS,
-    _SKIP_DIRS,
-    testing_status,
-)
+from .ops import find_tests, testing_status
 
 logger = logging.getLogger(__name__)
 
@@ -43,63 +40,7 @@ def test_inventory(project_root: Path) -> dict:
             "total_functions": int,
         }
     """
-    status = testing_status(project_root)
-    frameworks = status.get("frameworks", [])
-
-    files: list[dict] = []
-    total_functions = 0
-    seen_paths: set[str] = set()
-
-    for fw in frameworks:
-        marker = _FRAMEWORK_MARKERS.get(fw["name"], {})
-        pattern = marker.get("test_pattern")
-        func_pattern = marker.get("function_pattern")
-        class_pattern = marker.get("class_pattern")
-
-        if not pattern:
-            continue
-
-        for dir_name in marker.get("dirs", ["."]):
-            dir_path = project_root / dir_name
-            if not dir_path.is_dir():
-                continue
-
-            for f in dir_path.rglob("*"):
-                if not f.is_file() or not pattern.match(f.name):
-                    continue
-
-                rel_path = str(f.relative_to(project_root))
-
-                # Deduplicate across frameworks
-                if rel_path in seen_paths:
-                    continue
-                seen_paths.add(rel_path)
-
-                skip = False
-                for part in f.relative_to(project_root).parts:
-                    if part in _SKIP_DIRS:
-                        skip = True
-                        break
-                if skip:
-                    continue
-
-                try:
-                    content = f.read_text(encoding="utf-8", errors="ignore")
-                    lines = len(content.splitlines())
-
-                    func_count = len(func_pattern.findall(content)) if func_pattern else 0
-                    class_count = len(class_pattern.findall(content)) if class_pattern else 0
-                    total_functions += func_count
-
-                    files.append({
-                        "path": rel_path,
-                        "functions": func_count,
-                        "classes": class_count,
-                        "lines": lines,
-                        "framework": fw["name"],
-                    })
-                except OSError:
-                    pass
+    files, _ = find_tests(project_root, testing_status(project_root)["frameworks"])
 
     # Sort by function count descending
     files.sort(key=lambda x: x["functions"], reverse=True)
@@ -107,7 +48,7 @@ def test_inventory(project_root: Path) -> dict:
     return {
         "files": files,
         "total_files": len(files),
-        "total_functions": total_functions,
+        "total_functions": sum(f["functions"] for f in files),
     }
 
 
@@ -128,10 +69,12 @@ def test_coverage(project_root: Path) -> dict:
             "output": str,
         }
     """
+    python = project_python(project_root) or "python3"
+
     # Try pytest-cov first (most common for Python projects)
     try:
         result = subprocess.run(
-            ["python", "-m", "pytest", "--cov", source_dir(project_root), "--cov-report=term-missing",
+            [python, "-m", "pytest", "--cov", source_dir(project_root), "--cov-report=term-missing",
              "-q", "--no-header", "--tb=no"],
             cwd=str(project_root),
             capture_output=True,
@@ -161,7 +104,7 @@ def test_coverage(project_root: Path) -> dict:
     if coverage_file.is_file():
         try:
             result = subprocess.run(
-                ["python", "-m", "coverage", "report"],
+                [python, "-m", "coverage", "report"],
                 cwd=str(project_root),
                 capture_output=True,
                 text=True,
@@ -251,7 +194,8 @@ def run_tests(
             "failures": [{name, output}, ...],
         }
     """
-    cmd = ["python", "-m", "pytest", "-q", "--tb=short"]
+    python = project_python(project_root) or "python3"
+    cmd = [python, "-m", "pytest", "-q", "--tb=short"]
 
     if verbose:
         cmd.append("-v")
@@ -273,9 +217,11 @@ def run_tests(
     except subprocess.TimeoutExpired:
         return {"ok": False, "error": "Tests timed out after 120 seconds"}
     except FileNotFoundError:
-        return {"ok": False, "error": "pytest not found"}
+        return {"ok": False, "error": "Python not found"}
 
     output = result.stdout + result.stderr
+    if problem := _pytest_problem(output, result.returncode, python):
+        return {"ok": False, "error": problem, "output": output.strip()}
     parsed = _parse_pytest_output(output, result.returncode)
     parsed["output"] = output.strip()
 
@@ -297,42 +243,35 @@ def run_tests(
 
 def _parse_pytest_output(output: str, returncode: int) -> dict:
     """Parse pytest output for structured results."""
-    passed = failed = errors = skipped = 0
+    counts: dict[str, int] = {}
     duration = 0.0
+    reasons: dict[str, list[str]] = {}
     failures: list[dict] = []
+    section: list[str] = []
 
-    # Parse summary line: "10 passed, 2 failed, 1 error in 3.45s"
-    summary_pattern = re.compile(
-        r"(?:(\d+)\s+passed)?"
-        r"(?:,?\s*(\d+)\s+failed)?"
-        r"(?:,?\s*(\d+)\s+error)?"
-        r"(?:,?\s*(\d+)\s+skipped)?"
-        r"(?:.*?in\s+([\d.]+)s)?"
+    for line in output.splitlines():
+        # Summary: "2 failed, 10 passed, 1 error in 3.45s"
+        if summary := re.search(r"\d+ \w+.* in ([\d.]+)s\b", line):
+            found = re.findall(r"(\d+) (passed|failed|error|skipped)", line)
+            if found:
+                counts = {name: int(count) for count, name in found}
+                duration = float(summary.group(1))
+        # "___ TestThing.test_it ___" or "___ ERROR collecting tests/test_it.py ___"
+        elif title := re.match(r"_{3,} (?:ERROR (?:collecting|at \w+ of) )?(.+?) _{3,}$", line):
+            section = reasons.setdefault(title.group(1), [])
+        elif line.startswith("E ") and line[1:].strip():
+            section.append(line[1:].strip())
+        elif outcome := re.match(r"(?:FAILED|ERROR) (.+)", line):
+            name, _, reason = outcome.group(1).strip().partition(" - ")
+            test = ".".join(name.split("::")[1:]) or name
+            failures.append({
+                "name": name,
+                "output": "\n".join(reasons.get(test) or [reason]),
+            })
+
+    passed, failed, errors, skipped = (
+        counts.get(name, 0) for name in ("passed", "failed", "error", "skipped")
     )
-
-    for line in output.splitlines():
-        match = summary_pattern.search(line)
-        if match and any(match.groups()):
-            if match.group(1):
-                passed = int(match.group(1))
-            if match.group(2):
-                failed = int(match.group(2))
-            if match.group(3):
-                errors = int(match.group(3))
-            if match.group(4):
-                skipped = int(match.group(4))
-            if match.group(5):
-                duration = float(match.group(5))
-
-    # Extract failure details
-    for line in output.splitlines():
-        if line.startswith("FAILED"):
-            name = line.replace("FAILED ", "").strip()
-            failures.append({"name": name, "output": ""})
-        elif line.startswith("ERROR"):
-            name = line.replace("ERROR ", "").strip()
-            failures.append({"name": name, "output": ""})
-
     return {
         "ok": returncode == 0,
         "passed": passed,
@@ -343,6 +282,17 @@ def _parse_pytest_output(output: str, returncode: int) -> dict:
         "duration_seconds": duration,
         "failures": failures[:20],
     }
+
+
+def _pytest_problem(output: str, returncode: int, python: str) -> str | None:
+    """Why pytest itself didn't work, or None if it ran the tests."""
+    if "No module named pytest" in output:
+        return f"pytest isn't installed for {python}"
+    if returncode == 5:
+        return "pytest found no tests. For the tests of other languages: controlplane run test"
+    if returncode in (3, 4):  # internal error, wrong usage
+        return "\n".join(output.strip().splitlines()[-15:]) or "pytest failed"
+    return None
 
 
 # ═══════════════════════════════════════════════════════════════════

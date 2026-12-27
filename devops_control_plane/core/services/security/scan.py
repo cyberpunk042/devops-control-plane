@@ -13,6 +13,7 @@ from devops_control_plane.core.services.audit_helpers import make_auditor
 from .common import (
     _SKIP_DIRS,
     _has_nosec,
+    _is_example,
     _patterns_in,
     _should_scan,
 )
@@ -36,15 +37,17 @@ def scan_secrets(
             "findings": [{
                 file, line, pattern, severity, description, match_preview
             }, ...],
-            "summary": {total, critical, high, medium},
+            "summary": {total, critical, high, medium, suppressed, examples},
             "files_scanned": int,
             "files_skipped": [files over max_file_size, not checked],
         }
+
+    Made-up values such as AKIAIOSFODNN7EXAMPLE are only counted, in "examples".
     """
     files_skipped: list[str] = []
     findings: list[dict] = []
     files_scanned = 0
-    suppressed = 0
+    suppressed = examples = 0
     severity_counts = {"critical": 0, "high": 0, "medium": 0}
 
     for path in _iter_files(project_root):
@@ -84,7 +87,8 @@ def scan_secrets(
 
         rel_path = str(path.relative_to(project_root))
 
-        for line_num, line in enumerate(content.splitlines(), 1):
+        lines = content.splitlines()
+        for line_num, line in enumerate(lines, 1):
             # Skip comments
             stripped = line.strip()
             if stripped.startswith("#") or stripped.startswith("//") or stripped.startswith("*"):
@@ -96,8 +100,14 @@ def scan_secrets(
                     suppressed += 1
                 continue
 
+            example = False
             for name, pattern, severity, description in patterns:
-                match = pattern.search(line)
+                match = None
+                for candidate in pattern.finditer(line):
+                    if not _is_example(name, candidate, lines[line_num:line_num + 10]):
+                        match = candidate
+                        break
+                    example = True
                 if match:
                     # Redact most of the match for safety
                     raw = match.group(0)
@@ -113,6 +123,8 @@ def scan_secrets(
                     })
                     severity_counts[severity] = severity_counts.get(severity, 0) + 1
                     break  # One finding per line
+            else:
+                examples += example
 
     return {
         "ok": True,
@@ -120,6 +132,7 @@ def scan_secrets(
         "summary": {
             "total": len(findings),
             "suppressed": suppressed,
+            "examples": examples,
             **severity_counts,
         },
         "files_scanned": files_scanned,
@@ -243,6 +256,22 @@ def _gitignore_catalog() -> dict:
     return get_registry().gitignore_patterns
 
 
+def _stack_patterns(stack_names: list[str] | None) -> dict[str, list[str]]:
+    """Patterns to ignore for some stacks, by language: python-flask → python.
+
+    A build tool can add its own to those of its language: java-gradle → java.
+    """
+    catalog = _gitignore_catalog()["stacks"]
+    found: dict[str, list[str]] = {}
+    for stack in stack_names or []:
+        base = stack.split("-")[0]
+        for key, patterns in catalog.items():
+            if stack == key or stack.startswith(f"{key}-"):
+                known = found.setdefault(base, [])
+                known.extend(p for p in patterns if p not in known)
+    return found
+
+
 def gitignore_analysis(project_root: Path, *, stack_names: list[str] | None = None) -> dict:
     """Analyze .gitignore completeness for detected stacks.
 
@@ -278,16 +307,14 @@ def gitignore_analysis(project_root: Path, *, stack_names: list[str] | None = No
     # Build expected patterns
     expected: list[tuple[str, str, str]] = []  # (pattern, category, reason)
 
-    catalog = _gitignore_catalog()
-
-    for pattern in catalog["universal"]:
+    for pattern in _gitignore_catalog()["universal"]:
         expected.append((pattern, "security", "Universal security pattern"))
 
-    if stack_names:
-        for stack in stack_names:
-            base = stack.split("-")[0]  # python-flask → python
-            patterns = catalog["stacks"].get(base, [])
-            for p in patterns:
+    seen: set[str] = set()
+    for base, patterns in _stack_patterns(stack_names).items():
+        for p in patterns:
+            if p not in seen:
+                seen.add(p)
                 expected.append((p, base, f"Required for {base} projects"))
 
     # Check which are missing
@@ -355,17 +382,7 @@ def generate_gitignore(
     sections.append("")
 
     # Stack sections
-    seen_bases: set[str] = set()
-    for stack in stack_names:
-        base = stack.split("-")[0]
-        if base in seen_bases:
-            continue
-        seen_bases.add(base)
-
-        patterns = _gitignore_catalog()["stacks"].get(base)
-        if not patterns:
-            continue
-
+    for base, patterns in _stack_patterns(stack_names).items():
         sections.append(f"# ── {base.title()} {'─' * (60 - len(base))}")
         for p in patterns:
             sections.append(p)

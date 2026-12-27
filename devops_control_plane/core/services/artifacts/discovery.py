@@ -23,6 +23,8 @@ import re
 import shutil
 from pathlib import Path
 
+from devops_control_plane.core.services.docker.detect import find_compose_file
+
 # ── Public API ──────────────────────────────────────────────────────
 
 
@@ -175,12 +177,8 @@ def detect_artifact_targets(project_root: Path) -> list[dict]:
         })
 
     # ── docker-compose.yml / compose.yml → compose stack ─────────
-    compose_file = None
-    if (project_root / "docker-compose.yml").exists():
-        compose_file = "docker-compose.yml"
-    elif (project_root / "compose.yml").exists():
-        compose_file = "compose.yml"
-    if compose_file:
+    if compose_path := find_compose_file(project_root):
+        compose_file = compose_path.name
         candidates.append({
             "name": "compose-stack",
             "kind": "container",
@@ -1170,9 +1168,8 @@ def _propose_target_additions(
             })
 
     # ── Docker Compose (docker-compose.yml / compose.yml) ──
-    has_compose = (project_root / "docker-compose.yml").exists() or (project_root / "compose.yml").exists()
-    if has_compose:
-        compose_file = "docker-compose.yml" if (project_root / "docker-compose.yml").exists() else "compose.yml"
+    if compose_path := find_compose_file(project_root):
+        compose_file = compose_path.name
 
         if "up" not in existing_targets:
             proposed.append({
@@ -1388,9 +1385,8 @@ def _detect_container(
     operability = "full" if docker_cmd else "partial"
 
     # Check for docker-compose
-    compose = project_root / "docker-compose.yml"
-    if compose.exists():
-        notes.append("📋 docker-compose.yml found")
+    if compose := find_compose_file(project_root):
+        notes.append(f"📋 {compose.name} found")
 
     return {
         "name": "container",

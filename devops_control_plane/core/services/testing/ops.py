@@ -16,7 +16,9 @@ rather than execution.
 from __future__ import annotations
 
 import logging
+import os
 import re
+import time
 from pathlib import Path
 from typing import Any
 
@@ -46,7 +48,7 @@ _FRAMEWORK_MARKERS: dict[str, dict[str, Any]] = {
         "config_files": ["pyproject.toml", "pytest.ini", "setup.cfg", "tox.ini"],
         "config_key": "pytest",
         "test_pattern": re.compile(r"^test_.*\.py$|^.*_test\.py$"),
-        "function_pattern": re.compile(r"^\s*def\s+(test_\w+)", re.MULTILINE),
+        "function_pattern": re.compile(r"^\s*(?:async\s+)?def\s+(test_\w+)", re.MULTILINE),
         "class_pattern": re.compile(r"^\s*class\s+(Test\w+)", re.MULTILINE),
         "dirs": ["tests", "test"],
         "stack": "python",
@@ -54,7 +56,7 @@ _FRAMEWORK_MARKERS: dict[str, dict[str, Any]] = {
     "unittest": {
         "config_files": [],
         "test_pattern": re.compile(r"^test_.*\.py$"),
-        "function_pattern": re.compile(r"^\s*def\s+(test_\w+)", re.MULTILINE),
+        "function_pattern": re.compile(r"^\s*(?:async\s+)?def\s+(test_\w+)", re.MULTILINE),
         "class_pattern": re.compile(r"^\s*class\s+(Test\w+)", re.MULTILINE),
         "dirs": ["tests", "test"],
         "stack": "python",
@@ -84,8 +86,10 @@ _FRAMEWORK_MARKERS: dict[str, dict[str, Any]] = {
     },
     "cargo_test": {
         "config_files": ["Cargo.toml"],
+        # Unit tests live in the source files: only the content tells
         "test_pattern": re.compile(r".*\.rs$"),
-        "function_pattern": re.compile(r"#\[test\]"),
+        "function_pattern": re.compile(r"^\s*#\[(?:\w+::)*(?:test|rstest)\b", re.MULTILINE),
+        "in_source": True,
         "dirs": ["src", "tests"],
         "stack": "rust",
     },
@@ -251,145 +255,89 @@ def _detect_coverage_tool(
     return None
 
 
-def _count_tests(project_root: Path, frameworks: list[dict]) -> dict:
-    """Count test files, functions, and classes.
+_SOURCE_EXTS = ("py", "js", "jsx", "ts", "tsx", "go", "rs")
 
-    Uses ScanView when available (O(1) extension lookup).
-    Falls back to os.walk with directory pruning.
-    """
-    test_files = 0
-    test_functions = 0
-    test_classes = 0
-    source_files = 0
-    test_file_paths: list[str] = []
 
-    _source_exts = frozenset({".py", ".js", ".ts", ".go", ".rs"})
-    _source_ext_names = frozenset({"py", "js", "ts", "go", "rs"})
-
+def _source_paths(project_root: Path) -> list[str]:
+    """Source files of a project, from the server's index when there is one."""
     from devops_control_plane.core.services.mediator.registrations.index import get_scan_view
+
     view = get_scan_view()
-
     if view is not None:
-        # ScanView path: collect all source files by extension
-        all_source_paths: list[str] = []
-        for ext in _source_ext_names:
-            all_source_paths.extend(view.files_with_ext(ext))
+        return [rel for ext in _SOURCE_EXTS for rel in view.files_with_ext(ext)]
 
-        for file_idx, rel in enumerate(all_source_paths):
-            # ── Yield checkpoint — release GIL for web requests ──
-            if file_idx % 20 == 0 and file_idx > 0:
-                try:
-                    from devops_control_plane.core.services.mediator.work_queue import (
-                        YIELD_SLEEP,
-                        current_yield_check,
-                    )
-                    if current_yield_check():
-                        import time as _time
-                        _time.sleep(YIELD_SLEEP)
-                except ImportError:
-                    pass
+    found: list[str] = []
+    for dirpath, dirnames, filenames in os.walk(project_root):
+        # Prune in place: os.walk won't go into these
+        dirnames[:] = [d for d in dirnames if d not in _SKIP_DIRS and not d.startswith(".")]
+        for name in filenames:
+            if name.rpartition(".")[2] in _SOURCE_EXTS:
+                found.append(str((Path(dirpath) / name).relative_to(project_root)))
+    return sorted(found)
 
-            fname = rel.rsplit("/", 1)[-1] if "/" in rel else rel
 
-            # Determine if this is a test file
-            is_test = False
-            for fw in frameworks:
-                marker = _FRAMEWORK_MARKERS.get(fw["name"], {})
-                pattern = marker.get("test_pattern")
-                if pattern and pattern.match(fname):
-                    is_test = True
-                    break
+def _pause_for_requests() -> None:
+    """Let the web server answer while this goes through many files."""
+    from devops_control_plane.core.services.mediator.work_queue import (
+        YIELD_SLEEP,
+        current_yield_check,
+    )
+    if current_yield_check():
+        time.sleep(YIELD_SLEEP)
 
-            if is_test:
-                test_files += 1
-                if len(test_file_paths) < 500:
-                    test_file_paths.append(rel)
 
-                # Count test functions/methods
-                try:
-                    content = (project_root / rel).read_text(
-                        encoding="utf-8", errors="ignore",
-                    )
-                    for fw in frameworks:
-                        marker = _FRAMEWORK_MARKERS.get(fw["name"], {})
-                        func_pattern = marker.get("function_pattern")
-                        class_pattern = marker.get("class_pattern")
+def find_tests(project_root: Path, frameworks: list[dict]) -> tuple[list[dict], int]:
+    """Test files of a project, and how many source files it has.
 
-                        if func_pattern:
-                            test_functions += len(func_pattern.findall(content))
-                        if class_pattern:
-                            test_classes += len(class_pattern.findall(content))
-                        break  # Don't double-count
-                except OSError:
-                    pass
-            else:
+    Returns:
+        ([{path, framework, functions, classes, lines}, ...], source files)
+    """
+    markers = [(fw["name"], _FRAMEWORK_MARKERS[fw["name"]]) for fw in frameworks]
+    tests: list[dict] = []
+    source_files = 0
+
+    for index, rel in enumerate(_source_paths(project_root)):
+        if index % 20 == 19:
+            _pause_for_requests()
+
+        name = rel.rpartition("/")[2]
+        match = next(((fw, m) for fw, m in markers if m["test_pattern"].match(name)), None)
+        if match is None:
+            source_files += 1
+            continue
+
+        framework, marker = match
+        try:
+            content = (project_root / rel).read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        functions = len(marker["function_pattern"].findall(content))
+        if marker.get("in_source"):
+            if "tests" not in rel.split("/")[:-1]:
                 source_files += 1
-    else:
-        # Fallback: os.walk with directory pruning
-        import os
+            if not functions:
+                continue
+        classes = marker.get("class_pattern")
+        tests.append({
+            "path": rel,
+            "framework": framework,
+            "functions": functions,
+            "classes": len(classes.findall(content)) if classes else 0,
+            "lines": len(content.splitlines()),
+        })
+    return tests, source_files
 
-        for dirpath, dirnames, filenames in os.walk(project_root):
-            # Prune skip directories IN-PLACE — os.walk won't descend
-            dirnames[:] = [
-                d for d in dirnames
-                if d not in _SKIP_DIRS and not d.startswith(".")
-            ]
 
-            for fname in filenames:
-                fpath = Path(dirpath) / fname
-                ext = fpath.suffix
-                if ext not in _source_exts:
-                    continue
-
-                rel = str(fpath.relative_to(project_root))
-
-                # Determine if this is a test file
-                is_test = False
-                for fw in frameworks:
-                    marker = _FRAMEWORK_MARKERS.get(fw["name"], {})
-                    pattern = marker.get("test_pattern")
-                    if pattern and pattern.match(fname):
-                        is_test = True
-                        break
-
-                if is_test:
-                    test_files += 1
-                    if len(test_file_paths) < 500:
-                        test_file_paths.append(rel)
-
-                    # Count test functions/methods
-                    try:
-                        content = fpath.read_text(
-                            encoding="utf-8", errors="ignore",
-                        )
-                        for fw in frameworks:
-                            marker = _FRAMEWORK_MARKERS.get(fw["name"], {})
-                            func_pattern = marker.get("function_pattern")
-                            class_pattern = marker.get("class_pattern")
-
-                            if func_pattern:
-                                test_functions += len(
-                                    func_pattern.findall(content),
-                                )
-                            if class_pattern:
-                                test_classes += len(
-                                    class_pattern.findall(content),
-                                )
-                            break  # Don't double-count
-                    except OSError:
-                        pass
-                else:
-                    source_files += 1
-
-    test_ratio = test_files / source_files if source_files > 0 else 0
-
+def _count_tests(project_root: Path, frameworks: list[dict]) -> dict:
+    """Count test files, functions, and classes."""
+    tests, source_files = find_tests(project_root, frameworks)
     return {
-        "test_files": test_files,
-        "test_functions": test_functions,
-        "test_classes": test_classes,
+        "test_files": len(tests),
+        "test_functions": sum(t["functions"] for t in tests),
+        "test_classes": sum(t["classes"] for t in tests),
         "source_files": source_files,
-        "test_ratio": round(test_ratio, 2),
-        "test_file_paths": test_file_paths,
+        "test_ratio": round(len(tests) / source_files, 2) if source_files else 0,
+        "test_file_paths": [t["path"] for t in tests[:500]],
     }
 
 

@@ -36,7 +36,8 @@ Open [http://127.0.0.1:8000](http://127.0.0.1:8000). Without a `project.yml`, th
 ![Setup wizard, first step: name, description, repository, domains and environments](images/setup.png)
 
 1. **Welcome**: name the project and list its environments.
-2. **Modules**: select **Auto-Detect Modules**, and add the ones you want to manage.
+2. **Modules**: select **Auto-Detect Modules**. The modules found are added to the ones you listed
+   yourself. Remove those you don't want to manage.
 3. **Secrets, Content, Integrations**: optional, you can come back later.
 4. **Review**: select **Finish** to write `project.yml`.
 

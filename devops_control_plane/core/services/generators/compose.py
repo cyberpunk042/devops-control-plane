@@ -1,15 +1,17 @@
 """
 docker-compose.yml generator — produce a compose file from detected modules.
 
-Creates a basic compose structure with services for each module
-that has a Dockerfile or a known stack.
+Creates a basic compose structure with a service for each module that has a
+Dockerfile, or a stack we can generate one for.
 """
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from devops_control_plane.core.models.template import GeneratedFile
+from devops_control_plane.core.services.generators.dockerfile import generate_dockerfile
 
 # Default port per stack family
 _DEFAULT_PORTS: dict[str, int] = {
@@ -53,39 +55,56 @@ def generate_compose(
     Returns:
         GeneratedFile or None if no modules qualify.
     """
-    services: list[str] = []
-
+    candidates: list[tuple[str, str, str]] = []  # (name, path, stack)
     for mod in modules:
         name = mod.get("name", "")
-        path = mod.get("path", "")
-        stack = mod.get("effective_stack", mod.get("stack_name", ""))
+        path = os.path.normpath(mod.get("path") or "")
+        stack = mod.get("effective_stack") or mod.get("stack_name") or ""
 
-        if not name or not path:
+        # Documentation and libraries don't run
+        if (
+            not name or not mod.get("path")
+            or stack == "markdown" or stack.endswith("-lib")
+            or mod.get("domain") in ("docs", "library")
+        ):
             continue
+        if (project_root / path / "Dockerfile").is_file() or generate_dockerfile(
+            project_root, stack,
+        ):
+            candidates.append((name, path, stack))
 
-        # Skip docs/markdown modules
-        if stack in ("markdown",) or mod.get("domain") == "docs":
-            continue
+    # A single Dockerfile at the root builds one service: the root's, or the first without its own
+    from_root = ""
+    if (project_root / "Dockerfile").is_file():
+        without_own = [
+            (name, path) for name, path, _ in candidates
+            if path == "." or not (project_root / path / "Dockerfile").is_file()
+        ]
+        from_root = min(without_own, key=lambda c: c[1] != ".", default=("", ""))[0]
+
+    services: list[str] = []
+    used_ports: set[int] = set()
+    for name, path, stack in candidates:
+        context = "." if path == "." or name == from_root else f"./{path}"
+        lines = [f"  {name}:", "    build:", f"      context: {context}"]
+        if not (project_root / context / "Dockerfile").is_file():
+            lines += [
+                f"      # {os.path.normpath(os.path.join(context, 'Dockerfile'))} doesn't exist yet."
+                " To see one to start from:",
+                f"      #   controlplane docker generate dockerfile {stack}",
+            ]
+        lines.append("      dockerfile: Dockerfile")
 
         port = _resolve_port(stack)
+        host_port = port
+        while host_port in used_ports:
+            host_port += 1
+        used_ports.add(host_port)
+        lines += ["    ports:", f'      - "{host_port}:{port}"', "    restart: unless-stopped"]
 
-        # Check if module has its own Dockerfile
-        module_dir = project_root / path
-        has_own_dockerfile = (module_dir / "Dockerfile").is_file()
-        build_context = f"./{path}" if has_own_dockerfile else "."
-
-        service_block = f"""\
-  {name}:
-    build:
-      context: {build_context}
-      dockerfile: Dockerfile
-    ports:
-      - "{port}:{port}"
-    restart: unless-stopped
-    environment:
-      - NODE_ENV=production"""
-
-        services.append(service_block)
+        if stack.split("-")[0] in ("node", "typescript"):
+            lines += ["    environment:", "      - NODE_ENV=production"]
+        services.append("\n".join(lines))
 
     if not services:
         return None

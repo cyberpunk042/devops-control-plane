@@ -7,6 +7,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- A folder of plain Markdown files is recognized as documentation. `run build` and `run serve` use MkDocs
+  when there is a `mkdocs.yml`, and `run lint` works on Markdown
+
+### Fixed
+- Setup wizard: **Auto-Detect Modules** works before `project.yml` exists. It scans the project and adds
+  what it finds to the modules you listed, instead of replacing them. It could also show the modules of
+  another project
+- `packages install`, `update`, `list`, `outdated` and `audit`, and the dependencies window, work on the
+  Python environment of the project. They used the control plane's own, so the project never got its
+  packages. Without an environment, they say how to create one
+- `packages outdated` no longer lists the project itself when PyPI has another package with its name
+- `packages install` uses the Gradle wrapper of the project, and a command that takes too long is
+  reported instead of crashing
+- `docker generate compose`, the Compose wizard and the setup wizard use the project's Compose file, under
+  any of its four names, instead of writing a second one that Docker Compose ignores
+- `docker generate compose` gives each service its own port and image, sets `NODE_ENV` for Node only, and
+  leaves out documentation and libraries
+- `quality check`, `lint`, `typecheck`, `test` and `format` exit with an error when a check fails, with
+  `--json` too, so scripts and CI notice
+- `packages outdated` and `packages audit` report a check that couldn't be done, instead of "All packages up
+  to date" or "No vulnerabilities". `cargo outdated` works in workspaces, and `npm audit` no longer counts
+  each vulnerability twice
+- `docs links` checks every Markdown file instead of the first 100. It understands links with a title,
+  spaces or parentheses, HTML anchors and repeated headings, skips examples in code, and lists links to
+  other repositories separately
+- Generated workflows, from the commands and the wizards, run on the project's default branch and check its
+  real source folder, instead of `main` and `src/`
+- `run` shows why a command failed, from both its outputs (`-v` shows all of it), and `run --dry-run` shows
+  the commands that would run
+- `testing run` shows the reason of each failure and import error, says when pytest is missing, and no longer
+  reports 0 passed when a test failed
+- `run`, `quality` and `testing` find the tools of the project's virtual environment first
+- `.gitignore` and `.dockerignore` advice keeps `Cargo.lock` and the Gradle and Maven wrappers, and lists the
+  folders of the build tool in use
+- Rust tests are counted, wherever they are, and `testing status` and `testing inventory` agree
+- `quality` commands, the dashboard and the health score only use the tools for the project's stacks: a Rust
+  project isn't asked for a type-checker, nor checked with Ruff
+- The risk report lists a low number of tests again, and the CI wizard sees stacks that aren't declared in
+  `project.yml`
+- Docusaurus sites build without a repository address: the GitHub link is left out
+- The secret scan no longer reports made-up values such as `AKIAIOSFODNN7EXAMPLE`, or a private key header
+  without a key. It says how many it left out. A real key in a test is still reported
+- The health score finds the README and license in any letter case, only asks Python projects for
+  `pyproject.toml`, and asks for a lock file only where one is usual; dependency advice no longer names Python
+  tools in other projects
+- Docker Compose is seen as installed when it is a plugin of Docker, and as missing when only the old
+  `docker-compose` is there, which the dashboard doesn't use
+- Dependencies window: installing or removing packages of another language no longer runs pip
+
 ## [0.2.0b4] - 2026-12-27
 
 ### Security

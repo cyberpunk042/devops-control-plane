@@ -57,7 +57,7 @@ package_status(project_root)
      │     │     │     └── Cargo.lock / gradle.lockfile / Gemfile.lock     (others)
      │     │     │
      │     │     ├── Check CLI availability:
-     │     │     │     ├── pip: sys.executable -m pip --version
+     │     │     │     ├── pip: pip in the project's environment, or uv
      │     │     │     └── others: shutil.which(spec["cli"])
      │     │     │
      │     │     └── If dependency files found → record:
@@ -110,7 +110,7 @@ package_outdated(root, *, manager=None)
      │
      ├── Dispatch to ecosystem-specific checker:
      │     │
-     │     ├── pip:   sys.executable -m pip list --outdated --format json
+     │     ├── pip:   {project python} -m pip list --outdated --format json
      │     │     └── Parse JSON → [{name, current, latest, type}]
      │     │
      │     ├── npm:   npm outdated --json
@@ -234,7 +234,7 @@ implementation.
 
 | Function | What It Does |
 |----------|-------------|
-| `_pip_cmd(*args)` | Build `[sys.executable, "-m", "pip", ...]` command |
+| `_pip_cmd(root, *args)` | Build a pip command for the project's environment |
 | `_resolve_manager(root)` | Auto-detect primary package manager |
 
 **Ecosystem-specific outdated checkers:**
@@ -423,27 +423,23 @@ and a message explaining how to install it.
 
 ## pip CLI Behavior
 
-pip is special-cased in the codebase. Instead of running the bare
-`pip` binary (which may not be in PATH inside a virtual environment),
-all pip commands use:
+pip is special-cased: its commands must work on the **project's** environment,
+which is rarely the one the control plane runs in. Installed with `uv tool` or
+`pipx`, the control plane has a private environment, and a package installed
+there never reaches the project.
 
-```python
-[sys.executable, "-m", "pip", ...]
-```
+`dependency_mgr/venv_info.py` decides:
 
-This ensures pip always runs in the **same Python environment** as
-the application, regardless of PATH configuration or venv activation
-method.
+| Function | Answers |
+|---|---|
+| `project_python(root)` | Which Python: the project's `.venv` (or `venv`, `env`…), else the activated environment, else the control plane's own Python if it runs outside any environment. `None` when there is none, which is reported as an error |
+| `pip_command(python, *args)` | How to run pip on it: its own pip, else `uv pip --python`, else `pip --python` |
 
 ### pip-specific Detection
 
 ```python
-# CLI availability check for pip (unique)
-r = subprocess.run(
-    [sys.executable, "-m", "pip", "--version"],
-    capture_output=True, timeout=5,
-)
-cli_available = r.returncode == 0
+# pip needs an environment that has it, or uv
+cli_available = _pip_available(directory)
 
 # CLI availability check for all other managers
 cli_available = shutil.which(spec["cli"]) is not None
@@ -579,43 +575,19 @@ during the migration to the package structure.
 
 ## Advanced Feature Showcase
 
-### 1. Venv-Safe pip Execution — `sys.executable` Over `shutil.which`
-
-All pip commands route through the current Python interpreter:
+### 1. pip Works on the Project's Environment
 
 ```python
-# actions.py — _pip_cmd (lines 30-36)
-
-def _pip_cmd(*args: str) -> list[str]:
-    return [sys.executable, "-m", "pip", *args]
-
-# Usage in _pip_outdated:
-r = _run(_pip_cmd("list", "--outdated", "--format", "json"), cwd=project_root, timeout=30)
-
-# Usage in _pip_list:
-r = _run(_pip_cmd("list", "--format", "json"), cwd=project_root, timeout=15)
+def _pip_cmd(project_root: Path, *args: str) -> list[str]:
+    python = project_python(project_root)
+    if python is None:
+        raise ValueError(NO_ENVIRONMENT)
+    return pip_command(python, *args)
 ```
 
-Why not `shutil.which("pip")`? Inside a virtual environment, PATH may
-contain the system pip first. `sys.executable -m pip` always invokes
-the pip module from the *same Python* that's running the application.
-This guarantees `package_list()` shows the venv's packages, not the
-system's, and `package_install()` installs into the correct environment.
-
-Detection also uses this pattern:
-
-```python
-# ops.py — _detect_pm_for_dir (lines 131-139)
-
-if pm_id == "pip":
-    r = subprocess.run(
-        [sys.executable, "-m", "pip", "--version"],
-        capture_output=True, timeout=5,
-    )
-    cli_available = r.returncode == 0
-else:
-    cli_available = shutil.which(spec["cli"]) is not None
-```
+`package_list()` shows the project's packages and `package_install()` installs
+into its environment, whatever runs the control plane. See
+[pip-specific Detection](#pip-specific-detection) for how it's found.
 
 ### 2. Glob-Based vs Literal File Detection — Dual Scan Strategy
 
@@ -790,7 +762,7 @@ projects with many dependencies). The 2000-character cap ensures:
 
 | Feature | Where | Complexity |
 |---------|-------|-----------|
-| Venv-safe pip execution | `actions.py` `_pip_cmd` + `ops.py` detection | `sys.executable -m pip` pattern |
+| pip in the project's environment | `actions.py` `_pip_cmd` + `ops.py` detection | `project_python` + `pip_command` |
 | Glob vs literal file detection | `ops.py` `_detect_pm_for_dir` | `*` pattern branch for .NET projects |
 | Concatenated JSON parsing | `actions.py` `_go_outdated` | Split + re-wrap + per-fragment parse |
 | Graceful audit degradation | `actions.py` `_pip_audit`, `_cargo_*` | `ok: True, available: False` pattern |
@@ -829,12 +801,10 @@ Auto-detect picks the first detected manager, which works for
 single-ecosystem projects. Multi-ecosystem projects can override
 with the explicit `manager` parameter.
 
-### Why does pip use sys.executable instead of shutil.which?
+### Why not `shutil.which("pip")` or `sys.executable -m pip`?
 
-Inside a virtual environment, `shutil.which("pip")` may find the
-system pip instead of the venv pip. `sys.executable -m pip` always
-runs the pip associated with the current Python interpreter,
-guaranteeing packages are installed in the correct environment.
+The first may find the system's pip. The second is the control plane's own
+environment. Neither is where the project's packages belong.
 
 ### Why graceful degradation for optional audit tools?
 

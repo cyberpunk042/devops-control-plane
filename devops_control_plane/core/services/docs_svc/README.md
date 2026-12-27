@@ -122,7 +122,7 @@ check_links(root, *, file_path=None)
      │
      ├── Collect target files:
      │     ├── If file_path → single file
-     │     └── If None → _collect_md_files(root) (max 100 files)
+     │     └── If None → _collect_md_files(root)
      │           └── rglob("*.md"), skip _SKIP_DIRS
      │
      ├── For each .md file:
@@ -301,7 +301,7 @@ docs_svc/
 | `_extract_headings(path)` | `Path` | Regex-extract markdown headings → `[{level, text}]` |
 | `_detect_api_specs(root)` | `Path` | Match DataRegistry patterns against disk |
 | `_heading_to_anchor(text)` | `str` | GitHub-style anchor conversion |
-| `_collect_md_files(root)` | `Path` | rglob `*.md`, skip dirs, cap at 100 |
+| `_collect_md_files(root)` | `Path` | Every `*.md`, skipped and hidden folders aside |
 | `_api_spec_files()` | — | Load API spec patterns from DataRegistry |
 
 **Public API:**
@@ -697,20 +697,6 @@ to flag under-documented projects as a documentation risk.
 
 ---
 
-## Markdown File Cap
-
-The `_collect_md_files` function caps results at **100 files**:
-
-```python
-return files[:100]  # Cap at 100
-```
-
-For link validation across very large monorepos, this prevents
-excessive scanning time. The cap is hardcoded (not configurable)
-and files are returned in rglob order (depth-first by filesystem).
-
----
-
 ## Error Handling
 
 | Function | Can Fail? | Error Shape |
@@ -1036,15 +1022,6 @@ and always current. Overwriting is safe because the content isn't
 manually edited. READMEs contain user-customized prose, badges,
 screenshots, and context that would be destroyed by overwriting.
 The `overwrite: False` flag prevents accidental loss.
-
-### Why 100-file cap for link checking?
-
-Large monorepos can contain thousands of markdown files (e.g.,
-generated docs, changelogs in every package). Checking all links
-in all files would take minutes and produce too much noise.
-The 100-file cap keeps the operation fast (< 2 seconds) while
-still covering the most important files (rglob returns files
-in depth-first order, hitting root-level docs first).
 
 ### Why pipe delimiter in git log format?
 

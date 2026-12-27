@@ -119,6 +119,7 @@
             const data = await api('/packages/audit');
             const body = document.getElementById('pkg-audit-body');
             if (data.error) { body.innerHTML = `<p class="empty-state-sm" style="color:var(--error)">${esc(data.error)}</p>`; return; }
+            if (data.available === false) { body.innerHTML = `<p class="empty-state-sm" style="color:var(--warning)">⚠️ Not checked: ${esc(data.output||'audit tool missing')}</p>`; return; }
             const vulns = data.vulnerabilities || 0;
             const clr = vulns === 0 ? 'var(--success)' : 'var(--error)';
             let h = `<div style="font-size:0.82rem;margin-bottom:var(--space-sm);font-weight:600;color:${clr}">

@@ -12,12 +12,30 @@ from __future__ import annotations
 
 import logging
 import selectors
+import shutil
 import subprocess
 from collections.abc import Generator
 from pathlib import Path
 from typing import Literal
 
 logger = logging.getLogger(__name__)
+
+
+def compose_installed() -> bool:
+    """Whether ``docker compose`` works.
+
+    Compose is a plugin of the docker command: there may be no
+    ``docker-compose`` program, and the old one doesn't add the plugin.
+    """
+    if shutil.which("docker") is None:
+        return False
+    try:
+        result = subprocess.run(
+            ["docker", "compose", "version", "--short"], capture_output=True, timeout=5,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return result.returncode == 0
 
 
 # ── Synchronous runners ────────────────────────────────────────────

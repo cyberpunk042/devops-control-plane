@@ -30,6 +30,10 @@ class DetectionRule(BaseModel):
     fallback_files: list[str] = Field(default_factory=list)
     # Files too generic to decide (a Makefile): used only when no stack matches
 
+    mostly_suffixes: list[str] = Field(default_factory=list)
+    # e.g. [".md"] — used only when nothing else matches: most of the
+    # directory's files end this way
+
     priority: int = 0
     # When several stacks match, the highest wins. Not inherited by variants.
 

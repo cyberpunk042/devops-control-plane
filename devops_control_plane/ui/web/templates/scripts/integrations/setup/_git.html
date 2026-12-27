@@ -64,6 +64,7 @@
                             if (data._tools.mypy) lintTools.push('mypy');
                             if (data._tools.eslint || data._tools.npm) lintTools.push('eslint');
                             data._lintTools = lintTools;
+                            data._codePath = wizDetect.code_path || 'src/';
 
                             // Version display
                             const gitVer = git.git_version ? `v${git.git_version}` : '';
@@ -139,7 +140,7 @@
                             }
 
                             // Store complete detect result in cache
-                            wizStore(_CK, { h: html, d: { _git: data._git, _tools: data._tools, _gitignoreAnalysis: data._gitignoreAnalysis, _ghStatus: data._ghStatus, _gitRemotes: data._gitRemotes, _projectStatus: data._projectStatus, _lintTools: data._lintTools } }, _serverTs);
+                            wizStore(_CK, { h: html, d: { _git: data._git, _tools: data._tools, _gitignoreAnalysis: data._gitignoreAnalysis, _ghStatus: data._ghStatus, _gitRemotes: data._gitRemotes, _projectStatus: data._projectStatus, _lintTools: data._lintTools, _codePath: data._codePath } }, _serverTs);
                             el.innerHTML = _wizDetectBanner(_CK) + html;
                         } catch (e) {
                             el.innerHTML = `<div class="wiz-step-error-panel"><span>⚠️</span><span>Failed to detect Git status: ${esc(e.message)}</span></div>`;
@@ -469,7 +470,7 @@
                     // Build hook commands from detected lint tools
                     const hookCmds = [];
                     if (data._lintTools.includes('ruff')) hookCmds.push('ruff check .');
-                    if (data._lintTools.includes('mypy')) hookCmds.push('mypy src/');
+                    if (data._lintTools.includes('mypy')) hookCmds.push(`mypy ${data._codePath || 'src/'}`);
                     if (data._lintTools.includes('eslint')) hookCmds.push('npx eslint .');
                     payload.hook_commands = hookCmds;
                 }

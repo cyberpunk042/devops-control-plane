@@ -8,7 +8,7 @@ detail: >
   deployment.
   
   Technical: Documentation project detected via mkdocs.yml or
-  docusaurus.config.*. Provides lint (markdownlint), format, build, and serve
+  docusaurus.config.*, or a folder with mostly Markdown files. Provides lint (markdownlint), format, build, and serve
   capabilities.
 domain: docs
 
@@ -18,6 +18,7 @@ detection:
     - mkdocs.yml
     - docusaurus.config.js
     - docusaurus.config.ts
+  mostly_suffixes: [".md", ".mdx"]
   files_all_of: []
   content_contains: {}
 
@@ -26,7 +27,7 @@ requires: []
 capabilities:
   - name: lint
     adapter: shell
-    command: "npx markdownlint '**/*.md'"
+    command: "npx --yes markdownlint-cli '**/*.md' --ignore node_modules"
     description: "Lint Markdown files"
   - name: format
     adapter: shell
@@ -34,9 +35,15 @@ capabilities:
     description: "Format Markdown files"
   - name: build
     adapter: shell
-    command: "npx docusaurus build"
+    command: >-
+      if [ -f mkdocs.yml ]; then mkdocs build;
+      elif ls docusaurus.config.* >/dev/null 2>&1; then npx docusaurus build;
+      else echo "Plain Markdown: nothing to build. To publish it as a site, use 'controlplane pages'."; fi
     description: "Build documentation site"
   - name: serve
     adapter: shell
-    command: "npx docusaurus start"
+    command: >-
+      if [ -f mkdocs.yml ]; then mkdocs serve;
+      elif ls docusaurus.config.* >/dev/null 2>&1; then npx docusaurus start;
+      else echo "Plain Markdown: nothing to serve. To see it as a site, use 'controlplane pages'." >&2; exit 1; fi
     description: "Serve docs locally"

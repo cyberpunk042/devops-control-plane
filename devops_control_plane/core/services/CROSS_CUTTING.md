@@ -136,6 +136,7 @@ setup, wizard configuration, and dashboard status.
 | `detect_version(directory, stack_name)` | Extract version from config files (package.json, pyproject.toml, etc.) |
 | `detect_language(stack_name)` | Infer language from stack name (prefix matching) |
 | `detect_modules(project, project_root, stacks)` | Full module detection pipeline |
+| `discover_modules(project_root, stacks, declared)` | Modules that exist in the project but not in `project.yml` |
 
 **Stack matching rules:**
 - `files_any_of` — at least one must exist
@@ -143,6 +144,7 @@ setup, wizard configuration, and dashboard status.
 - `content_contains` — file must contain a specific string
 - `content_any_of` — at least one file must contain its string, ignoring case
 - `fallback_files` — used only when no stack matches the rules above
+- `mostly_suffixes` — used only when no stack matches any other rule: most files end this way
 - `priority` — the highest wins when several stacks match
 
 See `docs/STACKS.md` for variants and for how the declared stack is used.

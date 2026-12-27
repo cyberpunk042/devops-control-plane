@@ -35,6 +35,7 @@ def check_required_tools(tool_ids: list[str]) -> list[dict[str, Any]]:
     import shutil
 
     from devops_control_plane.core.services.audit.l0_detection import TOOL_REGISTRY
+    from devops_control_plane.core.services.docker.common import compose_installed
     from devops_control_plane.core.services.tool_install import TOOL_RECIPES
 
     # Build lookup from the registry (no detection, just metadata)
@@ -46,7 +47,7 @@ def check_required_tools(tool_ids: list[str]) -> list[dict[str, Any]]:
         cli_name = spec["cli"] if spec else tid
 
         # Only check this specific tool — not all 35
-        if shutil.which(cli_name) is not None:
+        if compose_installed() if tid == "docker-compose" else shutil.which(cli_name):
             continue  # available, skip
 
         recipe = TOOL_RECIPES.get(tid)

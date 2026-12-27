@@ -35,6 +35,7 @@ from .ecosystem import EcosystemRegistry
 from .models import OpEvent
 from .state import create_snapshot, restore_snapshot
 from .subprocess_stream import stream_subprocess
+from .venv_info import NO_ENVIRONMENT, pip_command, project_python
 
 logger = logging.getLogger(__name__)
 
@@ -175,7 +176,7 @@ def run_operation(
         snapshot_id: For rollback — which snapshot to restore.
         correlation_id: Chain ID for timeline grouping.
         target_python: Python binary to use (for pip venv targeting).
-            ``None`` = use adapter default (``sys.executable``).
+            ``None`` = the project's environment, see ``project_python``.
         break_system: If True, add ``--break-system-packages`` (PEP 668).
 
     Yields:
@@ -191,45 +192,31 @@ def run_operation(
                        severity="error")
         return
 
-    # Check availability against the TARGET Python, not the server's own
-    if target_python:
-        # Target-specific check: can the target python run pip?
-        import subprocess as _sp
-        try:
-            _r = _sp.run([target_python, "-m", "pip", "--version"],
-                         capture_output=True, timeout=5)
-            target_available = _r.returncode == 0
-        except Exception:
-            target_available = False
-        # Fallback: check uv for the target
-        if not target_available:
-            try:
-                import shutil as _sh
-                target_available = _sh.which("uv") is not None
-            except Exception:
-                pass
-        if not target_available:
-            yield OpEvent(type="error", scope=scope,
-                           message=f"pip not available in target {target_python}",
-                           severity="error")
-            return
-    elif not adapter.is_available():
-        # Last chance: check if uv is available as fallback
-        import shutil as _sh
-        if ecosystem_id == "pip" and _sh.which("uv"):
-            pass  # uv will handle pip commands via rewriting below
-        else:
-            yield OpEvent(type="error", scope=scope,
-                           message=f"{adapter.cli} not installed or not in PATH",
-                           severity="error")
-            return
-
     directory = project_root / rel_path
     if not directory.is_dir():
         yield OpEvent(type="error", scope=scope,
                        message=f"Directory not found: {rel_path}",
                        severity="error")
         return
+
+    # pip works on the project's environment, the others only need their tool
+    if ecosystem_id == "pip":
+        target_python = target_python or project_python(project_root)
+        try:
+            if target_python is None:
+                raise ValueError(NO_ENVIRONMENT)
+            pip_command(target_python, "--version")
+        except ValueError as exc:
+            yield OpEvent(type="error", scope=scope, message=str(exc), severity="error")
+            return
+    else:
+        target_python = None
+        has_wrapper = ecosystem_id == "gradle" and (directory / "gradlew").is_file()
+        if not has_wrapper and not adapter.is_available():
+            yield OpEvent(type="error", scope=scope,
+                           message=f"{adapter.cli} not installed or not in PATH",
+                           severity="error")
+            return
 
     t0 = time.monotonic()
     chain_id = correlation_id or f"dependency:{uuid.uuid4().hex[:8]}"
@@ -267,8 +254,9 @@ def run_operation(
 
     # ── 3. Build command ──────────────────────────────────────
     if action == "install":
-        if packages:
-            # Single or multiple specific packages
+        if packages and ecosystem_id != "pip":
+            cmd = adapter.update_cmd(directory, packages)
+        elif packages:
             cmd = [sys.executable, "-m", "pip", "install", *packages]
         else:
             cmd = adapter.install_cmd(directory, dev=dev, frozen=frozen)
@@ -280,7 +268,11 @@ def run_operation(
         if force_reinstall and cmd:
             cmd.append("--force-reinstall")
     elif action == "clean":
-        # Uninstall packages
+        if ecosystem_id != "pip":
+            yield OpEvent(type="error", scope=scope,
+                           message=f"Removing packages isn't supported for {adapter.name}",
+                           severity="error")
+            return
         if packages:
             cmd = [sys.executable, "-m", "pip", "uninstall", "-y", *packages]
         else:
@@ -328,59 +320,13 @@ def run_operation(
                        severity="error")
         return
 
-    # ── 3b. Target rewriting (venv selection for pip) ───────
-    if cmd and target_python:
-        # Replace the python binary in the command
-        if cmd[0] == sys.executable:
-            cmd[0] = target_python
-
-        # If the target has no pip but has uv, rewrite pip commands to uv pip
-        if "-m" in cmd and "pip" in cmd:
-            import subprocess as _sp
-            try:
-                _check = _sp.run([target_python, "-m", "pip", "--version"],
-                                 capture_output=True, timeout=5)
-                has_pip = _check.returncode == 0
-            except Exception:
-                has_pip = False
-
-            if not has_pip:
-                import shutil as _sh
-                if _sh.which("uv"):
-                    # Rewrite: [python, -m, pip, install, ...] → [uv, pip, install, ...]
-                    # Extract the pip subcommand (install, list, etc.) and args
-                    pip_idx = cmd.index("pip") if "pip" in cmd else -1
-                    if pip_idx >= 0:
-                        pip_args = cmd[pip_idx + 1:]  # everything after "pip"
-                        # Strip flags that uv doesn't support
-                        pip_args = [a for a in pip_args if a not in ("-y", "--yes", "--break-system-packages")]
-                        cmd = ["uv", "pip", *pip_args]
-                        # Set VIRTUAL_ENV so uv targets the right env
-                        import os
-                        venv_dir = os.path.dirname(os.path.dirname(target_python))
-                        os.environ["VIRTUAL_ENV"] = venv_dir
-
-    # Also rewrite for the server's own venv if pip is missing
-    if cmd and not target_python and "-m" in cmd and "pip" in cmd:
-        import subprocess as _sp2
-        try:
-            _check2 = _sp2.run([cmd[0], "-m", "pip", "--version"],
-                               capture_output=True, timeout=5)
-            if _check2.returncode != 0:
-                import shutil as _sh2
-                if _sh2.which("uv"):
-                    pip_idx2 = cmd.index("pip") if "pip" in cmd else -1
-                    if pip_idx2 >= 0:
-                        pip_args2 = cmd[pip_idx2 + 1:]
-                        pip_args2 = [a for a in pip_args2 if a not in ("-y", "--yes", "--break-system-packages")]
-                        cmd = ["uv", "pip", *pip_args2]
-        except Exception:
-            pass
+    # ── 3b. Aim pip commands at the target environment ───────
+    if target_python and cmd[:3] == [sys.executable, "-m", "pip"]:
+        cmd = pip_command(target_python, *cmd[3:])
 
     if (
         break_system
-        and cmd
-        and "-m" in cmd
+        and target_python
         and "pip" in cmd
         and "--break-system-packages" not in cmd
     ):

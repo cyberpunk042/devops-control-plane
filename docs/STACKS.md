@@ -159,6 +159,7 @@ capabilities:
 | `content_contains` | Each file contains its text |
 | `content_any_of` | At least one file contains its text, in any letter case |
 | `fallback_files` | One of these exists and no stack matched. For files that are too common, like a `Makefile` |
+| `mostly_suffixes` | More than half of the files end this way and no other rule of any stack matched. Images don't count |
 | `priority` | Not a rule: the highest wins when several stacks match. `0` by default |
 
 In a variant, `files_any_of` and `content_any_of` replace those of the parent. `files_all_of` and

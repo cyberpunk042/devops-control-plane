@@ -11,7 +11,6 @@ Channel-independent: no Flask or HTTP dependency.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -22,34 +21,15 @@ logger = logging.getLogger(__name__)
 # ═══════════════════════════════════════════════════════════════════
 
 
-def _build_test_jobs_from_stacks(
-    stacks: list[str],
-    resolve_job: Callable[[str], Callable[..., str] | None],
-) -> dict[str, dict]:
-    """Bridge stack generators (YAML strings) → workflow job dicts.
-
-    Calls the per-stack job generators from
-    ``generators/github_workflow.py``, parses the YAML fragment they
-    return, and merges the resulting job dicts.
-    """
+def _build_test_jobs_from_stacks(stacks: list[str], project_root: Path) -> dict[str, dict]:
+    """Test jobs of ``generators/wf_ci_jobs.py`` (YAML), as workflow job dicts."""
     import yaml as _yaml
 
+    from devops_control_plane.core.services.generators.wf_ci_jobs import ci_jobs
+
     jobs: dict[str, dict] = {}
-    seen: set[int] = set()
-
-    for stack_name in stacks:
-        gen = resolve_job(stack_name)
-        if gen is None or id(gen) in seen:
-            continue
-        seen.add(id(gen))
-        fragment = gen()  # returns a YAML string fragment like "  python:\n ..."
-        try:
-            parsed = _yaml.safe_load(fragment)
-        except Exception:
-            continue
-        if isinstance(parsed, dict):
-            jobs.update(parsed)
-
+    for fragment in ci_jobs(stacks, project_root):
+        jobs.update(_yaml.safe_load(fragment))
     return jobs
 
 
@@ -178,16 +158,16 @@ def setup_ci(root: Path, data: dict) -> dict:
     the ``data`` dict.  Uses ``yaml.dump()`` for reliable output.
 
     Supported data keys:
-        branches       – comma-separated trigger branches (default "main, master")
+        branches       – comma-separated trigger branches (default: the project's)
         trigger_type   – "push-pr" | "push" | "pr" | "manual" | "schedule"
         cron_schedule  – cron expression when trigger_type is "schedule"
         python_version – Python version for test job (default "3.12")
         install_cmd    – pip install command (default 'pip install -e ".[dev]"')
         test_cmd       – test command (default "python -m pytest tests/ -v --tb=short")
         lint           – bool, add lint step
-        lint_cmd       – lint command (default "ruff check src/")
+        lint_cmd       – lint command (default "ruff check .")
         typecheck      – bool, add type-check step
-        typecheck_cmd  – type-check command (default "mypy src/ --ignore-missing-imports")
+        typecheck_cmd  – type-check command (default: mypy on the source folder)
         coverage       – bool, add coverage upload step
         coverage_tool  – "codecov" | "coveralls" (default "codecov")
         overwrite      – bool, replace existing ci.yml
@@ -219,10 +199,12 @@ def setup_ci(root: Path, data: dict) -> dict:
     """
     import yaml as _yaml
 
+    from devops_control_plane.core.config.source_layout import code_path
     from devops_control_plane.core.services.devops import cache as devops_cache
+    from devops_control_plane.core.services.git.ops import default_branch
 
     # ── Parse inputs ────────────────────────────────────────────────
-    branches_str = data.get("branches", "main, master")
+    branches_str = data.get("branches") or default_branch(root)
     branches = [b.strip() for b in branches_str.split(",") if b.strip()]
     trigger_type = data.get("trigger_type", "push-pr")
     cron_schedule = data.get("cron_schedule", "")
@@ -230,9 +212,11 @@ def setup_ci(root: Path, data: dict) -> dict:
     install_cmd = data.get("install_cmd", 'pip install -e ".[dev]"')
     test_cmd = data.get("test_cmd", "")
     lint = data.get("lint", False)
-    lint_cmd = data.get("lint_cmd", "ruff check src/")
+    lint_cmd = data.get("lint_cmd") or "ruff check ."
     typecheck = data.get("typecheck", False)
-    typecheck_cmd = data.get("typecheck_cmd", "mypy src/ --ignore-missing-imports")
+    typecheck_cmd = (
+        data.get("typecheck_cmd") or f"mypy {code_path(root)} --ignore-missing-imports"
+    )
     coverage = data.get("coverage", False)
     coverage_tool = data.get("coverage_tool", "codecov")
     overwrite = data.get("overwrite", False)
@@ -317,10 +301,7 @@ def setup_ci(root: Path, data: dict) -> dict:
     has_test_job = False
 
     if stacks:
-        # Delegate to generators/github_workflow.py
-        from devops_control_plane.core.services.generators.github_workflow import _resolve_job
-
-        test_jobs = _build_test_jobs_from_stacks(stacks, _resolve_job)
+        test_jobs = _build_test_jobs_from_stacks(stacks, root)
         if test_jobs:
             workflow["jobs"].update(test_jobs)
             has_test_job = True

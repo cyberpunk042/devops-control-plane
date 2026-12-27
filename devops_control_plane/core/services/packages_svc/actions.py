@@ -16,8 +16,15 @@ import json
 import logging
 import re
 import shutil
-import sys
+import subprocess
 from pathlib import Path
+
+from devops_control_plane.core.services.dependency_mgr.venv_info import (
+    NO_ENVIRONMENT,
+    pip_command,
+    project_python,
+    tool_path,
+)
 
 from .ops import (
     _PACKAGE_MANAGERS,
@@ -28,13 +35,28 @@ from .ops import (
 logger = logging.getLogger(__name__)
 
 
-def _pip_cmd(*args: str) -> list[str]:
-    """Build a pip command using the current interpreter.
+def _pip_cmd(project_root: Path, *args: str) -> list[str]:
+    """Build a pip command that works on the project's environment.
 
-    Uses ``sys.executable -m pip`` so pip always runs in the same
-    environment as the application — regardless of PATH.
+    Raises:
+        ValueError: If the project has no environment, or there is no pip.
     """
-    return [sys.executable, "-m", "pip", *args]
+    python = project_python(project_root)
+    if python is None:
+        raise ValueError(NO_ENVIRONMENT)
+    return pip_command(python, *args)
+
+
+def _unavailable(manager: str, project_root: Path) -> str | None:
+    """Why a package manager can't run, or None when it can."""
+    spec = _PACKAGE_MANAGERS.get(manager)
+    if not spec:
+        return f"Unknown package manager: {manager}"
+    if manager == "pip":  # may be missing from PATH: see _pip_cmd
+        return None
+    if manager == "gradle" and (project_root / "gradlew").is_file():
+        return None
+    return None if shutil.which(spec["cli"]) else f"{spec['cli']} not installed"
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -64,12 +86,9 @@ def package_outdated(project_root: Path, *, manager: str | None = None) -> dict:
     if not manager:
         return {"error": "No package manager detected"}
 
-    spec = _PACKAGE_MANAGERS.get(manager)
-    if not spec:
-        return {"error": f"Unknown package manager: {manager}"}
-
-    if not shutil.which(spec["cli"]):
-        return {"error": f"{spec['cli']} not installed"}
+    if problem := _unavailable(manager, project_root):
+        return {"error": problem}
+    spec = _PACKAGE_MANAGERS[manager]
 
     if manager == "pip":
         return _pip_outdated(project_root)
@@ -85,11 +104,14 @@ def package_outdated(project_root: Path, *, manager: str | None = None) -> dict:
 
 def _pip_outdated(project_root: Path) -> dict:
     """Check outdated pip packages."""
-    r = _run(
-        _pip_cmd("list", "--outdated", "--format", "json"),
-        cwd=project_root,
-        timeout=30,
-    )
+    try:
+        # The project itself isn't on PyPI: a package there with its name is another one
+        cmd = _pip_cmd(
+            project_root, "list", "--outdated", "--exclude-editable", "--format", "json",
+        )
+    except ValueError as e:
+        return {"error": str(e)}
+    r = _run(cmd, cwd=project_root, timeout=60)
     if r.returncode != 0:
         return {"error": r.stderr.strip() or "pip list --outdated failed"}
 
@@ -111,6 +133,23 @@ def _pip_outdated(project_root: Path) -> dict:
     return {"ok": True, "manager": "pip", "outdated": outdated, "count": len(outdated)}
 
 
+def _npm_json(r: subprocess.CompletedProcess[str]) -> tuple[dict, str | None]:
+    """What an npm command answered, and what went wrong if it failed.
+
+    npm also exits with an error when it finds something to report.
+    """
+    try:
+        data = json.loads(r.stdout) if r.stdout.strip() else {}
+    except json.JSONDecodeError:
+        data = None
+    if data is None or (not data and r.returncode != 0):
+        return {}, r.stderr.strip() or "npm gave an answer that can't be read"
+    error = data.get("error")
+    if isinstance(error, dict) and ("code" in error or "summary" in error):
+        return {}, error.get("summary") or error["code"]
+    return data, None
+
+
 def _npm_outdated(project_root: Path) -> dict:
     """Check outdated npm packages."""
     r = _run(
@@ -119,10 +158,9 @@ def _npm_outdated(project_root: Path) -> dict:
         timeout=30,
     )
     # npm outdated returns exit code 1 when outdated packages exist
-    try:
-        data = json.loads(r.stdout) if r.stdout.strip() else {}
-    except json.JSONDecodeError:
-        data = {}
+    data, problem = _npm_json(r)
+    if problem:
+        return {"error": problem}
 
     outdated = [
         {
@@ -174,36 +212,29 @@ def _go_outdated(project_root: Path) -> dict:
 def _cargo_outdated(project_root: Path) -> dict:
     """Check outdated Cargo dependencies (requires cargo-outdated)."""
     if not shutil.which("cargo-outdated"):
-        # Fallback: just check Cargo.toml exists
-        return {
-            "ok": True,
-            "manager": "cargo",
-            "outdated": [],
-            "count": 0,
-            "note": "Install cargo-outdated for full analysis: cargo install cargo-outdated",
-        }
+        return {"error": "This needs cargo-outdated. Install it with: cargo install cargo-outdated"}
 
     r = _run(
-        ["cargo", "outdated", "--format", "json"],
+        ["cargo", "outdated", "--workspace", "--format", "json"],
         cwd=project_root,
-        timeout=60,
+        timeout=300,
     )
     if r.returncode != 0:
         return {"error": r.stderr.strip() or "cargo outdated failed"}
 
+    # A workspace gives one JSON object per crate, one per line
     try:
-        data = json.loads(r.stdout)
-        deps = data.get("dependencies", [])
+        crates = [json.loads(line) for line in r.stdout.splitlines() if line.strip()]
     except json.JSONDecodeError:
-        deps = []
+        return {"error": "cargo outdated gave an answer that can't be read"}
 
+    found = {
+        (d.get("name", ""), d.get("project", ""), d.get("latest", ""))
+        for crate in crates for d in crate.get("dependencies", [])
+    }
     outdated = [
-        {
-            "name": d.get("name", ""),
-            "current": d.get("project", ""),
-            "latest": d.get("latest", ""),
-        }
-        for d in deps
+        {"name": name, "current": current, "latest": latest}
+        for name, current, latest in sorted(found)
     ]
 
     return {"ok": True, "manager": "cargo", "outdated": outdated, "count": len(outdated)}
@@ -226,12 +257,9 @@ def package_audit(project_root: Path, *, manager: str | None = None) -> dict:
     if not manager:
         return {"error": "No package manager detected"}
 
-    spec = _PACKAGE_MANAGERS.get(manager)
-    if not spec:
-        return {"error": f"Unknown package manager: {manager}"}
-
-    if not shutil.which(spec["cli"]):
-        return {"error": f"{spec['cli']} not installed"}
+    if problem := _unavailable(manager, project_root):
+        return {"error": problem}
+    spec = _PACKAGE_MANAGERS[manager]
 
     if manager == "pip":
         return _pip_audit(project_root)
@@ -244,8 +272,14 @@ def package_audit(project_root: Path, *, manager: str | None = None) -> dict:
 
 
 def _pip_audit(project_root: Path) -> dict:
-    """Run pip-audit (if installed)."""
-    if not shutil.which("pip-audit"):
+    """Run pip-audit (if installed) on the project's environment."""
+    python = project_python(project_root)
+    if python is None:
+        return {"error": NO_ENVIRONMENT}
+
+    # The project may have its own copy
+    pip_audit = shutil.which("pip-audit", path=tool_path(project_root))
+    if not pip_audit:
         return {
             "ok": True,
             "manager": "pip",
@@ -255,8 +289,12 @@ def _pip_audit(project_root: Path) -> dict:
             "available": False,
         }
 
+    packages = subprocess.run(
+        [python, "-c", "import sysconfig; print(sysconfig.get_path('purelib'))"],
+        capture_output=True, text=True, timeout=10,
+    ).stdout.strip()
     r = _run(
-        ["pip-audit", "--format", "json"],
+        [pip_audit, "--format", "json", "--path", packages],
         cwd=project_root,
         timeout=120,
     )
@@ -264,7 +302,7 @@ def _pip_audit(project_root: Path) -> dict:
     details: list[dict] = []
     vuln_count = 0
     try:
-        data = json.loads(r.stdout) if r.stdout.strip() else {}
+        data = json.loads(r.stdout)
         for dep in data.get("dependencies", []):
             dep_vulns = dep.get("vulns", [])
             if not dep_vulns:
@@ -280,7 +318,7 @@ def _pip_audit(project_root: Path) -> dict:
                 })
                 vuln_count += 1
     except json.JSONDecodeError:
-        vuln_count = 0
+        return {"error": r.stderr.strip()[-500:] or "pip-audit failed"}
 
     return {
         "ok": True,
@@ -299,12 +337,12 @@ def _npm_audit(project_root: Path) -> dict:
         timeout=60,
     )
 
-    try:
-        data = json.loads(r.stdout) if r.stdout.strip() else {}
-        vuln_count = data.get("metadata", {}).get("vulnerabilities", {})
-        total = sum(vuln_count.values()) if isinstance(vuln_count, dict) else 0
-    except json.JSONDecodeError:
-        total = 0
+    data, problem = _npm_json(r)
+    if problem:
+        return {"error": problem}
+    # One count per severity, and their total
+    counts = data.get("metadata", {}).get("vulnerabilities", {})
+    total = counts.get("total", sum(counts.values()))
 
     return {
         "ok": True,
@@ -333,10 +371,10 @@ def _cargo_audit(project_root: Path) -> dict:
     )
 
     try:
-        data = json.loads(r.stdout) if r.stdout.strip() else {}
+        data = json.loads(r.stdout)
         vuln_count = len(data.get("vulnerabilities", {}).get("list", []))
     except json.JSONDecodeError:
-        vuln_count = 0
+        return {"error": r.stderr.strip()[-500:] or "cargo audit failed"}
 
     return {
         "ok": True,
@@ -363,9 +401,9 @@ def package_list(project_root: Path, *, manager: str | None = None) -> dict:
     if not manager:
         return {"error": "No package manager detected"}
 
-    spec = _PACKAGE_MANAGERS.get(manager)
-    if not spec or not shutil.which(spec["cli"]):
-        return {"error": f"{manager} not available"}
+    if problem := _unavailable(manager, project_root):
+        return {"error": problem}
+    spec = _PACKAGE_MANAGERS[manager]
 
     if manager == "pip":
         return _pip_list(project_root)
@@ -377,7 +415,11 @@ def package_list(project_root: Path, *, manager: str | None = None) -> dict:
 
 def _pip_list(project_root: Path) -> dict:
     """List installed pip packages."""
-    r = _run(_pip_cmd("list", "--format", "json"), cwd=project_root, timeout=15)
+    try:
+        cmd = _pip_cmd(project_root, "list", "--format", "json")
+    except ValueError as e:
+        return {"error": str(e)}
+    r = _run(cmd, cwd=project_root, timeout=15)
     if r.returncode != 0:
         return {"error": r.stderr.strip() or "pip list failed"}
 
@@ -464,7 +506,7 @@ def _python_install_cmd(project_root: Path, *, upgrade: bool = False) -> list[st
                 "setup.cfg alone can't be installed. "
                 "Add a pyproject.toml with a [build-system] section."
             )
-    return _pip_cmd("install", *(["--upgrade"] if upgrade else []), *target)
+    return _pip_cmd(project_root, "install", *(["--upgrade"] if upgrade else []), *target)
 
 
 def package_install(project_root: Path, *, manager: str | None = None) -> dict:
@@ -478,16 +520,16 @@ def package_install(project_root: Path, *, manager: str | None = None) -> dict:
     if not manager:
         return {"error": "No package manager detected"}
 
-    spec = _PACKAGE_MANAGERS.get(manager)
-    if not spec or not shutil.which(spec["cli"]):
-        return {"error": f"{manager} not available"}
+    if problem := _unavailable(manager, project_root):
+        return {"error": problem}
+    spec = _PACKAGE_MANAGERS[manager]
 
     cmd_map = {
         "npm": ["npm", "ci"],
         "go": ["go", "mod", "download"],
         "cargo": ["cargo", "fetch"],
         "maven": ["mvn", "dependency:resolve", "-q"],
-        "gradle": ["gradle", "dependencies", "--no-daemon", "-q"],
+        "gradle": ["./gradlew" if (project_root / "gradlew").is_file() else "gradle", "dependencies", "--no-daemon", "-q"],
         "mix": ["mix", "deps.get"],
         "bundler": ["bundle", "install"],
     }
@@ -528,18 +570,18 @@ def package_update(
     if not manager:
         return {"error": "No package manager detected"}
 
-    spec = _PACKAGE_MANAGERS.get(manager)
-    if not spec or not shutil.which(spec["cli"]):
-        return {"error": f"{manager} not available"}
+    if problem := _unavailable(manager, project_root):
+        return {"error": problem}
+    spec = _PACKAGE_MANAGERS[manager]
 
     if manager == "pip":
-        if package:
-            cmd = _pip_cmd("install", "--upgrade", package)
-        else:
-            try:
-                cmd = _python_install_cmd(project_root, upgrade=True)
-            except ValueError as e:
-                return {"error": str(e)}
+        try:
+            cmd = (
+                _pip_cmd(project_root, "install", "--upgrade", package) if package
+                else _python_install_cmd(project_root, upgrade=True)
+            )
+        except ValueError as e:
+            return {"error": str(e)}
     elif manager == "npm":
         cmd = ["npm", "update", package] if package else ["npm", "update"]
     elif manager == "go":

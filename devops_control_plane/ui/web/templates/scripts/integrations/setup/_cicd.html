@@ -39,6 +39,8 @@
                             const composeDetails = dockerStatus.compose_service_details || [];
 
                             data._cicd = cicd;
+                            data._mainBranch = (probes.git || {}).default_branch || 'main';
+                            data._codePath = wizDetect.code_path || 'src/';
                             data._docker = docker;
                             data._k8s = k8s;
                             data._stacks = stacks;
@@ -88,6 +90,7 @@
                             `;
 
                             wizStore(_CK, { h: html, d: {
+                                _mainBranch: data._mainBranch, _codePath: data._codePath,
                                 _cicd: data._cicd, _docker: data._docker, _k8s: data._k8s,
                                 _stacks: data._stacks, _ciStatus: data._ciStatus,
                                 _envStatus: data._envStatus, _envs: data._envs,
@@ -414,7 +417,7 @@
                                     { value: 'pr', label: 'Pull Request only' },
                                     { value: 'manual', label: 'Manual only (workflow_dispatch)' },
                                 ]},
-                                { name: 'ci-branch', label: 'Branch filter', value: 'main, master', placeholder: 'main, master, develop' },
+                                { name: 'ci-branch', label: 'Branch filter', value: data._mainBranch || 'main', placeholder: 'main, develop' },
                             ])
 
                             + wizSection('Concurrency', 'Prevent parallel runs from conflicting.')
@@ -432,8 +435,8 @@
                                     { name: 'ci-python-ver', label: 'Python version', value: '3.12', placeholder: '3.12' },
                                     { name: 'ci-install-cmd', label: 'Install command', value: 'pip install -e ".[dev]"', placeholder: 'pip install -e ".[dev]"' },
                                     { name: 'ci-test-cmd', label: 'Test command', value: 'python -m pytest tests/ -v --tb=short', placeholder: 'python -m pytest tests/ -v --tb=short' },
-                                    { name: 'ci-lint-cmd', label: 'Lint command', value: 'ruff check src/', placeholder: 'ruff check src/' },
-                                    { name: 'ci-typecheck-cmd', label: 'Type-check command', value: 'mypy src/ --ignore-missing-imports', placeholder: 'mypy src/ --ignore-missing-imports' },
+                                    { name: 'ci-lint-cmd', label: 'Lint command', value: 'ruff check .', placeholder: 'ruff check .' },
+                                    { name: 'ci-typecheck-cmd', label: 'Type-check command', value: `mypy ${data._codePath || 'src/'} --ignore-missing-imports`, placeholder: 'mypy src/ --ignore-missing-imports' },
                                 ])
                                 + '</div>'
                             : '');
@@ -694,7 +697,7 @@
                                     var n = pe.name || 'default';
                                     return {
                                         name: n,
-                                        branch: 'main',
+                                        branch: data._mainBranch || 'main',
                                         namespace: n,
                                         kubeconfig_secret: 'KUBE_CONFIG_' + n.toUpperCase().replace(/[^A-Z0-9]/g, '_'),
                                         env_vars: {},
@@ -704,8 +707,8 @@
                                 });
                             } else {
                                 data._ciEnvs = [
-                                    { name: 'staging', branch: 'main', namespace: 'staging', kubeconfig_secret: 'KUBE_CONFIG_STAGING', env_vars: {}, secrets: [], require_approval: false },
-                                    { name: 'production', branch: 'main', namespace: 'production', kubeconfig_secret: 'KUBE_CONFIG_PRODUCTION', env_vars: {}, secrets: [], require_approval: true },
+                                    { name: 'staging', branch: data._mainBranch || 'main', namespace: 'staging', kubeconfig_secret: 'KUBE_CONFIG_STAGING', env_vars: {}, secrets: [], require_approval: false },
+                                    { name: 'production', branch: data._mainBranch || 'main', namespace: 'production', kubeconfig_secret: 'KUBE_CONFIG_PRODUCTION', env_vars: {}, secrets: [], require_approval: true },
                                 ];
                             }
                         }
@@ -957,7 +960,7 @@
                             var newOverrides = {};
                             variableVars.forEach(function(vv) { newOverrides[vv.key] = ''; });
                             window._ciEnvs.push({
-                                name: name, branch: 'main', namespace: name,
+                                name: name, branch: data._mainBranch || 'main', namespace: name,
                                 kubeconfig_secret: 'KUBE_CONFIG_' + name.toUpperCase().replace(/[^A-Z0-9]/g, '_'),
                                 env_vars: {}, env_var_overrides: newOverrides,
                                 secrets: newSecrets, require_approval: false,
@@ -1135,7 +1138,7 @@
                                 <span class="wiz-review-icon">🔀</span>
                                 <div class="wiz-review-content">
                                     <div class="wiz-review-label">Trigger</div>
-                                    <div class="wiz-review-value">${esc(data.trigger || 'push-pr')} on ${esc(data.branch || 'main')}</div>
+                                    <div class="wiz-review-value">${esc(data.trigger || 'push-pr')} on ${esc(data.branch || data._mainBranch || 'main')}</div>
                                 </div>
                             </div>
                             ${data._stacks && data._stacks.length > 0 ? `
@@ -1177,7 +1180,7 @@
                     coverage: data.coverage,
                     coverage_tool: data.coverageTool || 'codecov',
                     trigger_type: data.trigger || 'push-pr',
-                    branches: data.branch || 'main',
+                    branches: data.branch || data._mainBranch || 'main',
                     stacks: data._stacks || [],
                     overwrite: mfVal('ci-overwrite'),
                     // Concurrency
@@ -1208,7 +1211,7 @@
                         return {
                             name: e.name,
                             namespace: e.namespace || e.name,
-                            branch: e.branch || 'main',
+                            branch: e.branch || data._mainBranch || 'main',
                             kubeconfig_secret: e.kubeconfig_secret || '',
                             skaffold_profile: e.skaffold_profile || e.name,
                             values_file: e.values_file || ('values-' + e.name + '.yaml'),

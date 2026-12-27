@@ -103,7 +103,7 @@ def register_detect(mediator: QueryMediator) -> None:
         persist=True,
         size=2,
         mtime_paths=[
-            "Dockerfile", "docker-compose.yml", "docker-compose.yaml",
+            "Dockerfile", "docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml",
             ".dockerignore",
         ],
     ))
@@ -266,7 +266,7 @@ def register_detect(mediator: QueryMediator) -> None:
         ttl=120,
         persist=True,
         mtime_paths=[
-            "Dockerfile", "docker-compose.yml", "docker-compose.yaml",
+            "Dockerfile", "docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml",
             ".github/workflows/", "k8s/", "kubernetes/",
             "terraform/", "main.tf", "project.yml",
             "pyproject.toml", "package.json",

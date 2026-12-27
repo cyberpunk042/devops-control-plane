@@ -94,19 +94,36 @@ def _run(
     cwd: Path,
     timeout: int = 60,
 ) -> subprocess.CompletedProcess[str]:
-    """Run a command and return the result."""
-    return subprocess.run(
-        args,
-        cwd=str(cwd),
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-    )
+    """Run a command and return the result. Taking too long is a failure (code 124)."""
+    try:
+        return subprocess.run(
+            args,
+            cwd=str(cwd),
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired:
+        message = f"{Path(args[0]).name} took more than {timeout} seconds"
+        return subprocess.CompletedProcess(args, 124, stdout="", stderr=message)
 
 
 # ═══════════════════════════════════════════════════════════════════
 #  Detect
 # ═══════════════════════════════════════════════════════════════════
+
+
+def _pip_available(directory: Path) -> bool:
+    """Whether something can manage Python packages: pip in an environment, or uv."""
+    from devops_control_plane.core.services.dependency_mgr.venv_info import (
+        pip_command,
+        project_python,
+    )
+    try:
+        pip_command(project_python(directory) or sys.executable, "--version")
+    except ValueError:
+        return False
+    return True
 
 
 def _detect_pm_for_dir(directory: Path) -> list[dict]:
@@ -125,17 +142,10 @@ def _detect_pm_for_dir(directory: Path) -> list[dict]:
             continue
 
         lock_files = [f for f in spec["lock_files"] if (directory / f).is_file()]
-        # pip is special: use sys.executable -m pip since bare 'pip'
-        # may not be in PATH inside a venv
         if pm_id == "pip":
-            try:
-                r = subprocess.run(
-                    [sys.executable, "-m", "pip", "--version"],
-                    capture_output=True, timeout=5,
-                )
-                cli_available = r.returncode == 0
-            except Exception:
-                cli_available = False
+            cli_available = _pip_available(directory)
+        elif pm_id == "gradle" and (directory / "gradlew").is_file():
+            cli_available = True
         else:
             cli_available = shutil.which(spec["cli"]) is not None
 

@@ -17,6 +17,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from devops_control_plane.core.services.docker.detect import find_compose_file
+
 logger = logging.getLogger(__name__)
 
 
@@ -61,6 +63,8 @@ def probe_project(root: Path) -> dict:
 
 def probe_git(root: Path) -> dict:
     """Check Git repository status."""
+    from devops_control_plane.core.services.git.ops import default_branch
+
     git_dir = root / ".git"
     if not git_dir.is_dir():
         return {"status": "missing", "initialized": False, "has_remote": False}
@@ -122,6 +126,7 @@ def probe_git(root: Path) -> dict:
         "has_remote": has_remote,
         "remote": remote_url if has_remote else None,
         "branch": branch,
+        "default_branch": default_branch(root),
         "has_gitignore": gitignore,
         "git_version": git_version,
         "commit_count": commit_count,
@@ -185,12 +190,7 @@ def probe_docker(root: Path) -> dict:
     """Check Docker setup."""
     _has_cli = has_cmd("docker")
     has_dockerfile = (root / "Dockerfile").is_file()
-    has_compose = any([
-        (root / "docker-compose.yml").is_file(),
-        (root / "docker-compose.yaml").is_file(),
-        (root / "compose.yml").is_file(),
-        (root / "compose.yaml").is_file(),
-    ])
+    has_compose = find_compose_file(root) is not None
     has_dockerignore = (root / ".dockerignore").is_file()
 
     if _has_cli and has_dockerfile:

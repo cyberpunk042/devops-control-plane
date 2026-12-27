@@ -9,6 +9,12 @@ import click
 from . import _resolve_project_root, security
 
 
+def _show_examples(summary: dict) -> None:
+    """Say how many made-up values were left out."""
+    if count := summary.get("examples", 0):
+        click.echo(f"   Example values, not counted: {count} line(s)")
+
+
 def _show_skipped(files: list[str]) -> None:
     """Name the files the scan couldn't check."""
     if not files:
@@ -46,6 +52,7 @@ def scan(ctx: click.Context, as_json: bool) -> None:
             fg="green",
             bold=True,
         )
+        _show_examples(summary)
         _show_skipped(result["files_skipped"])
         return
 
@@ -83,6 +90,7 @@ def scan(ctx: click.Context, as_json: bool) -> None:
         click.echo(f"\n   ... and {len(findings) - 20} more (use --json for full list)")
 
     click.echo(f"\n   Files scanned: {result['files_scanned']}")
+    _show_examples(summary)
     _show_skipped(result["files_skipped"])
 
 

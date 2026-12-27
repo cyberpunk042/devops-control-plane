@@ -27,6 +27,7 @@ import json
 import logging
 import os
 import platform
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -38,6 +39,84 @@ logger = logging.getLogger(__name__)
 _VENV_DIRS = [".venv-ft", ".venv", "venv", ".env", "env"]
 
 
+NO_ENVIRONMENT = (
+    "This project has no Python virtual environment. "
+    "Create one with: python3 -m venv .venv"
+)
+
+
+def project_python(project_root: Path) -> str | None:
+    """The Python that this project's packages belong to.
+
+    A virtual environment in the project wins, then the one activated in the
+    shell. The control plane's own environment only counts when it has no
+    environment of its own: as a tool (``uv tool``, ``pipx``) it's private, and
+    installing a project there would leave the project without its packages.
+
+    Returns None when the project has no environment.
+    """
+    venvs = [
+        project_root / name for name in _VENV_DIRS
+        if (project_root / name / "bin" / "python").exists()
+    ]
+    for venv in sorted(venvs, key=lambda v: not _is_active_venv(v)):
+        return str(venv / "bin" / "python")
+
+    active = os.environ.get("VIRTUAL_ENV") or (
+        os.environ.get("CONDA_PREFIX")
+        if os.environ.get("CONDA_DEFAULT_ENV") != "base" else None
+    )
+    if active and (Path(active) / "bin" / "python").exists():
+        return str(Path(active) / "bin" / "python")
+
+    return sys.executable if sys.prefix == sys.base_prefix else None
+
+
+def tool_path(project_root: Path) -> str:
+    """The PATH to find tools with: those in the project's virtual environment come first."""
+    path = os.environ.get("PATH", os.defpath)
+    python = project_python(project_root)
+    if python and (Path(python).parent.parent / "pyvenv.cfg").is_file():
+        return os.pathsep.join([str(Path(python).parent), path])
+    return path
+
+
+def pip_command(python: str, *args: str) -> list[str]:
+    """A pip command that works on the environment of *python*.
+
+    Environments made by uv have no pip of their own: uv, or the pip of the
+    control plane, works on them from outside.
+
+    Raises:
+        ValueError: If there is no pip or uv to use.
+    """
+    if _has_pip(python):
+        return [python, "-m", "pip", *args]
+    if shutil.which("uv"):
+        return ["uv", "pip", args[0], "--python", python, *(a for a in args[1:] if a != "-y")]
+    if _has_pip(sys.executable):
+        return [sys.executable, "-m", "pip", "--python", python, *args]
+    raise ValueError(f"No pip in {Path(python).parent.parent}. Add it with: {python} -m ensurepip")
+
+
+def _has_pip(python: str) -> bool:
+    try:
+        return subprocess.run(
+            [python, "-m", "pip", "--version"], capture_output=True, timeout=10,
+        ).returncode == 0
+    except (subprocess.TimeoutExpired, OSError):
+        return False
+
+
+def _python_for(project_root: Path, venv_path: str | None) -> str | None:
+    """The Python of a target: ``"system"``, a venv folder, or None for the project's own."""
+    if venv_path == "system":
+        return _find_system_python() or sys.executable
+    if venv_path:
+        return str(project_root / venv_path / "bin" / "python")
+    return project_python(project_root)
+
+
 def detect_venvs(project_root: Path) -> dict[str, Any]:
     """Detect all Python virtual environments in the project.
 
@@ -45,8 +124,8 @@ def detect_venvs(project_root: Path) -> dict[str, Any]:
     identifies which one (if any) the current process is running in.
 
     Returns:
-        Dict with ``active``, ``active_python``, ``active_free_threaded``,
-        and ``venvs`` list.
+        Dict with ``active``, ``default``, ``active_python``,
+        ``active_free_threaded``, and ``venvs`` list.
     """
     venvs: list[dict[str, Any]] = []
 
@@ -124,6 +203,8 @@ def detect_venvs(project_root: Path) -> dict[str, Any]:
 
     return {
         "active": active_name or "system",
+        # Where the project's packages go, whatever runs the control plane
+        "default": active_name or (venvs[0]["path"] if venvs else "system"),
         "active_python": active_python,
         "active_free_threaded": active_ft,
         "system_python": system_python_bin or sys.executable,
@@ -138,75 +219,35 @@ def get_installed_packages(
     project_root: Path,
     venv_path: str | None = None,
 ) -> dict[str, str]:
-    """Get installed packages from a venv (or current environment).
+    """Get installed packages from a venv (or the project's environment).
 
     Args:
         project_root: Project root directory.
         venv_path: Venv directory name (e.g. ``.venv-ft``).
-            ``None`` = use current ``sys.executable``.
+            ``None`` = the project's environment, see ``project_python``.
 
     Returns:
         Dict mapping package name (lowercase) → installed version.
         Empty dict on failure.
     """
-    if venv_path == "system":
-        # Use the actual system Python, not the venv
-        python_bin = _find_system_python() or sys.executable
-    elif venv_path:
-        python_bin = str(project_root / venv_path / "bin" / "python")
-    else:
-        python_bin = sys.executable
+    python_bin = _python_for(project_root, venv_path)
+    if python_bin is None or not Path(python_bin).exists():
+        return {}
 
     try:
-        # Try pip list --format json
         result = subprocess.run(
-            [python_bin, "-m", "pip", "list", "--format", "json"],
+            pip_command(python_bin, "list", "--format", "json"),
             capture_output=True, text=True, timeout=15,
             cwd=str(project_root),
         )
         if result.returncode == 0 and result.stdout.strip():
-            packages = json.loads(result.stdout)
             return {
                 p.get("name", "").lower(): p.get("version", "")
-                for p in packages
+                for p in json.loads(result.stdout)
                 if p.get("name")
             }
-    except (subprocess.TimeoutExpired, json.JSONDecodeError, OSError):
-        pass
-
-    # Fallback: try uv pip list (for free-threaded envs without pip)
-    try:
-        env = os.environ.copy()
-        # Determine the VIRTUAL_ENV for uv
-        if venv_path and venv_path != "system":
-            env["VIRTUAL_ENV"] = str(project_root / venv_path)
-        elif not venv_path:
-            # No explicit venv — detect from sys.prefix if we're inside a venv
-            prefix = Path(sys.prefix)
-            if prefix != Path(sys.base_prefix):
-                env["VIRTUAL_ENV"] = str(prefix)
-            # Also check if VIRTUAL_ENV is already set in the environment
-            elif "VIRTUAL_ENV" not in env:
-                # Try to derive from python_bin path
-                bin_dir = Path(python_bin).parent
-                venv_dir = bin_dir.parent
-                if (venv_dir / "pyvenv.cfg").is_file():
-                    env["VIRTUAL_ENV"] = str(venv_dir)
-
-        result = subprocess.run(
-            ["uv", "pip", "list", "--format", "json"],
-            capture_output=True, text=True, timeout=15,
-            cwd=str(project_root), env=env,
-        )
-        if result.returncode == 0 and result.stdout.strip():
-            packages = json.loads(result.stdout)
-            return {
-                p.get("name", "").lower(): p.get("version", "")
-                for p in packages
-                if p.get("name")
-            }
-    except (subprocess.TimeoutExpired, json.JSONDecodeError, OSError, FileNotFoundError):
-        pass
+    except (subprocess.TimeoutExpired, json.JSONDecodeError, OSError, ValueError):
+        logger.debug("Listing packages of %s failed", python_bin, exc_info=True)
 
     return {}
 
@@ -230,12 +271,9 @@ def _get_python_version(python_bin: Path) -> str:
 def _is_active_venv(venv_dir: Path) -> bool:
     """Check if the current process is running inside this venv."""
     try:
-        venv_resolved = str(venv_dir.resolve())
-        exe_resolved = str(Path(sys.executable).resolve())
-        prefix_resolved = str(Path(sys.prefix).resolve())
-        return (
-            exe_resolved.startswith(venv_resolved)
-            or prefix_resolved.startswith(venv_resolved)
+        venv = venv_dir.resolve()
+        return any(
+            Path(p).resolve().is_relative_to(venv) for p in (sys.executable, sys.prefix)
         )
     except Exception:
         return False

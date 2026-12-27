@@ -129,19 +129,9 @@ def security_posture(project_root: Path) -> dict:
     total_weight += weight
     try:
         # Auto-detect stacks
-        stack_names: list[str] = []
-        try:
-            from devops_control_plane.core.config.loader import load_project
-            from devops_control_plane.core.config.stack_loader import discover_stacks
-            from devops_control_plane.core.services.detection import detect_modules
+        from devops_control_plane.core.services.detection import detect_stack_names
 
-            project = load_project(project_root / "project.yml")
-            stacks = discover_stacks()
-            detection = detect_modules(project, project_root, stacks)
-            stack_names = list({m.effective_stack for m in detection.modules if m.effective_stack})
-        except Exception:
-            pass
-
+        stack_names = detect_stack_names(project_root)
         gi = gitignore_analysis(project_root, stack_names=stack_names)
 
         if not gi["exists"]:
@@ -243,7 +233,7 @@ def security_posture(project_root: Path) -> dict:
         if "error" in result:
             score = 0.5
             details = f"Audit unavailable: {result['error']}"
-            recs = ["Install audit tool (e.g. pip install pip-audit)"]
+            recs = []
         elif not result.get("available"):
             score = 0.5
             details = "Audit tool not installed"

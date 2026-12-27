@@ -179,6 +179,10 @@
             } else {
                 h += `<div style="font-size:0.75rem;color:var(--success);padding:0.3rem 0">✅ All ${data.total_links||0} internal links are valid.</div>`;
             }
+            const outside = data.outside || [];
+            if (outside.length) {
+                h += `<div style="font-size:0.7rem;color:var(--text-muted);padding:0.3rem 0">ℹ️ ${outside.length} link${outside.length!==1?'s':''} to files outside the project, not checked</div>`;
+            }
             body.innerHTML = h;
         } catch (e) {
             document.getElementById('doc-links-body').innerHTML = `<p class="empty-state-sm" style="color:var(--error)">${esc(e.message)}</p>`;

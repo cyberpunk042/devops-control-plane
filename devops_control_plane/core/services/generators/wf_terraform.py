@@ -9,6 +9,7 @@ PR events get plan only; push to main gets plan + apply.
 from __future__ import annotations
 
 from devops_control_plane.core.models.template import GeneratedFile
+from devops_control_plane.core.services.generators.branches import branch_filter
 
 # Provider → environment variables needed for authentication
 _TERRAFORM_CREDENTIALS: dict[str, dict[str, str]] = {
@@ -92,6 +93,7 @@ def generate_terraform_ci(
     terraform_config: dict,
     *,
     project_name: str = "",
+    branch: str = "main",
 ) -> GeneratedFile | None:
     """Generate a Terraform CI workflow (GitHub Actions).
 
@@ -102,6 +104,7 @@ def generate_terraform_ci(
             workspaces: Optional list of workspace names
             project_name: Optional project name for workflow naming
         project_name: For workflow naming (can also be in config).
+        branch: Branch that runs it.
 
     Returns:
         GeneratedFile or None.
@@ -125,9 +128,9 @@ name: {wf_name}
 
 on:
   push:
-    branches: [main]
+    branches: {branch_filter(branch)}
   pull_request:
-    branches: [main]
+    branches: {branch_filter(branch)}
 
 permissions:
   contents: read

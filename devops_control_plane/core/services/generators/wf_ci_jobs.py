@@ -10,9 +10,12 @@ The ``_CI_JOBS`` registry maps stack names to their generators, and
 from __future__ import annotations
 
 from collections.abc import Callable
+from pathlib import Path
+
+from devops_control_plane.core.config.source_layout import code_path
 
 
-def _python_ci_job(version_matrix: list[str] | None = None) -> str:
+def _python_ci_job(version_matrix: list[str] | None = None, *, code: str = "src/") -> str:
     """Python CI job: install, lint, type-check, test."""
     versions = version_matrix or ["3.11", "3.12"]
     matrix_str = ", ".join(f'"{v}"' for v in versions)
@@ -57,7 +60,7 @@ def _python_ci_job(version_matrix: list[str] | None = None) -> str:
         run: ruff check .
 
       - name: Type check (mypy)
-        run: mypy src/ --ignore-missing-imports
+        run: mypy {code} --ignore-missing-imports
 
       - name: Test (pytest)
         run: pytest --tb=short -q
@@ -232,3 +235,16 @@ def _resolve_job(stack_name: str) -> Callable[..., str] | None:
         if stack_name.startswith(prefix + "-") or stack_name.startswith(prefix):
             return gen
     return None
+
+
+def ci_jobs(stack_names: list[str], project_root: Path | None = None) -> list[str]:
+    """YAML of the test jobs for *stack_names*, one per language."""
+    jobs: list[str] = []
+    seen: set[int] = set()
+    for name in stack_names:
+        job = _resolve_job(name)
+        if job is None or id(job) in seen:
+            continue
+        seen.add(id(job))
+        jobs.append(job(code=code_path(project_root)) if job is _python_ci_job else job())
+    return jobs

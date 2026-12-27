@@ -71,7 +71,10 @@ def wizard_detect(root: Path) -> dict:
     Returns a dict used by the setup wizard to suggest which
     integrations to enable and which tools to install.
     """
+    from devops_control_plane.core.config.source_layout import code_path
     from devops_control_plane.core.services.devops import cache as devops_cache
+    from devops_control_plane.core.services.docker.common import compose_installed
+    from devops_control_plane.core.services.docker.detect import find_compose_file
     from devops_control_plane.core.services.project_probes import run_all_probes
 
     # ── Tool availability ───────────────────────────────────────
@@ -79,7 +82,7 @@ def wizard_detect(root: Path) -> dict:
         "git":             shutil.which("git"),
         "gh":              shutil.which("gh"),
         "docker":          shutil.which("docker"),
-        "docker-compose":  shutil.which("docker-compose"),
+        "docker-compose":  compose_installed() or None,
         "kubectl":         shutil.which("kubectl"),
         "terraform":       shutil.which("terraform"),
         "helm":            shutil.which("helm"),
@@ -98,8 +101,7 @@ def wizard_detect(root: Path) -> dict:
     files = {
         "git_repo":       (root / ".git").is_dir(),
         "dockerfile":     (root / "Dockerfile").is_file(),
-        "docker_compose": (root / "docker-compose.yml").is_file()
-                          or (root / "docker-compose.yaml").is_file(),
+        "docker_compose": find_compose_file(root) is not None,
         "k8s_manifests":  (root / "k8s").is_dir()
                           or (root / "kubernetes").is_dir(),
         "terraform_dir":  (root / "terraform").is_dir()
@@ -356,6 +358,7 @@ def wizard_detect(root: Path) -> dict:
     return {
         "tools": tools,
         "files": files,
+        "code_path": code_path(root),
         "integrations": integrations,
         "devops_cards": devops_cards,
         "current_prefs": devops_cache.load_prefs(root),

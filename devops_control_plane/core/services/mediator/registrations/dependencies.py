@@ -114,22 +114,17 @@ def register_dependencies(mediator: QueryMediator) -> None:
         size=1,
     ))
 
-    # ── Installed packages (from active venv) ────────────────
+    # ── Installed packages (of the project) ────────────────
 
     def _resolve_installed():
         from devops_control_plane.core.services.dependency_mgr.venv_info import (
             get_installed_packages,
         )
 
-        # Resolve active venv from dependency.venvs — don't hardcode sys.executable
-        venv_path = None
-        venvs_result = mediator.peek("dependency.venvs")
-        if venvs_result and venvs_result.get("data"):
-            active = venvs_result["data"].get("active", "")
-            if active and active != "system":
-                venv_path = active
-
-        return get_installed_packages(mediator.project_root, venv_path=venv_path)
+        manifests = (mediator.get("dependency.manifests") or {}).get("data") or []
+        if not any(m.get("ecosystem") == "pip" for m in manifests):
+            return {}
+        return get_installed_packages(mediator.project_root)
 
     tree.register(TreeRegistration(
         path="dependency.installed",
@@ -170,7 +165,7 @@ def register_dependencies(mediator: QueryMediator) -> None:
             with contextlib.suppress(Exception):
                 version_intel = version_intel_from_dict(vi_result["data"])
 
-        # Installed packages from active venv
+        # Installed packages of the project
         try:
             inst_result = mediator.get("dependency.installed")
             installed = inst_result.get("data", {}) if inst_result else {}

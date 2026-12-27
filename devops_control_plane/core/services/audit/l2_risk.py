@@ -298,10 +298,10 @@ def _dependency_findings(project_root: Path) -> list[dict]:
             elif "error" in audit and "not installed" not in str(audit.get("error", "")):
                 findings.append(_make_finding(
                     "dependencies", "info",
-                    "Dependency audit tool unavailable",
+                    "Dependencies not checked for vulnerabilities",
                     str(audit.get("error", "Audit command failed")),
                     "package_ops.package_audit",
-                    recommendation="Install pip-audit or npm audit for vulnerability scanning",
+                    recommendation="Run: controlplane packages audit (for details)",
                 ))
         except Exception as e:
             logger.debug("Package audit failed: %s", e)
@@ -336,7 +336,7 @@ def _dependency_findings(project_root: Path) -> list[dict]:
                         title,
                         f"{len(pkgs)} packages have available updates",
                         "package_ops.package_outdated",
-                        recommendation="Update dependencies to fix bugs and security issues. Run: pip install --upgrade <pkg>",
+                        recommendation="Update dependencies to fix bugs and security issues. Run: controlplane packages update",
                         files=pkg_files,
                     ))
         except Exception as e:
@@ -466,7 +466,7 @@ def _testing_findings(project_root: Path) -> list[dict]:
             src_files = stats.get("source_files", 0)
             if ratio < 0.1 and src_files > 10:
                 frameworks = status.get("frameworks", [])
-                fw_str = ", ".join(frameworks) if frameworks else "unknown"
+                fw_str = ", ".join(fw["name"] for fw in frameworks) if frameworks else "unknown"
 
                 # Include key ratio data as file-level detail
                 test_detail = [
@@ -484,7 +484,7 @@ def _testing_findings(project_root: Path) -> list[dict]:
                     "Low test coverage",
                     f"Test-to-source ratio: {ratio:.1%} ({test_files} test files vs {src_files} source files). Framework: {fw_str}",
                     "testing_ops.testing_status",
-                    recommendation="Add tests for the largest source modules. Run: pytest --co to see existing test inventory",
+                    recommendation="Add tests for the largest source modules. Run: controlplane testing inventory",
                     files=test_detail,
                 ))
 

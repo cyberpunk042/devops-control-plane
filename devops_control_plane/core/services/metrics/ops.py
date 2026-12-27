@@ -206,6 +206,8 @@ def _probe_packages(project_root: Path) -> dict:
             if pm["has_lock"]:
                 score += 0.2
                 findings.append(f"  Lock file: {', '.join(pm['lock_files'])}")
+            elif pm["id"] in ("maven", "gradle"):
+                score += 0.2  # Their builds don't usually have one
             else:
                 recommendations.append(f"Generate lock file for {pm['name']}")
 
@@ -224,6 +226,9 @@ def _probe_packages(project_root: Path) -> dict:
                     score += 0.1
                     findings.append(f"{count} outdated packages")
                     recommendations.append("Run: controlplane packages outdated")
+            else:
+                score += 0.1  # Couldn't check, give partial credit
+                findings.append("Outdated packages not checked")
         except Exception:
             score += 0.1  # Couldn't check, give partial credit
 
@@ -290,38 +295,35 @@ def _probe_quality(project_root: Path) -> dict:
     try:
         status = _card(project_root, "quality")
 
-        score = 0.0
+        score = total = 0.0
         findings: list[str] = []
         recommendations: list[str] = []
 
-        if not status.get("has_quality"):
-            findings.append("No quality tools available")
-            recommendations.append("Install quality tools: pip install ruff mypy pytest")
-            return {"score": 0, "findings": findings, "recommendations": recommendations}
+        # Only the kinds of checks that exist for this project's stacks count
+        tools: dict[str, list[dict]] = {}
+        for tool in status["tools"]:
+            if tool["relevant"]:
+                tools.setdefault(tool["category"], []).append(tool)
+        if not tools:
+            findings.append("No quality checks known for this project's stacks")
+            return {"score": 0.5, "findings": findings, "recommendations": recommendations}
 
-        categories = status.get("categories", {})
-
-        if categories.get("lint", 0) > 0:
-            score += 0.3
-            findings.append("Linter available")
-        else:
-            recommendations.append("Add linter (ruff, eslint)")
-
-        if categories.get("typecheck", 0) > 0:
-            score += 0.25
-            findings.append("Type-checker available")
-        else:
-            recommendations.append("Add type-checker (mypy, tsc)")
-
-        if categories.get("test", 0) > 0:
-            score += 0.25
-            findings.append("Test framework available")
-        else:
-            recommendations.append("Add test framework (pytest, jest)")
-
-        if categories.get("format", 0) > 0:
-            score += 0.2
-            findings.append("Formatter available")
+        for category, weight, label in (
+            ("lint", 0.3, "Linter"),
+            ("typecheck", 0.25, "Type-checker"),
+            ("test", 0.25, "Test framework"),
+            ("format", 0.2, "Formatter"),
+        ):
+            if category not in tools:
+                continue
+            total += weight
+            if any(tool["cli_available"] for tool in tools[category]):
+                score += weight
+                findings.append(f"{label} available")
+            else:
+                names = " or ".join(tool["name"] for tool in tools[category])
+                recommendations.append(f"Add {label.lower()} ({names})")
+        score /= total
 
         return {"score": min(1.0, score), "findings": findings, "recommendations": recommendations}
 
@@ -332,25 +334,30 @@ def _probe_quality(project_root: Path) -> dict:
 
 def _probe_structure(project_root: Path) -> dict:
     """Project structure health: has project.yml? README? .gitignore?"""
+    from devops_control_plane.core.services.detection import detect_stack_names
+
     score = 0.0
     findings: list[str] = []
     recommendations: list[str] = []
 
-    checks = [
-        ("project.yml", 0.3, "Project configuration"),
-        ("README.md", 0.2, "README documentation"),
-        (".gitignore", 0.2, ".gitignore"),
-        ("LICENSE", 0.1, "License file"),
-        ("pyproject.toml", 0.1, "pyproject.toml"),
-        ("Dockerfile", 0.1, "Dockerfile"),
-    ]
+    names = {p.name.lower() for p in project_root.iterdir() if p.is_file()}
 
-    for filename, weight, label in checks:
-        if (project_root / filename).is_file():
+    checks = [
+        ("project.yml", ("project.yml",), 0.3, "Project configuration"),
+        ("README.md", ("readme.md", "readme.rst", "readme.txt", "readme"), 0.2, "README documentation"),
+        (".gitignore", (".gitignore",), 0.2, ".gitignore"),
+        ("LICENSE", ("license", "license.md", "license.txt", "licence", "copying"), 0.1, "License file"),
+    ]
+    if any(stack.split("-")[0] == "python" for stack in detect_stack_names(project_root)):
+        checks.append(("pyproject.toml", ("pyproject.toml",), 0.1, "pyproject.toml"))
+
+    for wanted, accepted, weight, label in checks:
+        if names.intersection(accepted):
             score += weight
             findings.append(f"✓ {label}")
         else:
-            recommendations.append(f"Add {filename}")
+            recommendations.append(f"Add {wanted}")
+    score /= sum(weight for _, _, weight, _ in checks)
 
     return {"score": min(1.0, score), "findings": findings, "recommendations": recommendations}
 

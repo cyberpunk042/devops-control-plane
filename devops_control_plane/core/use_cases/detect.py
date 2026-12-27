@@ -20,7 +20,11 @@ from devops_control_plane.core.persistence.state_file import (
     load_state,
     save_state,
 )
-from devops_control_plane.core.services.detection import DetectionResult, detect_modules
+from devops_control_plane.core.services.detection import (
+    DetectionResult,
+    detect_modules,
+    discover_modules,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -57,13 +61,19 @@ def run_detect(
     config_path: Path | None = None,
     stacks_dir: Path | None = None,
     save: bool = True,
+    fallback_root: Path | None = None,
 ) -> DetectResult:
     """Run module detection on the project.
+
+    Modules found in the project but missing from project.yml are returned
+    in ``detection.extra_detections``.
 
     Args:
         config_path: Optional explicit path to project.yml.
         stacks_dir: Optional override for stacks directory.
         save: Whether to save detection results to state file.
+        fallback_root: Project folder to scan when there is no project.yml yet.
+            Nothing is saved in that case.
 
     Returns:
         DetectResult with detection findings.
@@ -73,9 +83,19 @@ def run_detect(
     # Load project config
     try:
         if config_path is None:
-            config_path = find_project_file()
-        if config_path is None:
-            result.error = "No project.yml found."
+            config_path = (
+                fallback_root / "project.yml" if fallback_root else find_project_file()
+            )
+        if config_path is None or (fallback_root and not config_path.is_file()):
+            if fallback_root is None:
+                result.error = "No project.yml found."
+                return result
+            stacks = discover_stacks(stacks_dir)
+            result.stacks_loaded = len(stacks)
+            result.project_root = fallback_root.resolve()
+            result.detection = DetectionResult(
+                extra_detections=discover_modules(result.project_root, stacks),
+            )
             return result
 
         project = load_project(config_path)
@@ -95,6 +115,7 @@ def run_detect(
 
     # Run detection
     detection = detect_modules(project, project_root, stacks)
+    detection.extra_detections = discover_modules(project_root, stacks, project.modules)
     result.detection = detection
 
     # Persist to state
