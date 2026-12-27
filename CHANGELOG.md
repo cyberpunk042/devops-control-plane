@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- A folder of plain Markdown files is recognized as documentation. `run build` and `run serve` use MkDocs
+  when there is a `mkdocs.yml`, and `run lint` works on Markdown
+
+### Fixed
+- Setup wizard: **Auto-Detect Modules** works before `project.yml` exists. It scans the project and adds
+  what it finds to the modules you listed, instead of replacing them. It could also show the modules of
+  another project
+
 ## [0.2.0b4] - 2026-12-27
 
 ### Security

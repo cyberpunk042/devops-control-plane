@@ -41,6 +41,7 @@ def api_detect():  # type: ignore[no-untyped-def]
     result = run_detect(
         config_path=_config_path(),
         save=True,
+        fallback_root=_project_root(),
     )
 
     if result.error:

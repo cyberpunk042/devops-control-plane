@@ -383,26 +383,36 @@
         list.innerHTML = '<div style="text-align:center;padding:1rem"><span class="spinner"></span> Scanning project…</div>';
 
         try {
-            await api('/detect', { method: 'POST' });
-            const data = await api('/status');
-            const modules = data.modules || [];
+            const { detection } = await api('/detect', { method: 'POST' });
 
             if (!_wizardConfig) _wizardConfig = {};
-            _wizardConfig.modules = modules.map(m => ({
-                name: m.name,
-                path: m.path,
-                domain: m.domain || 'service',
-                stack: m.stack || '',
-                description: m.description || '',
-            }));
+            const modules = _wizardConfig.modules = _wizardConfig.modules || [];
+            const samePath = (a, b) => a.replace(/^\.\/|\/+$/g, '') === b.replace(/^\.\/|\/+$/g, '');
 
-            wizardDirty = true;
-            list.innerHTML = _wizardConfig.modules.map((m, i) => _wizardModuleRow(m, i)).join('');
+            // Keep the modules already listed: only fill in a missing stack
+            for (const m of modules) {
+                const seen = detection.modules.find(d => samePath(d.path, m.path));
+                if (seen && !m.stack) m.stack = seen.detected_stack || '';
+            }
+
+            const added = detection.extra_detections.filter(d => !modules.some(m => samePath(m.path, d.path)));
+            const names = new Set(modules.map(m => m.name));
+            for (const d of added) {
+                let name = d.name;
+                for (let n = 2; names.has(name); n++) name = `${d.name}-${n}`;
+                names.add(name);
+                modules.push({ name, path: d.path, domain: d.domain, stack: d.detected_stack || d.stack_name, description: '' });
+            }
+
+            if (added.length) wizardDirty = true;
+            list.innerHTML = modules.map((m, i) => _wizardModuleRow(m, i)).join('');
 
             if (modules.length === 0) {
                 list.innerHTML = '<p style="color:var(--text-muted);padding:1rem;text-align:center">No modules detected. Add them manually below.</p>';
+            } else if (added.length) {
+                toast(`Found ${added.length} new module${added.length > 1 ? 's' : ''}. Remove the ones you don't want.`, 'success');
             } else {
-                toast(`Found ${modules.length} module${modules.length > 1 ? 's' : ''}!`, 'success');
+                toast('No new modules found.', 'info');
             }
 
             // Re-flatten assistant tree so dynamic nodes pick up the new DOM

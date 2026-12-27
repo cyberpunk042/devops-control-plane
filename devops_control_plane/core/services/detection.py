@@ -11,12 +11,13 @@ Pure logic — no side effects, no persistence.
 from __future__ import annotations
 
 import logging
+import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from devops_control_plane.core.models.module import Module
-from devops_control_plane.core.models.project import Project
+from devops_control_plane.core.models.project import ModuleRef, Project
 from devops_control_plane.core.models.stack import DetectionRule, Stack
 
 logger = logging.getLogger(__name__)
@@ -67,8 +68,19 @@ def _contains(path: Path, text: str, *, ignore_case: bool = False) -> bool:
     return text in content
 
 
-def _rule_matches(directory: Path, rule: DetectionRule) -> bool:
+def _entries(directory: Path) -> set[str]:
+    """Names of what a directory holds. Listing it once is faster than testing each name."""
+    try:
+        return set(os.listdir(directory))
+    except OSError:
+        return set()
+
+
+def _rule_matches(directory: Path, rule: DetectionRule, entries: set[str]) -> bool:
     """Whether a directory meets every part of a detection rule."""
+    def exists(name: str) -> bool:
+        return name in entries or ("/" in name and (directory / name).exists())
+
     if not (
         rule.files_any_of
         or rule.files_all_of
@@ -78,22 +90,62 @@ def _rule_matches(directory: Path, rule: DetectionRule) -> bool:
         return False
 
     if rule.files_any_of and not any(
-        (directory / f).exists() for f in rule.files_any_of
+        exists(f) for f in rule.files_any_of
     ):
         return False
 
-    if not all((directory / f).exists() for f in rule.files_all_of):
+    if not all(exists(f) for f in rule.files_all_of):
         return False
 
     if not all(
-        _contains(directory / f, text) for f, text in rule.content_contains.items()
+        exists(f) and _contains(directory / f, text)
+        for f, text in rule.content_contains.items()
     ):
         return False
 
     return not rule.content_any_of or any(
-        _contains(directory / f, text, ignore_case=True)
+        exists(f) and _contains(directory / f, text, ignore_case=True)
         for f, text in rule.content_any_of.items()
     )
+
+
+# Files that go along with the text of a documentation folder
+_MEDIA_SUFFIXES = frozenset({
+    ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".ico", ".pdf", ".mp4", ".webm",
+})
+
+# Folders that hold dependencies, build output or samples, not modules
+_NOT_MODULES = frozenset({
+    "node_modules", "vendor", "venv", "env", "__pycache__", "site-packages",
+    "dist", "build", "target", "out", "bin", "obj", "htmlcov",
+    "test", "tests", "fixtures", "testdata", "example", "examples", "templates",
+})
+
+_DOC_DIRS = frozenset({"docs", "doc", "documentation", "wiki"})
+
+# Enough files to tell what a folder mostly holds
+_MAX_FILES_COUNTED = 2000
+
+
+def _is_mostly(directory: Path, suffixes: list[str]) -> bool:
+    """Whether more than half of a directory's files end with these suffixes.
+
+    Images don't count, and neither do hidden or generated folders.
+    """
+    if not suffixes:
+        return False
+    matching = total = 0
+    for _, dirnames, filenames in os.walk(directory):
+        dirnames[:] = [d for d in dirnames if not d.startswith(".") and d not in _NOT_MODULES]
+        for name in filenames:
+            suffix = Path(name).suffix.lower()
+            if name.startswith(".") or suffix in _MEDIA_SUFFIXES:
+                continue
+            total += 1
+            matching += suffix in suffixes
+        if total >= _MAX_FILES_COUNTED:
+            break
+    return matching * 2 > total
 
 
 def _family(stack: Stack) -> str:
@@ -114,6 +166,7 @@ def match_stack(
     - content_contains: file must contain the specified string
     - content_any_of: at least one file must contain its string, ignoring case
     - fallback_files: used only when no stack matches the rules above
+    - mostly_suffixes: used only when no stack matches any other rule
 
     When several stacks match, the highest priority wins, then the family in
     alphabetical order, then variants before their base stack.
@@ -125,17 +178,22 @@ def match_stack(
 
     Returns the matching stack, or None.
     """
+    entries = _entries(directory)
     matches = sorted(
         (
             s for s in stacks.values()
-            if s.detection.automatic and _rule_matches(directory, s.detection)
+            if s.detection.automatic and _rule_matches(directory, s.detection, entries)
         ),
         key=lambda s: (-s.detection.priority, _family(s), not s.parent),
     )
     if not matches:
         matches = [
             s for s in stacks.values()
-            if any((directory / f).exists() for f in s.detection.fallback_files)
+            if not entries.isdisjoint(s.detection.fallback_files)
+        ]
+    if not matches:
+        matches = [
+            s for s in stacks.values() if _is_mostly(directory, s.detection.mostly_suffixes)
         ]
 
     wanted = stacks.get(declared)
@@ -545,3 +603,99 @@ def detect_modules(
         )
 
     return result
+
+
+def _is_workspace(root: Path) -> bool:
+    """Whether the root builds its members itself (Cargo, npm, pnpm, Go, Gradle, uv)."""
+    return (
+        _contains(root / "Cargo.toml", "[workspace]")
+        or _contains(root / "package.json", '"workspaces"')
+        or _contains(root / "pyproject.toml", "[tool.uv.workspace]")
+        or any(
+            (root / f).is_file()
+            for f in ("pnpm-workspace.yaml", "go.work", "settings.gradle", "settings.gradle.kts")
+        )
+    )
+
+
+def _subfolders(directory: Path) -> list[Path]:
+    """Folders that may be modules, in alphabetical order."""
+    try:
+        return sorted(
+            d for d in directory.iterdir()
+            if d.is_dir()
+            and not d.is_symlink()
+            and not d.name.startswith(".")
+            and d.name.lower() not in _NOT_MODULES
+            and not (d / "pyvenv.cfg").is_file()
+        )
+    except OSError:
+        return []
+
+
+def discover_modules(
+    project_root: Path,
+    stacks: dict[str, Stack],
+    declared: list[ModuleRef] | None = None,
+) -> list[Module]:
+    """Find the modules of a project that project.yml doesn't list yet.
+
+    Looks at the root, at its folders, and inside folders that only group
+    others (``services/api``). Members of a workspace are left out when they
+    share the root's stack: the root already builds them.
+    """
+    known = {os.path.normpath(ref.path) for ref in declared or []}
+    names = {ref.name for ref in declared or []}
+
+    root_stack = match_stack(project_root, stacks)
+    built_by_root = (
+        _family(root_stack) if root_stack and _is_workspace(project_root) else None
+    )
+
+    found: list[tuple[Path, Stack]] = []
+    if root_stack:
+        found.append((project_root, root_stack))
+
+    def look_at(folder: Path) -> bool:
+        """Keep the folder if it's a module. Returns whether it has a stack."""
+        stack = match_stack(folder, stacks)
+        if stack is None:
+            return False
+        # Any folder may hold notes: only the usual names are documentation
+        if (
+            stack.detection.mostly_suffixes
+            and not _rule_matches(folder, stack.detection, _entries(folder))
+            and folder.name.lower() not in _DOC_DIRS
+        ):
+            return False
+        # A package of the root's code comes with it, it isn't a project
+        if _family(stack) != built_by_root and not (folder / "__init__.py").is_file():
+            found.append((folder, stack))
+        return True
+
+    for folder in _subfolders(project_root):
+        if look_at(folder):
+            continue
+        before = len(found)
+        for inner in _subfolders(folder):
+            look_at(inner)
+        # Many pages side by side are one site
+        pages = [f for f in found[before:] if f[1].name == "static-site"]
+        if len(pages) > 1:
+            found[before:] = [f for f in found[before:] if f not in pages]
+            found.append((folder, pages[0][1]))
+
+    refs: list[ModuleRef] = []
+    for folder, stack in found:
+        path = folder.relative_to(project_root).as_posix()
+        if path in known:
+            continue
+        name = project_root.name if path == "." else folder.name
+        if name in names:
+            name = path.replace("/", "-") if path != "." else f"{name}-root"
+        names.add(name)
+        refs.append(ModuleRef(name=name, path=path, domain=stack.domain, stack=stack.name))
+
+    return detect_modules(
+        Project(name=project_root.name, modules=refs), project_root, stacks,
+    ).modules
