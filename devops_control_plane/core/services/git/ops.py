@@ -240,6 +240,8 @@ def git_status(project_root: Path) -> dict:
 
     # Current branch
     r_branch = run_git("rev-parse", "--abbrev-ref", "HEAD", cwd=root)
+    if r_branch.returncode != 0:  # before the first commit
+        r_branch = run_git("symbolic-ref", "--short", "HEAD", cwd=root)
     branch = r_branch.stdout.strip() if r_branch.returncode == 0 else None
 
     if branch is None:
