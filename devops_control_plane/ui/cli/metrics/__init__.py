@@ -36,7 +36,8 @@ def health(ctx: click.Context, as_json: bool) -> None:
 
     project_root = _resolve_project_root(ctx)
 
-    click.secho("🔍 Running health probes...", fg="cyan")
+    if not as_json:
+        click.secho("🔍 Running health probes...", fg="cyan")
 
     result = project_health(project_root)
 
@@ -101,7 +102,7 @@ def health(ctx: click.Context, as_json: bool) -> None:
             color = "red"
             status = "❌"
 
-        pct = int(probe_score * 100)
+        pct = round(probe_score * 100)
         click.secho(f"  {icon} {name:<15} {status} {pct:>3}%", fg=color)
 
         for finding in probe_data.get("findings", [])[:3]:
@@ -173,7 +174,7 @@ def report(ctx: click.Context) -> None:
     ]
 
     for probe_id, probe_data in health.get("probes", {}).items():
-        pct = int(probe_data.get("score", 0) * 100)
+        pct = round(probe_data.get("score", 0) * 100)
         status = "✅" if pct >= 80 else "⚠️" if pct >= 50 else "❌"
         lines.append(f"| {probe_id} | {pct}% | {status} |")
 

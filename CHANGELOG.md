@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Switching environment no longer loses values: `.env` is saved on the first switch, and edits made in
   the dashboard or before locking are kept
 - `vault unlock` and `vault status` work on locked files
+- Without a `project.yml`, the message suggests `controlplane web` instead of a command that doesn't exist
+- `metrics health` and `metrics report` work on the command line, instead of failing most checks,
+  and the health score sees the git remote and `.env` files
+- `k8s validate` no longer reports an error on `kustomization.yaml`
+- Documentation sites keep links whose text is a file name, and links to a section of a page
+- Spring projects with a `build.gradle.kts` are recognised
+- `--json` prints only JSON for `pages build`, `pages deploy`, `k8s validate`, `docs links`,
+  `metrics health`, `security scan` and `security posture`
 
 ### Documentation
 - New README and quick start, based on the package published on PyPI, with captures and diagrams

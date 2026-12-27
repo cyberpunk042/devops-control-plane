@@ -78,6 +78,10 @@ def validate_manifests(project_root: Path) -> dict:
             api_version = res.get("apiVersion", "")
             metadata = res.get("metadata", {})
 
+            # Input for kustomize, never sent to the cluster: it needs no name
+            if api_version.startswith("kustomize.config.k8s.io/"):
+                continue
+
             # Collect for cross-resource checks
             all_resources.append((rel_path, res))
 

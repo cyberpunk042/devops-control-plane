@@ -78,7 +78,8 @@ def validate(ctx: click.Context, as_json: bool) -> None:
 
     project_root = _resolve_project_root(ctx)
 
-    click.secho("🔍 Validating manifests...", fg="cyan")
+    if not as_json:
+        click.secho("🔍 Validating manifests...", fg="cyan")
 
     result = validate_manifests(project_root)
 

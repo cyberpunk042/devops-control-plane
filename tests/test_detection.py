@@ -226,6 +226,9 @@ class TestBuiltInStacks:
         (NODE | {"tsconfig.json": "{}"}, "typescript"),
         ({"global.json": "{}"}, "dotnet"),
         ({"Gemfile": "rails", "config/routes.rb": ""}, "ruby-rails"),
+        ({"build.gradle": "org.springframework.boot:spring-boot-starter"}, "java-gradle-spring"),
+        ({"build.gradle.kts": "org.springframework.boot:spring-boot-starter"}, "java-gradle-spring"),
+        ({"build.gradle.kts": 'kotlin("jvm")'}, "java-gradle"),
         # Generic or accompanying files don't hide the main stack
         (PY | {"Makefile": ""}, "python"),
         (PY | {"docker-compose.yml": ""}, "python"),

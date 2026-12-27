@@ -36,6 +36,8 @@ the mediator's TTL system.
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
+from pathlib import Path
 
 from devops_control_plane.core.services.mediator.core import QueryMediator
 from devops_control_plane.core.services.mediator.tree import TreeRegistration
@@ -74,21 +76,8 @@ _INTER_DEVOPS_DEPS: dict[str, list[str]] = {
 }
 
 
-def register_devops(mediator: QueryMediator) -> None:
-    """Register devops.* nodes in the mediator tree.
-
-    Each node calls its compute function directly — the mediator provides
-    caching, persistence, and staleness detection.  No ``get_cached()``
-    wrapper is involved.
-
-    Parameters
-    ----------
-    mediator : QueryMediator
-        The initialized mediator instance.
-    """
-    tree = mediator.tree
-    root = mediator.project_root
-
+def card_functions(root: Path) -> dict[str, Callable[[], dict]]:
+    """What computes each card, by name. Needs no mediator."""
     # ── Deferred imports ──────────────────────────────────────────
     from devops_control_plane.core.services import (
         ci_ops,
@@ -115,6 +104,38 @@ def register_devops(mediator: QueryMediator) -> None:
             "posture": posture,
         }
 
+    return {
+        "docker": lambda: docker_ops.docker_status(root),
+        "k8s": lambda: k8s_ops.k8s_status(root),
+        "git": lambda: git_ops.git_status(root),
+        "github": lambda: git_ops.gh_status(root),
+        "ci": lambda: ci_ops.ci_status(root),
+        "terraform": lambda: terraform_ops.terraform_status(root),
+        "env": lambda: env_ops.env_card_status(root),
+        "security": _compute_security,
+        "packages": lambda: package_ops.package_status_enriched(root),
+        "quality": lambda: quality_ops.quality_status(root),
+        "testing": lambda: testing_ops.testing_status(root),
+        "docs": lambda: docs_ops.docs_status(root),
+        "dns": lambda: dns_cdn_ops.dns_cdn_status(root),
+    }
+
+
+def register_devops(mediator: QueryMediator) -> None:
+    """Register devops.* nodes in the mediator tree.
+
+    Each node calls its compute function directly — the mediator provides
+    caching, persistence, and staleness detection.  No ``get_cached()``
+    wrapper is involved.
+
+    Parameters
+    ----------
+    mediator : QueryMediator
+        The initialized mediator instance.
+    """
+    tree = mediator.tree
+    root = mediator.project_root
+
     # ── Node definitions ──────────────────────────────────────────
     #
     # Each resolver calls compute directly — mediator handles caching.
@@ -126,23 +147,10 @@ def register_devops(mediator: QueryMediator) -> None:
     # proactively — they exist for cascade invalidation and on-demand
     # queries only.  Dispatch only sends devops.* to avoid duplication.
 
-    _nodes = [
-        ("devops.docker",    lambda: docker_ops.docker_status(root),    2),
-        ("devops.k8s",       lambda: k8s_ops.k8s_status(root),          2),
-        ("devops.git",       lambda: git_ops.git_status(root),           1),
-        ("devops.github",    lambda: git_ops.gh_status(root),            2),
-        ("devops.ci",        lambda: ci_ops.ci_status(root),             1),
-        ("devops.terraform", lambda: terraform_ops.terraform_status(root), 2),
-        ("devops.env",       lambda: env_ops.env_card_status(root),      2),
-        ("devops.security",  _compute_security,                          3),
-        ("devops.packages",  lambda: package_ops.package_status_enriched(root), 1),
-        ("devops.quality",   lambda: quality_ops.quality_status(root),   1),
-        ("devops.testing",   lambda: testing_ops.testing_status(root),   2),
-        ("devops.docs",      lambda: docs_ops.docs_status(root),         1),
-        ("devops.dns",       lambda: dns_cdn_ops.dns_cdn_status(root),   1),
-    ]
+    _sizes = {"docker": 2, "k8s": 2, "github": 2, "terraform": 2, "env": 2, "security": 3, "testing": 2}
 
-    for mediator_path, compute_fn, node_size in _nodes:
+    for name, compute_fn in card_functions(root).items():
+        mediator_path = f"devops.{name}"
         # Base dependency: the corresponding detect.* node
         detect_dep = mediator_path.replace("devops.", "detect.", 1)
         deps = [detect_dep]
@@ -156,7 +164,7 @@ def register_devops(mediator: QueryMediator) -> None:
             ttl=None,
             persist=True,
             depends_on=deps,
-            size=node_size,
+            size=_sizes.get(name, 1),
         ))
 
 

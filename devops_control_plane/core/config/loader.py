@@ -69,7 +69,7 @@ def load_project(path: Path | None = None) -> Project:
     if path is None:
         raise ConfigError(
             f"No {PROJECT_CONFIG_FILE} found. "
-            "Run 'controlplane init' to create one, or specify --config."
+            "Run 'controlplane web' to create one with the setup wizard, or specify --config."
         )
 
     if not path.is_file():

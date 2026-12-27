@@ -93,8 +93,9 @@ def rewrite_links(content: str, segment_path: str, base_url: str) -> str:
         url = m.group(2)
         if url.startswith(("http://", "https://", "#", "/")):
             return m.group(0)
-        if url.endswith(".md"):
-            url = url[:-3] + ".mdx"
+        page, hash_, section = url.partition("#")
+        if page.endswith(".md"):
+            url = f"{page}x{hash_}{section}"
         return f"[{text}]({url})"
 
     return re.compile(r"\[([^\]]*)\]\(([^)]+)\)").sub(_replace, content)
@@ -152,6 +153,17 @@ def escape_jsx_angles(content: str) -> str:
     return "\n".join(result)
 
 
+# Where a file name must stay as it is
+_NOT_PLAIN_TEXT = "|".join([
+    r"^\s*\[[^\]]+\]:.*",                          # [name]: target
+    r"!?\[(?:[^\[\]]|\[[^\[\]]*\](?:\([^)]*\))?)*\]\([^)]*\)",  # link, image, or image in a link
+    r"\]\([^)]*\)",                               # end of a link that began a line above
+    r"(?P<ticks>`+).*?(?P=ticks)",                 # inline code
+    r"<[^>]*>",                                    # HTML tag
+    r"https?://\S+",
+])
+
+
 def inject_crossref_links(
     content: str,
     refs: list[dict],
@@ -202,7 +214,17 @@ def inject_crossref_links(
     if not internal_map:
         return content
 
-    # Now rewrite references in content
+    doc_dir = str(Path(doc_rel).parent)
+    # Longest first: audit/README.md must not be linked as README.md
+    names = "|".join(re.escape(n) for n in sorted(internal_map, key=len, reverse=True))
+    pattern = re.compile(rf"{_NOT_PLAIN_TEXT}|(?<![\w./-])(?P<ref>{names})(?!\w)")
+
+    def _link(m: re.Match[str]) -> str:
+        ref = m["ref"]
+        if ref is None:
+            return m[0]
+        return f"[`{ref}`]({_relative_link(doc_dir, internal_map[ref])})"
+
     # Process line by line, skip code fences and frontmatter
     lines = content.split("\n")
     result = []
@@ -237,36 +259,9 @@ def inject_crossref_links(
             result.append(line)
             continue
 
-        # Outside code: try to replace references with links
-        # Process segments between backticks (inline code) separately
-        parts = line.split("`")
-        for i, part in enumerate(parts):
-            if i % 2 == 0:  # Outside inline code — rewrite refs
-                for ref_text, target_mdx in internal_map.items():
-                    if ref_text not in part:
-                        continue
-                    # Don't replace if already inside a markdown link
-                    # Check: is this ref_text preceded by [ and followed by ]
-                    idx = part.find(ref_text)
-                    while idx >= 0:
-                        # Check if already linked: [ref_text](...)
-                        before = part[:idx]
-                        if before.endswith("["):
-                            idx = part.find(ref_text, idx + len(ref_text))
-                            continue
-                        # Build relative link from this doc to target
-                        doc_dir = str(Path(doc_rel).parent)
-                        rel_link = _relative_link(doc_dir, target_mdx)
-                        link = f"[`{ref_text}`]({rel_link})"
-                        part = part[:idx] + link + part[idx + len(ref_text):]
-                        # Move past the replacement to avoid re-matching
-                        idx = part.find(ref_text, idx + len(link))
-                parts[i] = part
-            # Odd segments (inside backticks) are inline code — skip.
-            # References inside `backticks` are handled by usePeekLinks.ts
-            # at runtime, not rewritten as static links.
-
-        result.append("`".join(parts))
+        # References inside `backticks` are handled by usePeekLinks.ts
+        # at runtime, not rewritten as static links.
+        result.append(pattern.sub(_link, line))
 
     return "\n".join(result)
 
