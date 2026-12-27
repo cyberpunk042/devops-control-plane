@@ -1,12 +1,12 @@
 # CLI Domain: Backup — Archive Creation, Management & Discovery
 
-> **1 file · 197 lines · 5 commands · Group: `controlplane backup`**
+> **1 file · 197 lines · 6 commands · Group: `controlplane backup`**
 >
 > **Exception note:** This domain has a single file under 200 lines,
 > so the 450-line README minimum does not strictly apply. All required
 > sections are still covered below.
 >
-> Creates, lists, previews, and deletes tar.gz backup archives stored in
+> Creates, lists, previews, restores, and deletes tar.gz backup archives stored in
 > per-folder `.backup/` directories. Supports whole-archive encryption,
 > `.enc` file decryption into archives, GitHub Release cross-referencing,
 > and folder discovery.
@@ -175,6 +175,17 @@ controlplane backup preview docs/.backup/docs_20260301_143000_cli_export.tar.gz 
 ```
 
 ---
+
+### `controlplane backup restore PATH [FILES]...`
+
+Put the files of a backup back. It lists what is new and what would be
+replaced, and asks before replacing.
+
+```bash
+controlplane backup restore docs/.backup/docs_manual.tar.gz --dry-run
+controlplane backup restore docs/.backup/docs_manual.tar.gz docs/guides
+controlplane backup restore docs/.backup/docs_manual.tar.gz --keep-existing
+```
 
 ### `controlplane backup delete PATH`
 

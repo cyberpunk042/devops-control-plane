@@ -27,6 +27,21 @@ Without this setting, it shows those that exist among `docs`, `content`, `media`
 Text and Markdown files can be edited in place. Images, video, audio and PDF files are shown.
 In a preview, paths to other files of the project become links.
 
+## Backups
+
+The **Archive** view makes and restores them, and so does the command line:
+
+```bash
+controlplane backup create docs docs/guides docs/index.md     # kept in docs/.backup/
+controlplane backup list docs
+controlplane backup restore docs/.backup/<name>.tar.gz --dry-run
+controlplane backup restore docs/.backup/<name>.tar.gz docs/guides
+```
+
+`restore` shows which files are new and which would be replaced, and asks before it replaces any.
+`--keep-existing` only adds the missing ones. `--decrypt` and `--encrypt` change the files on the way.
+Emptying the folder first is only in the dashboard.
+
 ## Encryption
 
 Each file is encrypted on its own, and gets the `.enc` extension.

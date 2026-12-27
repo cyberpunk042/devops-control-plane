@@ -271,11 +271,18 @@
                 if (result.wiped_count) {
                     msg += ` — <span style="color:var(--text-muted)">${result.wiped_count} file(s) wiped before restore</span>`;
                 }
+                const failed = result.failed || [];
+                for (const f of failed) {
+                    msg += `<br><span style="color:var(--error)">❌ ${esc(f.path)}: ${esc(f.error)}</span>`;
+                }
                 statusEl.innerHTML = msg;
-                toast(`Restored ${result.restored.length} file(s)`, 'success');
+                toast(`Restored ${result.restored.length} file(s)${failed.length ? `, ${failed.length} failed` : ''}`,
+                    failed.length ? 'error' : 'success');
                 archiveRefreshTree();
                 contentLoaded = false;
-                setTimeout(() => { document.getElementById('bk-restore-modal').style.display = 'none'; }, 1500);
+                if (!failed.length) {
+                    setTimeout(() => { document.getElementById('bk-restore-modal').style.display = 'none'; }, 1500);
+                }
             } else {
                 statusEl.innerHTML = `<span style="color:var(--error)">❌ ${esc(result.error)}</span>`;
             }

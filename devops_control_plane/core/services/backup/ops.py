@@ -50,6 +50,7 @@ from .restore import (  # noqa: F401
     decrypt_backup_inplace,
     encrypt_backup_inplace,
     import_backup,
+    plan_restore,
     restore_backup,
     wipe_folder,
 )
