@@ -1,3 +1,3 @@
 """DevOps Control Plane — A general-purpose project control plane."""
 
-__version__ = "0.2.0b3"
+__version__ = "0.2.0b4"
