@@ -8,7 +8,6 @@ their output. Most other adapters are built on top of this pattern.
 from __future__ import annotations
 
 import logging
-import os
 import shutil
 import subprocess
 import time
@@ -68,7 +67,7 @@ class ShellCommandAdapter(Adapter):
                 capture_output=True,
                 text=True,
                 timeout=timeout,
-                env={**os.environ, "PATH": tool_path(Path(context.project_root))},
+                env={**context.command_env, "PATH": tool_path(Path(context.project_root))},
             )
 
             elapsed_ms = int((time.monotonic() - start) * 1000)

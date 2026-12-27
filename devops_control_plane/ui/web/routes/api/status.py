@@ -61,7 +61,7 @@ def api_run():  # type: ignore[no-untyped-def]
         return jsonify({"error": "Missing 'capability' field"}), 400
 
     modules = data.get("modules")
-    environment = data.get("environment", "dev")
+    environment = data.get("environment") or None
     dry_run = data.get("dry_run", False)
     mock_mode = data.get("mock", current_app.config.get("MOCK_MODE", False))
 

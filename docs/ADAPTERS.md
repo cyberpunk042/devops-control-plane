@@ -133,8 +133,10 @@ In a stack definition, reference your adapter by name:
 capabilities:
   - name: deploy
     adapter: my-adapter       # Matches MyAdapter.name
-    command: "deploy --env $ENV"
+    command: "deploy --env $DCP_ENV"
 ```
+
+`DCP_ENV` holds the environment chosen with `controlplane run --env`, or the project's default one.
 
 ## Stack Capability Compatibility
 

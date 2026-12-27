@@ -69,7 +69,7 @@ def run_automation(
     config_path: Path | None = None,
     stacks_dir: Path | None = None,
     modules: list[str] | None = None,
-    environment: str = "dev",
+    environment: str | None = None,
     dry_run: bool = False,
     mock_mode: bool = False,
     registry: AdapterRegistry | None = None,
@@ -81,7 +81,8 @@ def run_automation(
         config_path: Optional explicit path to project.yml.
         stacks_dir: Optional override for stacks directory.
         modules: Optional list of module names to target. None = all.
-        environment: Target environment name.
+        environment: Environment name, given to the commands as DCP_ENV.
+            None = the project's default one.
         dry_run: If True, plan but don't execute.
         mock_mode: If True, use mock adapter responses.
         registry: Optional pre-configured adapter registry.
@@ -109,6 +110,15 @@ def run_automation(
 
     project_root = result.project_root
     assert project_root is not None
+
+    # ── Environment ──────────────────────────────────────────────
+    default = project.default_environment()
+    if environment is None:
+        environment = default.name if default else "dev"
+    elif project.environments and project.get_environment(environment) is None:
+        names = ", ".join(env.name for env in project.environments)
+        result.error = f"Unknown environment '{environment}'. In project.yml: {names}"
+        return result
 
     # ── Discover stacks ──────────────────────────────────────────
     stacks = discover_stacks(stacks_dir)
@@ -186,6 +196,6 @@ def run_automation(
     # ── Write audit log ──────────────────────────────────────────
     audit_path = project_root / ".state" / "audit.ndjson"
     audit_writer = AuditWriter(audit_path)
-    write_audit_entries(report, audit_writer)
+    write_audit_entries(report, audit_writer, environment)
 
     return result

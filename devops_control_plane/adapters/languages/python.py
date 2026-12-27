@@ -172,6 +172,7 @@ class PythonAdapter(Adapter):
             result = subprocess.run(
                 cmd,
                 cwd=ctx.working_dir,
+                env=ctx.command_env,
                 capture_output=True,
                 text=True,
                 timeout=timeout,
@@ -210,6 +211,7 @@ class PythonAdapter(Adapter):
                 command,
                 shell=True,
                 cwd=ctx.working_dir,
+                env=ctx.command_env,
                 capture_output=True,
                 text=True,
                 timeout=timeout,

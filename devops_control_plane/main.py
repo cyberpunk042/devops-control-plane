@@ -95,9 +95,8 @@ def cli(
 
 @cli.command()
 @click.option("--json-output", "--json", "as_json", is_flag=True, help="Output as JSON.")
-@click.option("--env", "environment", default=None, help="Target environment.")
 @click.pass_context
-def status(ctx: click.Context, as_json: bool, environment: str | None) -> None:
+def status(ctx: click.Context, as_json: bool) -> None:
     """Show project status summary."""
     from devops_control_plane.core.use_cases.status import get_status
 
@@ -253,6 +252,12 @@ def detect(ctx: click.Context, as_json: bool, no_save: bool) -> None:
         for name in detection.unmatched_refs:
             click.echo(f"     • {name}")
 
+    if detection.extra_detections:
+        click.echo()
+        click.secho("   ⚠️  Found, but not in project.yml:", fg="yellow")
+        for module in detection.extra_detections:
+            click.echo(f"     • {module.name} [{module.effective_stack}]  → {module.path}")
+
     if result.state_saved:
         click.echo()
         click.secho("   💾 State saved to .state/current.json", fg="cyan")
@@ -264,7 +269,8 @@ def detect(ctx: click.Context, as_json: bool, no_save: bool) -> None:
 @click.argument("capability")
 @click.option("--json-output", "--json", "as_json", is_flag=True, help="Output as JSON.")
 @click.option("--module", "-m", "modules", multiple=True, help="Target specific modules.")
-@click.option("--env", "environment", default="dev", help="Target environment.")
+@click.option("--env", "environment", default=None,
+              help="Environment, given to the commands as DCP_ENV (default: the project's).")
 @click.option("--dry-run", is_flag=True, help="Plan but don't execute.")
 @click.option("--mock", is_flag=True, help="Use mock adapter (no real execution).")
 @click.pass_context
@@ -273,7 +279,7 @@ def run(
     capability: str,
     as_json: bool,
     modules: tuple[str, ...],
-    environment: str,
+    environment: str | None,
     dry_run: bool,
     mock: bool,
 ) -> None:

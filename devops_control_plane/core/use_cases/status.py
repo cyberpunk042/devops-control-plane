@@ -11,6 +11,7 @@ from devops_control_plane.core.config.loader import ConfigError, find_project_fi
 from devops_control_plane.core.models.project import Project
 from devops_control_plane.core.models.state import ProjectState
 from devops_control_plane.core.persistence.state_file import default_state_path, load_state
+from devops_control_plane.core.services.vault.env_ops import read_active_env
 
 
 @dataclass
@@ -27,7 +28,7 @@ class StatusResult:
     module_count: int = 0
     environment_count: int = 0
     detected_count: int = 0
-    current_environment: str = "dev"
+    current_environment: str = ""
 
     def to_dict(self) -> dict:
         """Convert to a JSON-serializable dictionary."""
@@ -51,6 +52,8 @@ class StatusResult:
                 {"name": e.name, "default": e.default}
                 for e in self.project.environments
             ]
+
+        result["current_environment"] = self.current_environment
 
         if self.state:
             result["state"] = {
@@ -115,7 +118,7 @@ def get_status(config_path: Path | None = None) -> StatusResult:
     # Compute summaries
     result.module_count = len(project.modules)
     result.environment_count = len(project.environments)
-    result.current_environment = state.current_environment
+    result.current_environment = read_active_env(result.project_root)
     result.detected_count = sum(
         1 for ms in state.modules.values() if ms.detected
     )
