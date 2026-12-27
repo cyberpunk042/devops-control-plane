@@ -306,7 +306,7 @@ pages/
 ├── engine.py         Segment CRUD, build, merge, deploy (471 lines)
 ├── discovery.py      Builder listing, auto-init, file→segment (268 lines)
 ├── build_stream.py   SSE streaming build pipeline (163 lines)
-├── ci.py             GitHub Actions workflow generation (167 lines)
+├── ci.py             GitHub Actions workflow generation (138 lines)
 ├── install.py        SSE streaming builder installation (217 lines)
 ├── preview.py        Dev server process management (114 lines)
 └── README.md         This file
@@ -327,7 +327,7 @@ pages/
 | `remove_segment(root, name)` | Remove segment + clean workspace |
 | `get_pages_meta(root)` | Get top-level pages metadata |
 | `set_pages_meta(root, meta)` | Update pages metadata |
-| `build_segment(root, name)` | Synchronous build (returns result) |
+| `build_segment(root, name, base_url=None)` | Synchronous build (returns result). `base_url` is the path of the published site; without it, the build is for the dashboard |
 | `get_build_status(root, name)` | Read `build.json` for last build |
 | `merge_segments(root)` | Combine all outputs into `_merged/` |
 | `deploy_to_ghpages(root)` | Force-push `_merged/` to gh-pages |
@@ -356,7 +356,7 @@ pages/
 - `wipe=True` → nuke entire workspace before building
 - `no_minify=True` → set `build_mode: no-minify`
 
-### `ci.py` — CI Workflow Generation (167 lines)
+### `ci.py` — CI Workflow Generation (138 lines)
 
 | Function | What It Does |
 |----------|-------------|
@@ -366,8 +366,9 @@ pages/
 
 | Builder | Setup Action |
 |---------|-------------|
-| `mkdocs` | `actions/setup-python@v5` (3.12) |
-| `docusaurus` | `actions/setup-node@v4` (20) |
+| All | `actions/setup-python@v5` (3.12), `pip install devops-control-plane` at the current version |
+| `mkdocs`, `sphinx` | Their packages, with `pip` |
+| `docusaurus` | `actions/setup-node@v4` (22) |
 | `hugo` | `peaceiris/actions-hugo@v3` |
 
 ### `install.py` — Builder Installation (217 lines)
@@ -606,37 +607,18 @@ The CI generator assembles GitHub Actions setup steps dynamically
 based on which builders the segments use:
 
 ```python
-# ci.py — generate_ci_workflow (lines 78-103)
-
-needs_node = "docusaurus" in builders_used
-needs_python = "mkdocs" in builders_used
-needs_hugo = "hugo" in builders_used
+# ci.py — generate_ci_workflow
 
 setup_steps = ""
-if needs_python:
-    setup_steps += """
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-"""
-if needs_node:
-    setup_steps += """
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-"""
-if needs_hugo:
-    setup_steps += """
-      - name: Set up Hugo
-        uses: peaceiris/actions-hugo@v3
-"""
+if "docusaurus" in builders_used:
+    setup_steps += _SETUP_NODE
+if "hugo" in builders_used:
+    setup_steps += _SETUP_HUGO
 ```
 
-A project mixing MkDocs and Docusaurus segments gets both Python and
-Node.js setup steps. The workflow template also builds each segment
-with builder-specific commands and merges outputs to `_merged/`.
+Python is always set up, to install the control plane and the packages of
+Python builders. The workflow then runs `controlplane pages build --base-url`
+for each segment and `controlplane pages merge`, as on a developer's machine.
 
 ---
 

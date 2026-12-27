@@ -13,9 +13,14 @@ from . import _resolve_project_root, pages
 
 @pages.command()
 @click.argument("name")
+@click.option(
+    "--base-url", metavar="PATH",
+    help="Path the site is published under, such as /my-repo. Without it, the build is for "
+         "the dashboard's preview.",
+)
 @click.option("--json-output", "--json", "as_json", is_flag=True, help="Output as JSON.")
 @click.pass_context
-def build(ctx: click.Context, name: str, as_json: bool) -> None:
+def build(ctx: click.Context, name: str, base_url: str | None, as_json: bool) -> None:
     """Build a page segment."""
     from devops_control_plane.core.services.pages_engine import build_segment
 
@@ -24,7 +29,7 @@ def build(ctx: click.Context, name: str, as_json: bool) -> None:
     if not as_json:
         click.echo(f"🔨 Building segment: {name}...")
     try:
-        result = build_segment(project_root, name)
+        result = build_segment(project_root, name, base_url=base_url)
 
         if as_json:
             click.echo(json.dumps(dataclasses.asdict(result), indent=2, default=str))

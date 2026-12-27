@@ -702,8 +702,8 @@ api.py
 ```json
 {
     "ok": true,
-    "path": ".github/workflows/pages.yml",
-    "message": "Generated Pages deployment workflow"
+    "path": ".github/workflows/deploy-pages.yml",
+    "builders": ["docusaurus"]
 }
 ```
 

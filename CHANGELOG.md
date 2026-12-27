@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0b3] - 2026-12-27
+
+### Fixed
+- The GitHub Pages workflow builds the site from a fresh checkout. **Run `controlplane pages ci` again**
+  if yours was written by an earlier version
+- `pages build` works for smart folders, and for Docusaurus without the `[web]` extra
+- Git status no longer cuts the first letter of the first changed file, or counts it as staged
+
+### Added
+- `pages build --base-url`, to publish a site outside the dashboard
+
 ## [0.2.0b2] - 2026-12-27
 
 ### Fixed

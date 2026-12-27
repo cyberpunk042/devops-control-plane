@@ -116,7 +116,6 @@ smart_folders:
 
 ```yaml
 pages:
-  base_url: /acme-shop
   deploy_branch: gh-pages
   segments:
     - name: docs
