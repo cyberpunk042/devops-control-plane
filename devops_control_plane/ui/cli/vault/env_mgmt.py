@@ -188,7 +188,8 @@ def activate_env(ctx: click.Context, name: str, as_json: bool) -> None:
     """Switch the active environment (swap .env files).
 
     Saves the current .env to .env.<old>, copies .env.<name> to .env,
-    and updates the .env.active marker.
+    and updates the .env.active marker. What can't be saved there is kept
+    in a .backup file.
 
     Examples:
 
@@ -216,3 +217,7 @@ def activate_env(ctx: click.Context, name: str, as_json: bool) -> None:
     click.secho(f"✅ Active environment: {name}", fg="green", bold=True)
     if result.get("state"):
         click.echo(f"   State: {result['state']}")
+    if result.get("saved_as"):
+        click.echo(f"   Previous .env saved as {result['saved_as']}")
+    if result.get("backup"):
+        click.echo(f"   Two versions had changed. The other one is in {result['backup']}")

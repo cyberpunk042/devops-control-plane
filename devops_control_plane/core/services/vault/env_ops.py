@@ -145,6 +145,116 @@ def read_active_env(project_root: Path) -> str:
     return ""
 
 
+def _env_pair(project_root: Path, name: str = "") -> list[Path]:
+    """The readable and locked files of an environment (of the active one if no name)."""
+    base = f".env.{name}" if name else ".env"
+    return [project_root / base, project_root / f"{base}.vault"]
+
+
+def _existing(paths: list[Path]) -> list[Path]:
+    return [p for p in paths if p.exists()]
+
+
+def _modified(paths: list[Path]) -> int:
+    """When the newest of these files changed (0 if there are none)."""
+    return max((p.stat().st_mtime_ns for p in paths), default=0)
+
+
+def _copy_as(files: list[Path], project_root: Path, name: str) -> str:
+    """Copy files to the environment ``name``. Returns the name of the first copy."""
+    copies = []
+    for path in files:
+        dest = _env_pair(project_root, name)[path.name.endswith(".vault")]
+        shutil.copy2(str(path), str(dest))
+        copies.append(dest.name)
+    return copies[0]
+
+
+def _back_up(files: list[Path], project_root: Path, label: str = "") -> str:
+    """Copy files to ``.env[.<label>].backup``, never over an earlier backup."""
+    base = f"{label}.backup" if label else "backup"
+    name, n = base, 1
+    while _existing(_env_pair(project_root, name)):
+        n += 1
+        name = f"{base}-{n}"
+    saved = _copy_as(files, project_root, name)
+    logger.info("Backed up %s → %s", files[0].name, saved)
+    return saved
+
+
+def _remove(path: Path) -> None:
+    """Remove a superseded copy. Readable ones are overwritten first."""
+    from devops_control_plane.core.services.vault.core import _secure_delete
+
+    if path.name.endswith(".vault"):
+        path.unlink()
+    else:
+        _secure_delete(path)
+
+
+def _default_env(project_root: Path) -> str:
+    """The default environment in project.yml (empty if there is none)."""
+    from devops_control_plane.core.config.loader import ConfigError, load_project
+
+    try:
+        project = load_project(project_root / "project.yml")
+    except ConfigError:
+        return ""
+    return next((e.name.strip().lower() for e in project.environments if e.default), "")
+
+
+def _save_unnamed(project_root: Path, new_name: str) -> str:
+    """Save .env before the first switch, when its environment isn't known.
+
+    Returns the name of the copy, or empty when there was nothing to save.
+    """
+    live = _existing(_env_pair(project_root))
+    others = [p for p in project_root.glob(".env.*") if p.is_file() and p not in live]
+    saved_contents = {p.read_bytes() for p in others}
+    if all(p.read_bytes() in saved_contents for p in live):
+        return ""
+
+    default = _default_env(project_root)
+    if default and default != new_name and not _existing(_env_pair(project_root, default)):
+        return _copy_as(live, project_root, default)
+    return _back_up(live, project_root)
+
+
+def _save_active(project_root: Path, current: str) -> str:
+    """Save .env under the name of the active environment.
+
+    ``.env`` and ``.env.<current>`` start as copies, but both can be edited: the
+    dashboard edits the second one. The newest wins. If both changed since the
+    last switch, the other is backed up.
+
+    Returns the name of the backup, or empty when none was needed.
+    """
+    live = _existing(_env_pair(project_root))
+    named = _existing(_env_pair(project_root, current))
+    if not live:
+        return ""
+
+    last_switch = (project_root / _ACTIVE_MARKER).stat().st_mtime_ns
+    keep_named = _modified(named) > _modified(live)
+    kept, dropped = (named, live) if keep_named else (live, named)
+
+    backup = ""
+    if _modified(dropped) > last_switch:
+        contents = {p.read_bytes() for p in kept}
+        if any(p.read_bytes() not in contents for p in dropped):
+            backup = _back_up(dropped, project_root, current)
+
+    if not keep_named:
+        _copy_as(live, project_root, current)
+        # A readable copy must not outlive the lock, nor the reverse.
+        for path, live_path in zip(
+            _env_pair(project_root, current), _env_pair(project_root), strict=True,
+        ):
+            if path.exists() and not live_path.exists():
+                _remove(path)
+    return backup
+
+
 def activate_env(
     project_root: Path,
     new_name: str,
@@ -152,6 +262,9 @@ def activate_env(
     vault_module: object | None = None,
 ) -> dict:
     """Swap .env files to make a different environment active.
+
+    No change is ever discarded: what can't be saved under the name of an
+    environment is kept in a ``.backup`` file.
 
     Flow:
         1. Save current .env → .env.<old_active>
@@ -162,6 +275,11 @@ def activate_env(
     Args:
         vault_module: The vault module providing _vault_path_for.
                       Passed in to avoid circular imports.
+
+    Returns:
+        Dict with ``success``, ``previous``, ``active`` and ``state``, plus
+        ``saved_as`` (name given to .env on the first switch) and ``backup``
+        when they apply. Dict with ``error`` when nothing was changed.
     """
     if not new_name:
         return {"error": "Missing environment name"}
@@ -172,57 +290,51 @@ def activate_env(
     if current == new_name:
         return {"error": f"Already active: {new_name}"}
 
-    env_path = project_root / ".env"
-    env_vault = project_root / ".env.vault"
-    new_env = project_root / f".env.{new_name}"
-    new_vault = project_root / f".env.{new_name}.vault"
+    env_path, env_vault = _env_pair(project_root)
+    target = _existing(_env_pair(project_root, new_name))
 
     # Target environment must exist (as .env.<name> or .env.<name>.vault)
-    if not new_env.exists() and not new_vault.exists():
+    if not target:
         return {"error": f"No .env.{new_name} or .env.{new_name}.vault found"}
 
     # Step 1: Save current .env → .env.<current>
-    if current and env_path.exists():
-        dest = project_root / f".env.{current}"
-        shutil.copy2(str(env_path), str(dest))
-        logger.info("Saved .env → .env.%s", current)
+    saved_as, backups = "", []
+    if current:
+        backups.append(_save_active(project_root, current))
+    else:
+        saved_as = _save_unnamed(project_root, new_name)
 
-    if current and env_vault.exists():
-        dest_vault = project_root / f".env.{current}.vault"
-        shutil.copy2(str(env_vault), str(dest_vault))
-        logger.info("Saved .env.vault → .env.%s.vault", current)
+    # Both versions of the target can't be active: keep the newest, back up the other
+    if len(target) == 2:
+        target.sort(key=lambda p: p.stat().st_mtime_ns)
+        older = target.pop(0)
+        backups.append(_back_up([older], project_root, new_name))
+        _remove(older)
 
     # Step 2: Copy .env.<new> → .env
-    if new_env.exists():
-        shutil.copy2(str(new_env), str(env_path))
-        logger.info("Activated .env.%s → .env", new_name)
-    elif env_path.exists():
-        env_path.unlink()
-
-    if new_vault.exists():
-        shutil.copy2(str(new_vault), str(env_vault))
-        logger.info("Activated .env.%s.vault → .env.vault", new_name)
-    elif env_vault.exists():
-        env_vault.unlink()
+    source = target[0]
+    active_path, other_path = (
+        (env_vault, env_path) if source.name.endswith(".vault") else (env_path, env_vault)
+    )
+    shutil.copy2(str(source), str(active_path))
+    logger.info("Activated %s → %s", source.name, active_path.name)
+    if other_path.exists():
+        _remove(other_path)
 
     # Step 3: Update marker
     marker = project_root / _ACTIVE_MARKER
     marker.write_text(new_name, encoding="utf-8")
 
-    # Determine resulting state
-    if env_path.exists():
-        state = "unlocked"
-    elif env_vault.exists():
-        state = "locked"
-    else:
-        state = "empty"
-
     result = {
         "success": True,
         "previous": current or "(none)",
         "active": new_name,
-        "state": state,
+        "state": "unlocked" if env_path.exists() else "locked",
     }
+    if saved_as:
+        result["saved_as"] = saved_as
+    if any(backups):
+        result["backup"] = ", ".join(filter(None, backups))
     _audit(
         "🔄 Env Activated",
         f"Active environment switched to '{new_name}'",

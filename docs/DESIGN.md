@@ -123,7 +123,7 @@ Handles the complexity of real-world solutions:
 
 The goal is that every capability is accessible from all three interfaces, all
 driving the same core services. Today the dashboard offers the most: the setup
-wizard, chat and vault unlocking, for example, only exist there. `manage.sh` is a
+wizard and chat, for example, only exist there. `manage.sh` is a
 menu for a checkout of this repository.
 
 | Interface | How | Best For |

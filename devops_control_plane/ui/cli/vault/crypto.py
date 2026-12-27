@@ -11,6 +11,12 @@ import click
 from . import vault
 
 
+def _secret_path(file: str) -> Path:
+    """The readable file, whether it or its .vault was given."""
+    path = Path(file).resolve()
+    return path.with_suffix("") if path.suffix == ".vault" else path
+
+
 @vault.command()
 @click.argument("file", type=click.Path(exists=True))
 @click.option("--passphrase", "-p", prompt=True, hide_input=True, help="Encryption passphrase.")
@@ -22,9 +28,9 @@ def lock(ctx: click.Context, file: str, passphrase: str) -> None:
     secret_path = Path(file).resolve()
 
     try:
-        result = lock_vault(secret_path, passphrase)
+        lock_vault(secret_path, passphrase)
         click.secho(f"✅ Locked: {secret_path.name}", fg="green", bold=True)
-        click.echo(f"   Vault file: {result}")
+        click.echo(f"   Vault file: {secret_path.name}.vault")
     except FileNotFoundError as e:
         click.secho(f"❌ {e}", fg="red")
         sys.exit(1)
@@ -34,19 +40,22 @@ def lock(ctx: click.Context, file: str, passphrase: str) -> None:
 
 
 @vault.command()
-@click.argument("file", type=click.Path(exists=True))
+@click.argument("file", type=click.Path())
 @click.option("--passphrase", "-p", prompt=True, hide_input=True, help="Decryption passphrase.")
 @click.pass_context
 def unlock(ctx: click.Context, file: str, passphrase: str) -> None:
-    """Decrypt a vault file (unlock it back to plaintext)."""
+    """Decrypt a vault file (unlock it back to plaintext).
+
+    FILE is the secret file or its vault: .env and .env.vault are the same.
+    """
     from devops_control_plane.core.services.vault import unlock_vault
 
-    vault_path = Path(file).resolve()
+    secret_path = _secret_path(file)
 
     try:
-        result = unlock_vault(vault_path, passphrase)
-        click.secho(f"✅ Unlocked: {vault_path.name}", fg="green", bold=True)
-        click.echo(f"   Plaintext: {result}")
+        unlock_vault(secret_path, passphrase)
+        click.secho(f"✅ Unlocked: {secret_path.name}.vault", fg="green", bold=True)
+        click.echo(f"   Plaintext: {secret_path.name}")
     except FileNotFoundError as e:
         click.secho(f"❌ {e}", fg="red")
         sys.exit(1)
@@ -59,18 +68,21 @@ def unlock(ctx: click.Context, file: str, passphrase: str) -> None:
 
 
 @vault.command()
-@click.argument("file", type=click.Path(exists=True))
+@click.argument("file", type=click.Path())
 @click.pass_context
 def status(ctx: click.Context, file: str) -> None:
     """Check vault status for a secret file."""
     from devops_control_plane.core.services.vault import vault_status
 
-    secret_path = Path(file).resolve()
+    secret_path = _secret_path(file)
     result = vault_status(secret_path)
 
-    state = result.get("state", "unknown")
-    icons = {"locked": "🔒", "unlocked": "🔓", "missing": "❓"}
-    icon = icons.get(state, "❓")
+    if result.get("empty"):
+        icon, state = "❓", "missing"
+    elif result["locked"]:
+        icon, state = "🔒", "locked"
+    else:
+        icon, state = "🔓", "unlocked"
 
     click.secho(f"{icon} {secret_path.name}: {state}", bold=True)
     if result.get("vault_file"):

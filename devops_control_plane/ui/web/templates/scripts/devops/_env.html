@@ -236,11 +236,13 @@
     async function envActivate(envName) {
         try {
             toast(`Activating ${envName}…`, 'info');
-            await api('/vault/activate-env', {
+            const res = await api('/vault/activate-env', {
                 method: 'POST',
                 body: JSON.stringify({ name: envName }),
             });
             toast(`Environment "${envName}" is now active ✅`, 'success');
+            const kept = res.saved_as || res.backup;
+            if (kept) toast(`Previous values kept in ${kept}`, 'info');
             cardInvalidate('env');
             loadEnvCard();
         } catch (e) {

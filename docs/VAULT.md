@@ -29,10 +29,9 @@ controlplane vault detect                # find secret files in the project
 controlplane vault keys                  # list the variables, with masked values
 controlplane vault add-key NAME VALUE    # add a variable to .env
 controlplane vault lock .env             # encrypt it, asks for the passphrase
+controlplane vault status .env           # locked or not
+controlplane vault unlock .env           # restore it
 ```
-
-> **Unlock from the dashboard.** In this version, `controlplane vault unlock` doesn't find the
-> encrypted file.
 
 To back up your secrets or move them to another machine, copy `.env.vault`: it is encrypted, and
 opens with the same passphrase. `controlplane vault export` only prints a copy on the screen.
@@ -47,16 +46,23 @@ With several `environments` in `project.yml`, each one has its own file:
 | `.env.<name>` | The values of one environment, such as `.env.staging` |
 | `.env.active` | The name of the active environment |
 
-Switching saves `.env` under the name of the active environment, then copies the new one over it.
-
-> **Before the first switch, copy `.env` yourself.** Until an environment has been activated once,
-> the control plane doesn't know the name to save `.env` under, and replaces it without a copy.
-
 ```bash
-cp .env .env.development
-controlplane vault activate development
 controlplane vault activate staging
+controlplane vault activate development
 ```
+
+Switching saves `.env` under the name of the active environment, then copies the new one over it. In
+the dashboard, use **DevOps → Environment**.
+
+No change is lost on the way:
+
+- On the first switch, `.env` has no known name yet. It is saved as the default environment of
+  `project.yml` if that file doesn't exist, otherwise as `.env.backup`.
+- If both `.env` and `.env.<name>` changed since the last switch, the newest is used and the other is
+  kept in `.env.<name>.backup`.
+
+> **Version 0.2.0b1 doesn't have these protections.** Copy `.env` to `.env.<name>` yourself before
+> switching, and unlock from the dashboard: `vault unlock` doesn't work there.
 
 ## GitHub secrets
 
