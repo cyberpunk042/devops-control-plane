@@ -388,6 +388,11 @@ class DocusaurusBuilder(PageBuilder):
         # ── Resolve features ──
         user_features = segment.config.get("features", {})
         features = resolve_features(user_features)
+        repo_url = self._detect_repo_url(segment) if features.get("github") else ""
+        if features.get("github") and not repo_url:
+            # Docusaurus refuses to build a link without an address
+            features["github"] = False
+            yield "No repository address: the GitHub link is left out"
         enabled_names = [k for k, v in features.items() if v]
         yield f"Features: {', '.join(enabled_names) or 'none'}"
 
@@ -396,7 +401,6 @@ class DocusaurusBuilder(PageBuilder):
         site_tagline = segment.config.get("tagline", "Documentation")
         base_url = segment.config.get("base_url", f"/pages/site/{segment.name}/")
         site_url = segment.config.get("site_url", "https://example.com")
-        repo_url = self._detect_repo_url(segment) if features.get("github") else ""
         footer_copyright = segment.config.get(
             "footer_copyright",
             "Built with Docusaurus · Managed by DevOps Control Plane",
