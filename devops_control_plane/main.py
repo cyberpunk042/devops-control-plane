@@ -351,6 +351,8 @@ def detect(ctx: click.Context, as_json: bool, no_save: bool) -> None:
 @click.option("--module", "-m", "modules", multiple=True, help="Target specific modules.")
 @click.option("--env", "environment", default=None,
               help="Environment, given to the commands as DCP_ENV (default: the project's).")
+@click.option("--timeout", type=click.IntRange(min=0), default=None, metavar="SECONDS",
+              help="Time given to each command, 0 for no limit (default: the project's, or 300).")
 @click.option("--dry-run", is_flag=True, help="Plan but don't execute.")
 @click.option("--mock", is_flag=True, help="Use mock adapter (no real execution).")
 @click.pass_context
@@ -360,6 +362,7 @@ def run(
     as_json: bool,
     modules: tuple[str, ...],
     environment: str | None,
+    timeout: int | None,
     dry_run: bool,
     mock: bool,
 ) -> None:
@@ -383,6 +386,7 @@ def run(
         dry_run=dry_run,
         mock_mode=mock,
         has_terminal=not as_json,
+        timeout=timeout,
     )
 
     if as_json:

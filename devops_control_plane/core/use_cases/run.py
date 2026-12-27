@@ -79,6 +79,7 @@ def run_automation(
     mock_mode: bool = False,
     registry: AdapterRegistry | None = None,
     has_terminal: bool = True,
+    timeout: int | None = None,
 ) -> RunResult:
     """Execute an automation capability across project modules.
 
@@ -94,6 +95,8 @@ def run_automation(
         registry: Optional pre-configured adapter registry.
         has_terminal: Whether commands that need one, such as a server or a
             console, can run.
+        timeout: Seconds given to each command, 0 for no limit.
+            None = the project's setting.
 
     Returns:
         RunResult with execution report.
@@ -153,6 +156,9 @@ def run_automation(
     plan = build_actions(capability, target_modules, stacks, operation_id)
     result.plan = plan
     result.actions_planned = plan.total_actions
+    limit = project.run.timeout if timeout is None else timeout
+    for action in plan.actions:
+        action.params["timeout"] = limit or None
 
     if plan.total_actions == 0:
         result.error = f"No actions to execute: capability '{capability}' not found in any targeted module's stack."
