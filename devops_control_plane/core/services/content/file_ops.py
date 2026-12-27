@@ -13,7 +13,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from devops_control_plane.core.services import dotenv
 from devops_control_plane.core.services.audit_helpers import make_auditor
+from devops_control_plane.core.services.git.ignore import ignore_contents
 
 logger = logging.getLogger(__name__)
 
@@ -226,6 +228,7 @@ def upload_content_file(
     if tier == "large":
         target_folder = folder / ".large"
         target_folder.mkdir(exist_ok=True)
+        ignore_contents(target_folder)
     else:
         target_folder = folder
 
@@ -357,13 +360,11 @@ def setup_enc_key(
     # Check if key already exists — update it
     found = False
     for i, line in enumerate(lines):
-        stripped = line.strip()
-        if stripped and not stripped.startswith("#") and "=" in stripped:
-            k, _, _ = stripped.partition("=")
-            if k.strip() == "CONTENT_VAULT_ENC_KEY":
-                lines[i] = f"CONTENT_VAULT_ENC_KEY={key_value}"
-                found = True
-                break
+        parsed = dotenv.parse_line(line)
+        if parsed and parsed.key == dotenv.ENC_KEY:
+            lines[i] = dotenv.format_line(dotenv.ENC_KEY, key_value, parsed)
+            found = True
+            break
 
     if not found:
         section_re = re.compile(
@@ -379,14 +380,11 @@ def setup_enc_key(
         if insert_idx is None:
             lines.append("")
             lines.append("# ── Content Vault ──────────────────────────────")
-            lines.append(f"CONTENT_VAULT_ENC_KEY={key_value}")
+            lines.append(dotenv.format_line(dotenv.ENC_KEY, key_value))
         else:
-            lines.insert(insert_idx, f"CONTENT_VAULT_ENC_KEY={key_value}")
+            lines.insert(insert_idx, dotenv.format_line(dotenv.ENC_KEY, key_value))
 
-    final = "\n".join(lines)
-    if not final.endswith("\n"):
-        final += "\n"
-    env_path.write_text(final, encoding="utf-8")
+    dotenv.write_lines(env_path, lines)
 
     logger.info("Set CONTENT_VAULT_ENC_KEY in .env (generated=%s)", generate)
 

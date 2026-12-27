@@ -22,6 +22,7 @@ from __future__ import annotations
 import contextlib
 import logging
 import os
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -64,6 +65,22 @@ def get_remote_url(project_root: Path) -> str:
         return r.stdout.strip() if r.returncode == 0 else ""
     except Exception:
         return ""
+
+
+def get_web_url(project_root: Path) -> str:
+    """The page of the origin remote (empty string if there is none).
+
+    A name or token used to clone is left out: this address gets published.
+    """
+    match = re.fullmatch(
+        r"(?:(https?)://(?:[^/@]*@)?|ssh://(?:[^/@]*@)?|[^/@:]+@)([^/:]+)(:\d+(?=/))?[:/](.+?)(?:\.git)?/?",
+        get_remote_url(project_root),
+    )
+    if not match:
+        return ""
+    scheme, host, port, path = match.groups()
+    # The port of an SSH address isn't the one of the website
+    return f"{scheme or 'https'}://{host}{(port or '') if scheme else ''}/{path}"
 
 
 def find_ssh_key() -> Path | None:

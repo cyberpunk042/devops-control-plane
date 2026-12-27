@@ -102,5 +102,7 @@ def envs_cleanup(ctx: click.Context, name: str,
         sys.exit(1)
 
     click.secho(f"✓ Environment '{name}' cleaned up", fg="green")
-    for msg in result.get("actions", []):
-        click.echo(f"  → {msg}")
+    for name in result["files"]:
+        click.echo(f"  → Deleted {name}")
+    if result["github"]:
+        click.echo("  → Deleted the GitHub environment")

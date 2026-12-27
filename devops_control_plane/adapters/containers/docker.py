@@ -171,6 +171,7 @@ class DockerAdapter(Adapter):
         result = subprocess.run(
             ["docker", *args],
             cwd=ctx.working_dir,
+            env=ctx.command_env,
             capture_output=True,
             text=True,
             timeout=timeout,
@@ -188,6 +189,7 @@ class DockerAdapter(Adapter):
                 command,
                 shell=True,
                 cwd=ctx.working_dir,
+                env=ctx.command_env,
                 capture_output=True,
                 text=True,
                 timeout=timeout,

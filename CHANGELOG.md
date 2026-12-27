@@ -8,10 +8,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `controlplane init` creates `project.yml` from the modules it finds, without the dashboard. `--dry-run`
+  shows what it would write, `--yes` doesn't ask, and an existing file is never replaced
+- `detect` lists the modules it found that `project.yml` doesn't have
+- Commands started by `run` receive the chosen environment as `DCP_ENV`
 - A folder of plain Markdown files is recognized as documentation. `run build` and `run serve` use MkDocs
   when there is a `mkdocs.yml`, and `run lint` works on Markdown
 
+### Security
+- `.env.<name>`, `.env.active`, backups and `.state/` are kept out of git as they are written. In a project
+  that only ignored `.env`, the next `controlplane git commit` included them. If you use environments,
+  check with `git ls-files '.env*' .state .backup` that none was committed
+- Changing the value of a key marked `# local-only` removed the mark, so the key could then be sent to
+  GitHub. The mark, and other comments at the end of the line, now stay
+- Sending keys to a GitHub environment used the values of the active environment instead of its own
+- Secrets are no longer passed to `gh` as arguments, which other users of the computer could see
+- `vault keys` and `infra env` hide values shorter than 12 characters entirely
+
 ### Fixed
+- `secrets set` no longer rewrites `.env` in alphabetical order without its comments and sections
+- A comment at the end of a line in `.env` is no longer read as a part of the value. `CONTENT_VAULT_ENC_KEY`
+  is the exception, so that files already encrypted can still be opened: `vault create` used to write a
+  comment there, and now writes it on the line above
+- `# local-only` after `CONTENT_VAULT_ENC_KEY` is no longer read as a part of the key by the chat, backups
+  and the dashboard. What was encrypted while the key had this mark needs the key written as
+  `CONTENT_VAULT_ENC_KEY="<key>  # local-only"`
+- `git status` works before the first commit
+- `run --env` refuses an environment that isn't in `project.yml`, and defaults to the project's own.
+  `status` marks the active one; its `--env` option did nothing and was removed
+- `quality generate config python` writes a valid `ruff.toml`
+- `pages add` refuses an unknown builder or a missing folder, and `pages remove` an unknown segment
+- `dns generate` refuses what isn't a domain name, and unknown mail providers
+- `secrets generate` says when `ssh-keygen` or `openssl` is missing, instead of crashing
+- `secrets envs cleanup` fails when there is nothing to clean up, or when GitHub refused
+- `testing coverage` says what is missing, such as pytest-cov, and exits with an error
+- `security scan` skips Rust's `target/` and other folders marked as caches
+- The menu of `manage.sh` stays open when a command fails
+- Links in the generated class reports work for headings with a dot
 - Setup wizard: **Auto-Detect Modules** works before `project.yml` exists. It scans the project and adds
   what it finds to the modules you listed, instead of replacing them. It could also show the modules of
   another project

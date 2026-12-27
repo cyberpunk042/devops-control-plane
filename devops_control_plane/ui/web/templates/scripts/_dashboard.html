@@ -113,7 +113,7 @@
         envs.forEach(e => {
             sel.innerHTML += `<option value="${esc(e.name)}"${e.default ? ' selected' : ''}>${esc(e.name)}</option>`;
         });
-        if (current) sel.value = current;
+        if (envs.some(e => e.name === current)) sel.value = current;
     }
 
     // ── 2. Toolchain Status ───────────────────────────────────────────

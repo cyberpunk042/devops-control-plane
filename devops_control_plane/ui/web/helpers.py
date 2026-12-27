@@ -12,7 +12,6 @@ from __future__ import annotations
 import contextlib
 import functools
 import logging
-import os
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -163,25 +162,9 @@ def fresh_env(project_root_path: Path) -> dict:
     This reads the current .env file on each call so test commands
     use the latest values.
     """
-    env = {**os.environ, "TERM": "dumb"}
-    env_file = project_root_path / ".env"
-    if env_file.exists():
-        with open(env_file) as f:
-            for line in f:
-                line = line.strip()
-                if line and not line.startswith("#") and "=" in line:
-                    key, _, value = line.partition("=")
-                    key = key.strip()
-                    value = value.strip()
-                    # Strip surrounding quotes
-                    if (
-                        len(value) >= 2
-                        and value[0] == value[-1]
-                        and value[0] in ('"', "'")
-                    ):
-                        value = value[1:-1]
-                    env[key] = value
-    return env
+    from devops_control_plane.core.services.secrets_ops import fresh_env as svc_fresh_env
+
+    return svc_fresh_env(project_root_path)
 
 
 def gh_repo_flag(project_root_path: Path) -> list:

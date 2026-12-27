@@ -18,6 +18,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from devops_control_plane.core.persistence.state_file import make_state_dir
+
 logger = logging.getLogger(__name__)
 
 # ── Process metadata ────────────────────────────────────────────
@@ -67,7 +69,7 @@ def write_pid_file(project_root: Path, port: int) -> None:
     Stored in ``.state/server.pid`` (gitignored runtime directory).
     """
     path = _pid_path(project_root)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    make_state_dir(path.parent)
     content = f"{os.getpid()}:{port}"
     try:
         path.write_text(content, encoding="utf-8")

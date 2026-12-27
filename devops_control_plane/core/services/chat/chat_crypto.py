@@ -18,6 +18,8 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
+from devops_control_plane.core.services import dotenv
+
 logger = logging.getLogger(__name__)
 
 # Same constants as vault.py
@@ -32,20 +34,13 @@ ENC_PREFIX = "ENC:v1:"
 def _get_enc_key(project_root: Path) -> str:
     """Read CONTENT_VAULT_ENC_KEY from .env.
 
-    Reuses the same logic as backup_common.get_enc_key but inlined
-    to avoid circular imports.
+    Same as backup_common.get_enc_key, which can't be imported here: it would
+    be a circular import.
     """
-    env_path = project_root / ".env"
-    if not env_path.is_file():
-        return ""
     try:
-        for line in env_path.read_text().splitlines():
-            line = line.strip()
-            if line.startswith("CONTENT_VAULT_ENC_KEY="):
-                return line.split("=", 1)[1].strip().strip('"').strip("'")
-    except Exception:
-        pass
-    return ""
+        return dotenv.read(project_root / ".env").get(dotenv.ENC_KEY, "")
+    except (OSError, UnicodeDecodeError):
+        return ""
 
 
 def _derive_key(passphrase: str, salt: bytes) -> bytes:

@@ -118,7 +118,7 @@ def create_segment():  # type: ignore[no-untyped-def]
     try:
         add_segment(_project_root(), seg)
     except ValueError as e:
-        return jsonify({"error": str(e)}), 409
+        return jsonify({"error": str(e)}), 409 if "already exists" in str(e) else 400
 
     return jsonify({"ok": True, "segment": name})
 
@@ -139,7 +139,10 @@ def update_segment_route(name: str):  # type: ignore[no-untyped-def]
 @tracked("pages.segment.deleted")
 def delete_segment_route(name: str):  # type: ignore[no-untyped-def]
     """Remove a segment."""
-    remove_segment(_project_root(), name)
+    try:
+        remove_segment(_project_root(), name)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 404
     return jsonify({"ok": True})
 
 

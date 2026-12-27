@@ -7,10 +7,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from devops_control_plane.core.config.loader import ConfigError, find_project_file, load_project
+from devops_control_plane.core.config.loader import (
+    NO_PROJECT,
+    ConfigError,
+    find_project_file,
+    load_project,
+)
 from devops_control_plane.core.models.project import Project
 from devops_control_plane.core.models.state import ProjectState
 from devops_control_plane.core.persistence.state_file import default_state_path, load_state
+from devops_control_plane.core.services.vault.env_ops import read_active_env
 
 
 @dataclass
@@ -27,7 +33,7 @@ class StatusResult:
     module_count: int = 0
     environment_count: int = 0
     detected_count: int = 0
-    current_environment: str = "dev"
+    current_environment: str = ""
 
     def to_dict(self) -> dict:
         """Convert to a JSON-serializable dictionary."""
@@ -51,6 +57,8 @@ class StatusResult:
                 {"name": e.name, "default": e.default}
                 for e in self.project.environments
             ]
+
+        result["current_environment"] = self.current_environment
 
         if self.state:
             result["state"] = {
@@ -92,10 +100,7 @@ def get_status(config_path: Path | None = None) -> StatusResult:
             config_path = find_project_file()
 
         if config_path is None:
-            result.error = (
-                "No project.yml found. "
-                "Run 'controlplane web' to create one with the setup wizard."
-            )
+            result.error = NO_PROJECT
             return result
 
         project = load_project(config_path)
@@ -115,7 +120,7 @@ def get_status(config_path: Path | None = None) -> StatusResult:
     # Compute summaries
     result.module_count = len(project.modules)
     result.environment_count = len(project.environments)
-    result.current_environment = state.current_environment
+    result.current_environment = read_active_env(result.project_root)
     result.detected_count = sum(
         1 for ms in state.modules.values() if ms.detected
     )
@@ -142,7 +147,7 @@ def get_capabilities(
     if config_path is None:
         config_path = find_project_file(project_root)
     if config_path is None:
-        return {"error": "No project.yml found"}
+        return {"error": NO_PROJECT}
 
     project = load_project(config_path)
     stacks = discover_stacks()

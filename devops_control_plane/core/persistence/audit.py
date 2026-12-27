@@ -18,6 +18,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from devops_control_plane.core.persistence.state_file import make_state_dir
+
 logger = logging.getLogger(__name__)
 
 # Default audit directory
@@ -76,7 +78,7 @@ class AuditWriter:
         Args:
             entry: The entry to write.
         """
-        self._path.parent.mkdir(parents=True, exist_ok=True)
+        make_state_dir(self._path.parent)
 
         data = entry.model_dump(mode="json")
         line = json.dumps(data, ensure_ascii=False) + "\n"

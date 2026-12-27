@@ -137,12 +137,14 @@ def coverage(ctx: click.Context, as_json: bool) -> None:
 
     if as_json:
         click.echo(json.dumps(result, indent=2))
+        if not result.get("ok"):
+            sys.exit(1)
         return
 
     if not result.get("ok"):
         click.secho("❌ Coverage analysis failed", fg="red")
         click.echo(f"   {result.get('output', '')}")
-        return
+        sys.exit(1)
 
     pct = result.get("coverage_percent")
     if pct is not None:

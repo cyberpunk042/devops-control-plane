@@ -21,6 +21,7 @@ import tempfile
 from pathlib import Path
 
 from devops_control_plane.core.data import classify_key  # noqa: F401 — re-exported for secrets.*
+from devops_control_plane.core.services import dotenv
 from devops_control_plane.core.services.audit_helpers import make_auditor
 
 logger = logging.getLogger(__name__)
@@ -35,24 +36,7 @@ _audit = make_auditor("secrets")
 
 def fresh_env(project_root: Path) -> dict:
     """Build subprocess env with fresh .env values."""
-    env = {**os.environ, "TERM": "dumb"}
-    env_file = project_root / ".env"
-    if env_file.exists():
-        with open(env_file) as f:
-            for line in f:
-                line = line.strip()
-                if line and not line.startswith("#") and "=" in line:
-                    key, _, value = line.partition("=")
-                    key = key.strip()
-                    value = value.strip()
-                    if (
-                        len(value) >= 2
-                        and value[0] == value[-1]
-                        and value[0] in ('"', "'")
-                    ):
-                        value = value[1:-1]
-                    env[key] = value
-    return env
+    return {**os.environ, "TERM": "dumb", **dotenv.read(project_root / ".env")}
 
 
 def gh_repo_flag(project_root: Path) -> list:
@@ -74,26 +58,7 @@ def env_path_for(project_root: Path, env_name: str = "") -> Path:
 
 def read_env_values(env_path: Path) -> dict[str, str]:
     """Read raw key=value pairs from .env file."""
-    if not env_path.exists():
-        return {}
-    values: dict[str, str] = {}
-    for line in env_path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        if "# local-only" in line:
-            line = line[: line.index("# local-only")].rstrip()
-        key, _, value = line.partition("=")
-        key = key.strip()
-        value = value.strip()
-        if (
-            len(value) >= 2
-            and value[0] == value[-1]
-            and value[0] in ('"', "'")
-        ):
-            value = value[1:-1]
-        values[key] = value
-    return values
+    return dotenv.read(env_path)
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -103,7 +68,7 @@ def read_env_values(env_path: Path) -> dict[str, str]:
 
 def gh_status() -> dict:
     """Get gh CLI status (installed, authenticated)."""
-    result = {"installed": False, "authenticated": False}
+    result: dict = {"installed": False, "authenticated": False}
 
     if not shutil.which("gh"):
         return result
@@ -118,6 +83,11 @@ def gh_status() -> dict:
             timeout=10,
         )
         result["authenticated"] = auth_check.returncode == 0
+        version = subprocess.run(
+            ["gh", "--version"], capture_output=True, text=True, timeout=10,
+        ).stdout.split()
+        if version[:2] == ["gh", "version"]:
+            result["version"] = version[2]
     except Exception:
         pass
 
@@ -167,6 +137,14 @@ def gh_auto_detect(project_root: Path) -> dict:
 # ═══════════════════════════════════════════════════════════════════
 
 
+# Command and package needed by each type of key
+_KEY_TOOLS = {
+    "ssh-ed25519": ("ssh-keygen", "openssh-client"),
+    "ssh-rsa": ("ssh-keygen", "openssh-client"),
+    "cert-selfsigned": ("openssl", "openssl"),
+}
+
+
 def generate_key(
     gen_type: str = "password",
     length: int = 32,
@@ -190,6 +168,10 @@ def generate_key(
         value = _secrets.token_urlsafe(length)
         result["value"] = value
         result["meta_tags"] = f"@generated:token @length:{length}"
+
+    elif gen_type in _KEY_TOOLS and not shutil.which(_KEY_TOOLS[gen_type][0]):
+        tool, package = _KEY_TOOLS[gen_type]
+        return {"error": f"{tool} isn't installed (package: {package})"}
 
     elif gen_type in ("ssh-ed25519", "ssh-rsa"):
         key_type = "ed25519" if gen_type == "ssh-ed25519" else "rsa"

@@ -30,6 +30,8 @@ from functools import wraps
 from pathlib import Path
 from typing import Any
 
+from devops_control_plane.core.persistence.state_file import make_state_dir
+
 logger = logging.getLogger(__name__)
 
 
@@ -81,7 +83,7 @@ def _runs_path(project_root: Path) -> Path:
 def _append_run_local(project_root: Path, run_model) -> None:
     """Append a completed run to .state/runs.jsonl."""
     path = _runs_path(project_root)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    make_state_dir(path.parent)
 
     data = run_model.model_dump(mode="json")
     with path.open("a", encoding="utf-8") as f:

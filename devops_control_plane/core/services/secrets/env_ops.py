@@ -13,6 +13,7 @@ import subprocess
 from pathlib import Path
 
 from devops_control_plane.core.services.audit_helpers import make_auditor
+from devops_control_plane.core.services.git.ignore import ensure_ignored
 from devops_control_plane.core.services.secrets.ops import gh_repo_flag
 
 logger = logging.getLogger(__name__)
@@ -153,6 +154,14 @@ def cleanup_environment(
                 "error": "gh CLI unavailable or GITHUB_REPOSITORY not set",
             }
 
+    if results["github"] and not results["github"]["success"]:
+        results["error"] = f"GitHub environment not deleted: {results['github']['error']}"
+        if results["files"]:
+            results["error"] += f" (deleted here: {', '.join(results['files'])})"
+        return results
+    if not results["files"] and not results["github"]:
+        return {"error": f"Nothing to clean up: there is no .env.{env_name}"}
+
     _audit(
         "🧹 Environment Cleaned",
         f"Environment '{env_name}' cleaned up",
@@ -181,6 +190,7 @@ def seed_environments(
             results["skipped"].append(name)
             continue
         if dotenv.exists():
+            ensure_ignored(target)
             shutil.copy2(str(dotenv), str(target))
             logger.info("Seeded .env -> .env.%s", name)
             results["seeded"].append(name)
@@ -191,6 +201,7 @@ def seed_environments(
 
     if default:
         marker = project_root / ".env.active"
+        ensure_ignored(marker)
         marker.write_text(default.strip().lower(), encoding="utf-8")
         results["active"] = default.strip().lower()
 

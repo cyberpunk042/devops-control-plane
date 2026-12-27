@@ -35,6 +35,7 @@ from threading import Lock as ThreadLock, Timer
 from typing import Any
 
 from devops_control_plane.core.services.audit_helpers import make_auditor
+from devops_control_plane.core.services.git.ignore import ensure_ignored
 
 logger = logging.getLogger(__name__)
 
@@ -452,6 +453,7 @@ def unlock_vault(secret_path: Path, passphrase: str) -> dict:
 
     _reset_rate_limit()
 
+    ensure_ignored(secret_path)
     secret_path.write_bytes(plaintext)
 
     with contextlib.suppress(Exception):

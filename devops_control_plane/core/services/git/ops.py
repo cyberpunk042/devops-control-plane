@@ -15,6 +15,7 @@ import subprocess
 from pathlib import Path
 
 from devops_control_plane.core.context import get_project_root
+from devops_control_plane.core.services import dotenv
 from devops_control_plane.core.services.audit_helpers import make_auditor
 
 logger = logging.getLogger(__name__)
@@ -70,20 +71,7 @@ def _read_gh_token_from_dotenv() -> str | None:
         env_file = project_root / ".env"
         if not env_file.exists():
             return None
-        with open(env_file) as f:
-            for line in f:
-                line = line.strip()
-                if line.startswith("GH_TOKEN="):
-                    value = line.partition("=")[2].strip()
-                    # Strip surrounding quotes
-                    if (
-                        len(value) >= 2
-                        and value[0] == value[-1]
-                        and value[0] in ('"', "'")
-                    ):
-                        value = value[1:-1]
-                    if value:
-                        return value
+        return dotenv.read(env_file).get("GH_TOKEN") or None
     except Exception:
         pass
     return None
@@ -112,28 +100,15 @@ def store_gh_token(token: str, project_root: Path | None = None) -> None:
 
     env_file = project_root / ".env"
     try:
-        if env_file.exists():
-            # Read existing content, replace or append GH_TOKEN
-            lines = env_file.read_text().splitlines()
-            found = False
-            for i, line in enumerate(lines):
-                stripped = line.strip()
-                if stripped.startswith("GH_TOKEN="):
-                    lines[i] = f"GH_TOKEN={token}"
-                    found = True
-                    break
-            if not found:
-                # Append under a comment section
-                lines.append("")
-                lines.append("# ── GitHub Token (auto-managed) ──")
-                lines.append(f"GH_TOKEN={token}")
-            env_file.write_text("\n".join(lines) + "\n")
+        if "GH_TOKEN" in dotenv.read(env_file):
+            dotenv.change(env_file, {"GH_TOKEN": token})
         else:
-            # Create .env with just the token
-            env_file.write_text(
-                "# ── GitHub Token (auto-managed) ──\n"
-                f"GH_TOKEN={token}\n"
-            )
+            lines = env_file.read_text(encoding="utf-8").splitlines() if env_file.exists() else []
+            if lines:
+                lines.append("")
+            lines.append("# ── GitHub Token (auto-managed) ──")
+            lines.append(dotenv.format_line("GH_TOKEN", token))
+            dotenv.write_lines(env_file, lines)
         logger.info("Persisted GH_TOKEN to %s", env_file)
     except Exception as exc:
         logger.warning("Could not persist GH_TOKEN to .env: %s", exc)
@@ -265,6 +240,8 @@ def git_status(project_root: Path) -> dict:
 
     # Current branch
     r_branch = run_git("rev-parse", "--abbrev-ref", "HEAD", cwd=root)
+    if r_branch.returncode != 0:  # before the first commit
+        r_branch = run_git("symbolic-ref", "--short", "HEAD", cwd=root)
     branch = r_branch.stdout.strip() if r_branch.returncode == 0 else None
 
     if branch is None:

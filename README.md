@@ -42,14 +42,14 @@ The command is then `~/.venvs/controlplane/bin/controlplane`.
 
 ## Get started
 
-In your project's folder, start the dashboard and open <http://127.0.0.1:8000>:
+In your project's folder:
 
 ```bash
-controlplane web
+controlplane init
 ```
 
-A new project opens on the **Setup** tab. It finds your modules and writes a `project.yml`, the file
-that describes your project. From then on, the command line works too:
+It finds your modules and, once you agree, writes a `project.yml`, the file that describes your
+project. Every command then works:
 
 ```console
 $ controlplane detect
@@ -72,6 +72,9 @@ One command then runs the right tool in every module: `pytest` for Python, `go t
 controlplane run test --dry-run   # show what would run
 controlplane run test             # run it
 ```
+
+`controlplane web` starts the dashboard on <http://127.0.0.1:8000>. Its **Setup** tab can also create or
+change `project.yml`.
 
 The [quick start](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/QUICKSTART.md) goes through this step by step.
 
@@ -107,13 +110,13 @@ The [quick start](https://github.com/cyberpunk042/devops-control-plane/blob/main
 ![Three interfaces call the core services, which read project.yml, write .state and call your tools](https://raw.githubusercontent.com/cyberpunk042/devops-control-plane/main/docs/images/overview.svg)
 
 It uses the tools you already have, such as `git`, `docker` and `pytest`. Your settings stay in
-`project.yml`, and its working data in `.state/`, which you should add to `.gitignore`.
+`project.yml`, and its working data in `.state/`, which git ignores.
 
 ## Commands
 
 | Purpose | Commands |
 |---|---|
-| Project | `detect` `status` `run` `health` `config` `web` |
+| Project | `init` `detect` `status` `run` `health` `config` `web` |
 | Code | `testing` `quality` `packages` `security` `audit` `metrics` `posture` |
 | Delivery | `git` `ci` `docker` `k8s` `terraform` `dns` `infra` |
 | Secrets and files | `vault` `secrets` `content` `backup` |

@@ -28,6 +28,19 @@ controlplane --version
 In your project's folder:
 
 ```bash
+controlplane init
+```
+
+It lists the modules it finds, asks for a name, and writes `project.yml`. `--dry-run` only shows what it
+would write, and `--yes` doesn't ask. An existing file is never replaced.
+
+The [project.yml reference](CONFIGURATION.md) describes every setting. Check the file with
+`controlplane config check`.
+
+<details>
+<summary>With the dashboard</summary>
+
+```bash
 controlplane web
 ```
 
@@ -43,28 +56,7 @@ Open [http://127.0.0.1:8000](http://127.0.0.1:8000). Without a `project.yml`, th
 
 Nothing is saved before **Finish**.
 
-<details>
-<summary>Without the dashboard</summary>
-
-Write `project.yml` yourself. This is enough to start:
-
-```yaml
-name: my-project
-modules:
-  - name: api
-    path: services/api
-```
-
-The [project.yml reference](CONFIGURATION.md) describes every setting. Check the file with
-`controlplane config check`.
-
 </details>
-
-Add the working folder to your `.gitignore`:
-
-```gitignore
-.state/
-```
 
 ## 3. See what was recognised
 

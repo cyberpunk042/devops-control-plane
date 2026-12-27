@@ -32,6 +32,8 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from devops_control_plane.core.persistence.state_file import make_state_dir
+
 logger = logging.getLogger(__name__)
 
 _NOTIF_FILE = ".state/notifications.json"
@@ -77,7 +79,7 @@ def _save_raw(project_root: Path, notifications: list[dict[str, Any]]) -> None:
     Creates ``.state/`` if it does not exist.
     """
     path = project_root / _NOTIF_FILE
-    path.parent.mkdir(parents=True, exist_ok=True)
+    make_state_dir(path.parent)
     payload = {
         "version": 1,
         "notifications": notifications,

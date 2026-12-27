@@ -102,7 +102,25 @@ def get_segment(project_root: Path, name: str) -> SegmentConfig | None:
 
 
 def add_segment(project_root: Path, segment: SegmentConfig) -> None:
-    """Add a new segment to project.yml."""
+    """Add a new segment to project.yml.
+
+    Raises:
+        ValueError: The segment couldn't be built, or its name is taken.
+    """
+    from devops_control_plane.core.services.pages_builders import get_builder, list_builders
+
+    if get_builder(segment.builder) is None:
+        names = ", ".join(b.name for b in list_builders())
+        raise ValueError(f"Unknown builder '{segment.builder}'. Available: {names}")
+    # The folder may not exist yet: a smart folder gathers files, and a custom command
+    # creates its output
+    smart_folders = _load_project_yml(project_root).get("smart_folders") or []
+    virtual = segment.builder == "custom" or any(
+        f.get("name") == segment.source for f in smart_folders
+    )
+    if not virtual and not (project_root / segment.source).is_dir():
+        raise ValueError(f"Source folder not found: {segment.source}")
+
     pages = _get_pages_config(project_root)
     segments = pages.get("segments", [])
 
@@ -141,9 +159,15 @@ def update_segment(project_root: Path, name: str, updates: dict) -> None:
 
 
 def remove_segment(project_root: Path, name: str) -> None:
-    """Remove a segment from project.yml and clean its workspace."""
+    """Remove a segment from project.yml and clean its workspace.
+
+    Raises:
+        ValueError: There is no such segment.
+    """
     pages = _get_pages_config(project_root)
     segments = pages.get("segments", [])
+    if not any(s.get("name") == name for s in segments):
+        raise ValueError(f"Segment '{name}' not found")
     pages["segments"] = [s for s in segments if s.get("name") != name]
     _set_pages_config(project_root, pages)
 

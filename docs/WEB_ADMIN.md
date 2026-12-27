@@ -86,7 +86,7 @@ Complexity and quality scores, dependencies, structure, code health and risks. S
 | History | Every action and scan, by date or topic |
 | Audit Log | Entries of `.state/audit.ndjson` |
 | State, Health, Config | What the control plane knows about the project |
-| Commands | Run a capability, such as `test`, across modules |
+| Commands | See what a capability, such as `test`, would run in each module, or simulate it |
 | Traces | Recorded sequences of actions |
 | Mediator | Internal cache and refresh activity |
 

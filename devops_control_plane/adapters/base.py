@@ -11,6 +11,7 @@ proven across 13 adapters in production.
 
 from __future__ import annotations
 
+import os
 from abc import ABC, abstractmethod
 from typing import Any
 
@@ -39,6 +40,11 @@ class ExecutionContext(BaseModel):
         if self.module_path:
             return f"{self.project_root}/{self.module_path}"
         return self.project_root
+
+    @property
+    def command_env(self) -> dict[str, str]:
+        """Environment variables of the commands, with the chosen environment."""
+        return {**os.environ, "DCP_ENV": self.environment}
 
 
 class Adapter(ABC):

@@ -13,6 +13,7 @@ Pipeline position: discover → parse → graph → render → **report**
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
@@ -31,6 +32,11 @@ from .mermaid_generator import MermaidConfig, render_class_diagram, render_compo
 # ═══════════════════════════════════════════════════════════════════
 #  Public functions
 # ═══════════════════════════════════════════════════════════════════
+
+
+def _anchor(heading: str) -> str:
+    """The anchor GitHub gives a heading: punctuation removed, spaces as hyphens."""
+    return re.sub(r"[^\w\s-]", "", heading.strip().lower()).replace(" ", "-")
 
 
 def format_markdown_report(
@@ -411,8 +417,7 @@ def format_smart_report(
     toc_lines: list[str] = ["## Table of Contents\n"]
     for heading, depth in toc_entries:
         indent = "  " * (depth - 2)
-        anchor = heading.lower().replace(" ", "-").replace("(", "").replace(")", "")
-        toc_lines.append(f"{indent}- [{heading}](#{anchor})")
+        toc_lines.append(f"{indent}- [{heading}](#{_anchor(heading)})")
     toc_lines.append("\n---\n")
     toc_block = "\n".join(toc_lines)
 
@@ -520,8 +525,7 @@ def _generate_toc(sections: list[tuple[str, str]]) -> str:
     """
     lines: list[str] = ["## Table of Contents\n"]
     for heading, _ in sections:
-        anchor = heading.lower().replace(" ", "-")
-        lines.append(f"- [{heading}](#{anchor})")
+        lines.append(f"- [{heading}](#{_anchor(heading)})")
     lines.append("")
     return "\n".join(lines)
 

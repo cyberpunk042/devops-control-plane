@@ -20,6 +20,11 @@ logger = logging.getLogger(__name__)
 # Default config filename
 PROJECT_CONFIG_FILE = "project.yml"
 
+NO_PROJECT = (
+    f"No {PROJECT_CONFIG_FILE} found. Run 'controlplane init' in your project's folder "
+    "to create one, or use the setup wizard of 'controlplane web'."
+)
+
 
 class ConfigError(Exception):
     """Raised when project configuration is invalid or missing."""
@@ -67,10 +72,7 @@ def load_project(path: Path | None = None) -> Project:
         path = find_project_file()
 
     if path is None:
-        raise ConfigError(
-            f"No {PROJECT_CONFIG_FILE} found. "
-            "Run 'controlplane web' to create one with the setup wizard, or specify --config."
-        )
+        raise ConfigError(NO_PROJECT)
 
     if not path.is_file():
         raise ConfigError(f"Config file not found: {path}")

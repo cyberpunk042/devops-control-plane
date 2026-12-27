@@ -233,17 +233,20 @@ def execute_plan(
 def write_audit_entries(
     report: ExecutionReport,
     audit_writer: AuditWriter,
+    environment: str = "",
 ) -> None:
     """Write execution results to the audit ledger.
 
     Args:
         report: Execution report to audit.
         audit_writer: The audit writer instance.
+        environment: Environment the actions ran for.
     """
     entry = AuditEntry(
         operation_id=report.operation_id,
         operation_type=report.automation,
         automation=report.automation,
+        environment=environment,
         status=report.status,
         actions_total=report.total,
         actions_succeeded=report.succeeded,

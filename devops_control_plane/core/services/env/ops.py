@@ -16,6 +16,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
+from devops_control_plane.core.services import dotenv
 from devops_control_plane.core.services.audit_helpers import make_auditor
 
 logger = logging.getLogger(__name__)
@@ -55,36 +56,14 @@ def _parse_env_file(path: Path) -> dict[str, str]:
     except OSError:
         return result
 
-    for line in content.splitlines():
-        line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-
-        # Strip optional 'export'
-        if line.startswith("export "):
-            line = line[7:].strip()
-
-        if "=" not in line:
-            continue
-
-        key, _, value = line.partition("=")
-        key = key.strip()
-        value = value.strip()
-
-        # Remove surrounding quotes
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in ('"', "'"):
-            value = value[1:-1]
-
-        result[key] = value
-
-    return result
+    return dotenv.parse(content)
 
 
 def _redact_value(value: str) -> str:
     """Redact sensitive values for display."""
     if not value:
         return "(empty)"
-    if len(value) <= 4:
+    if len(value) < 12:
         return "****"
     return value[:2] + "****" + value[-2:]
 

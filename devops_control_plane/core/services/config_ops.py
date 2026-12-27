@@ -228,7 +228,7 @@ def save_config(
     header = (
         "# project.yml — Control Plane Configuration\n"
         "#\n"
-        "# Generated/updated by the Setup Wizard.\n"
+        "# Generated/updated by DevOps Control Plane.\n"
         "# Manual edits are welcome.\n\n"
     )
 

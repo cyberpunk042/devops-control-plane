@@ -35,6 +35,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from devops_control_plane.core.persistence.state_file import make_state_dir
+
 logger = logging.getLogger(__name__)
 
 _PENDING_FILE = ".state/pending_audits.json"
@@ -100,7 +102,7 @@ def _load_pending(project_root: Path) -> dict[str, dict[str, Any]]:
 def _save_pending(project_root: Path, pending: dict[str, dict[str, Any]]) -> None:
     """Write the staging dict to disk.  Caller MUST hold ``_file_lock``."""
     path = _pending_path(project_root)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    make_state_dir(path.parent)
     path.write_text(
         json.dumps(pending, default=str, ensure_ascii=False) + "\n",
         encoding="utf-8",

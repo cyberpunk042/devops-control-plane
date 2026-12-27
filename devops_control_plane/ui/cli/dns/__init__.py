@@ -203,6 +203,8 @@ def generate(
 
     if as_json:
         click.echo(json.dumps(result, indent=2))
+        if "error" in result:
+            sys.exit(1)
         return
 
     if "error" in result:

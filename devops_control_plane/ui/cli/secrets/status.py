@@ -31,8 +31,7 @@ def status(ctx: click.Context, as_json: bool) -> None:
         click.echo("  Install: https://cli.github.com/")
         sys.exit(1)
 
-    version = result.get("version", "?")
-    click.echo(f"  gh CLI: {version}")
+    click.echo(f"  gh CLI: {result.get('version', 'installed')}")
 
     if authenticated:
         click.secho("  ✓ Authenticated", fg="green")

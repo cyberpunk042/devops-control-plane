@@ -450,3 +450,9 @@ def test_write_report_json(tmp_path):
     data = json.dumps({"key": "value"})
     write_report(data, out)
     assert json.loads(out.read_text()) == {"key": "value"}
+
+
+def test_anchors_match_the_ones_of_github() -> None:
+    from devops_control_plane.core.data.script_templates.lib.report_formatter import _anchor
+
+    assert _anchor("core.use_cases (4 classes)") == "coreuse_cases-4-classes"

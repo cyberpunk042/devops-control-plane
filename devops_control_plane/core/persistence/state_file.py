@@ -14,6 +14,7 @@ import tempfile
 from pathlib import Path
 
 from devops_control_plane.core.models.state import ProjectState
+from devops_control_plane.core.services.git.ignore import ignore_contents
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +26,13 @@ DEFAULT_STATE_FILE = "current.json"
 def default_state_path(project_root: Path) -> Path:
     """Get the default state file path for a project."""
     return project_root / DEFAULT_STATE_DIR / DEFAULT_STATE_FILE
+
+
+def make_state_dir(folder: Path) -> None:
+    """Create the working folder, ignored by git in every project."""
+    folder.mkdir(parents=True, exist_ok=True)
+    if folder.name == DEFAULT_STATE_DIR:
+        ignore_contents(folder)
 
 
 def load_state(path: Path) -> ProjectState:
@@ -66,7 +74,7 @@ def save_state(state: ProjectState, path: Path) -> None:
     state.touch()
 
     # Ensure parent directory exists
-    path.parent.mkdir(parents=True, exist_ok=True)
+    make_state_dir(path.parent)
 
     # Serialize
     data = state.model_dump(mode="json")
