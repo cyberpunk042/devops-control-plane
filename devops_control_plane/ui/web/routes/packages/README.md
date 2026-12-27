@@ -64,7 +64,7 @@ package_ops.package_outdated(root, manager="pip")
      │
      ├── Dispatch to manager-specific function:
      │   ├── pip  → _pip_outdated(root)
-     │   │   └── sys.executable -m pip list --outdated --format=json
+     │   │   └── {project python} -m pip list --outdated --format=json
      │   │       → parse [{name, version, latest_version, latest_filetype}]
      │   │
      │   ├── npm  → _npm_outdated(root)
@@ -118,7 +118,7 @@ POST /api/packages/install  { manager: "pip" }
      ▼
 package_ops.package_install(root, manager="pip")
      │
-     ├── pip  → sys.executable -m pip install -r requirements.txt
+     ├── pip  → {project python} -m pip install -r requirements.txt
      ├── npm  → npm install
      ├── go   → go mod download
      └── cargo → cargo build
@@ -356,15 +356,10 @@ def _resolve_manager(project_root):
     return detected[0]["id"] if detected else None
 ```
 
-### 2. sys.executable for pip
+### 2. pip in the project's environment
 
-Pip commands use `sys.executable -m pip` instead of bare `pip`
-to ensure the correct Python environment is used:
-
-```python
-def _pip_cmd(*args):
-    return [sys.executable, "-m", "pip"] + list(args)
-```
+pip commands work on the project's virtual environment, not on the one
+that runs the dashboard. See `core/services/packages_svc/README.md`.
 
 ### 3. Enriched Status with Package Lists
 

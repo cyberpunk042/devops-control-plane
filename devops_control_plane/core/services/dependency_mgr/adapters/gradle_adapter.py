@@ -35,6 +35,11 @@ _RE_DEP = re.compile(
 _DEV_CONFIGS = {"testImplementation", "testCompileOnly", "testRuntimeOnly"}
 
 
+def _gradle(directory: Path) -> str:
+    """The project's own Gradle (its wrapper) when there is one."""
+    return "./gradlew" if (directory / "gradlew").is_file() else "gradle"
+
+
 class GradleAdapter(EcosystemAdapter):
     """Ecosystem adapter for Java/Kotlin (Gradle)."""
 
@@ -57,7 +62,8 @@ class GradleAdapter(EcosystemAdapter):
                 lock = "gradle.lockfile" if (directory / "gradle.lockfile").is_file() else None
                 return [ManifestInfo(
                     ecosystem="gradle", manifest_file=filename, manifest_path=".",
-                    lock_file=lock, cli="gradle", cli_available=self.is_available(),
+                    lock_file=lock, cli="gradle",
+                    cli_available=(directory / "gradlew").is_file() or self.is_available(),
                     mtime=path.stat().st_mtime,
                 )]
         return []
@@ -104,15 +110,15 @@ class GradleAdapter(EcosystemAdapter):
                               dev_dependencies=tuple(dev_deps), total=len(deps) + len(dev_deps))
 
     def install_cmd(self, directory: Path, *, dev: bool = False, frozen: bool = True) -> list[str]:
-        return ["gradle", "dependencies", "--no-daemon", "-q"]
+        return [_gradle(directory), "dependencies", "--no-daemon", "-q"]
 
     def update_cmd(self, directory: Path, packages: list[str] | None = None) -> list[str]:
         # Gradle requires build file edits — no native update command
         # Use the dependencies task to at least resolve and report
-        return ["gradle", "dependencies", "--no-daemon", "-q"]
+        return [_gradle(directory), "dependencies", "--no-daemon", "-q"]
 
     def update_single_cmd(self, directory: Path, package: str, version: str | None = None) -> list[str]:
-        return ["gradle", "dependencies", "--no-daemon", "-q"]
+        return [_gradle(directory), "dependencies", "--no-daemon", "-q"]
 
     def snapshot_files(self, directory: Path) -> list[Path]:
         files: list[Path] = []
@@ -123,7 +129,7 @@ class GradleAdapter(EcosystemAdapter):
         return files
 
     def restore_cmd(self, directory: Path) -> list[str]:
-        return ["gradle", "dependencies", "--no-daemon", "-q"]
+        return [_gradle(directory), "dependencies", "--no-daemon", "-q"]
 
     def create_output_parser(self, scope: str) -> GenericParser:
         return GenericParser(scope, "gradle")

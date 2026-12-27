@@ -283,13 +283,13 @@ async function _depLoadTargets() {
         const targets = venvInfo.targets || [];
         if (targets.length <= 1) { bar.style.display = 'none'; return; }
 
-        // Set active target — always sync with server's active venv
+        // Set active target — the project's environment unless another was chosen
         if (!_depActiveTarget || _depActiveTarget === 'null') {
-            _depActiveTarget = venvInfo.active || 'system';
+            _depActiveTarget = venvInfo.default || 'system';
         }
         // Verify the target still exists in the target list
         if (!targets.find(t => t.path === _depActiveTarget)) {
-            _depActiveTarget = venvInfo.active || targets[0]?.path || 'system';
+            _depActiveTarget = venvInfo.default || targets[0]?.path || 'system';
         }
 
         let h = `<span class="dep-target-bar-label">Target:</span>`;
@@ -2276,8 +2276,8 @@ async function _depLoadCard() {
         _depTargetInstalled = installed || {};
         _depInstalledLoaded = Object.keys(_depTargetInstalled).length > 0;
         // Set active target from venv info so _depPkgState labels correctly
-        if (!_depActiveTarget && venvs && venvs.active) {
-            _depActiveTarget = venvs.active;
+        if (!_depActiveTarget && venvs && venvs.default) {
+            _depActiveTarget = venvs.default;
         }
 
         const children = tree.children || [];

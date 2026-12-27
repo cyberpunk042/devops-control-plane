@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Setup wizard: **Auto-Detect Modules** works before `project.yml` exists. It scans the project and adds
   what it finds to the modules you listed, instead of replacing them. It could also show the modules of
   another project
+- `packages install`, `update`, `list`, `outdated` and `audit`, and the dependencies window, work on the
+  Python environment of the project. They used the control plane's own, so the project never got its
+  packages. Without an environment, they say how to create one
+- `packages outdated` no longer lists the project itself when PyPI has another package with its name
+- `packages install` uses the Gradle wrapper of the project, and a command that takes too long is
+  reported instead of crashing
+- Dependencies window: installing or removing packages of another language no longer runs pip
 
 ## [0.2.0b4] - 2026-12-27
 
