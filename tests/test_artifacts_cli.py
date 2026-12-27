@@ -25,7 +25,10 @@ modules:
     path: .
     stack: python
 """
-TOKENS = ("PYPI_TOKEN", "TEST_PYPI_TOKEN", "NPM_TOKEN")
+TOKENS = (
+    "PYPI_TOKEN", "TEST_PYPI_TOKEN", "NPM_TOKEN", "CARGO_REGISTRY_TOKEN", "CRATES_TOKEN", "CARGO_HOME",
+    "GEM_HOST_API_KEY", "XDG_DATA_HOME",
+)
 
 
 @pytest.fixture()
@@ -165,9 +168,65 @@ esac""")
 
 
 def test_destinations_without_a_publisher_arent_offered(root: Path) -> None:
-    (root / "project.yml").write_text(PROJECT.replace("stack: python", "stack: rust"))
-    (root / "Cargo.toml").write_text('[package]\nname = "x"\nversion = "1.0.0"\n')
-    _program(root, "cargo", "exit 0")
-    (root / ".env").write_text("CARGO_REGISTRY_TOKEN=x\n")
+    _program(root, "docker", "exit 0")
     _add_bundle()
-    assert "✗ crates-io  — Not supported yet" in _cli("publish", "bundle").output
+    assert "✗ dockerhub  — Not supported yet" in _cli("publish", "bundle").output
+
+
+def _crate(root: Path, more: str = "") -> None:
+    (root / "project.yml").write_text(PROJECT.replace("stack: python", "stack: rust"))
+    (root / "pyproject.toml").unlink()
+    (root / "Cargo.toml").write_text(f'[package]\nname = "shop"\nversion = "1.2.0"\n{more}')
+    _program(root, "cargo", 'echo "$* token=$CARGO_REGISTRY_TOKEN"; exit $(cat fail 2>/dev/null || echo 0)')
+
+
+def test_publish_a_crate(root: Path) -> None:
+    _crate(root)
+    _add_bundle()
+    _cli("build")
+    assert "✗ crates-io  — Missing: CARGO_REGISTRY_TOKEN" in _cli("publish", "bundle").output
+
+    (root / ".env").write_text("CARGO_REGISTRY_TOKEN=secret  # ours\n")
+    result = _cli("publish", "bundle", "--to", "crates-io", "--yes")
+    assert result.exit_code == 0, result.output
+    assert "publish token=secret" in result.output
+    assert "https://crates.io/crates/shop/1.2.0" in result.output
+    assert "shop-1.2.0.whl" not in result.output, "cargo packs the sources"
+
+    (root / "fail").write_text("101")
+    result = _cli("publish", "bundle", "--to", "crates-io", "--yes")
+    assert result.exit_code == 1 and "cargo publish failed for shop 1.2.0" in result.output
+
+
+def test_a_private_crate_isnt_published(root: Path) -> None:
+    _crate(root, "publish = false\n")
+    (Path.home() / ".cargo").mkdir(exist_ok=True)
+    (Path.home() / ".cargo" / "credentials.toml").write_text("")  # signed in: no token needed
+    _add_bundle()
+    _cli("build")
+    result = _cli("publish", "bundle", "--to", "crates-io", "--yes")
+    assert result.exit_code == 1 and "publish = false" in result.output
+    assert "token=" not in result.output
+
+
+def test_publish_the_gems_of_the_version(root: Path) -> None:
+    (root / "project.yml").write_text(PROJECT.replace("stack: python", "stack: ruby"))
+    (root / "pyproject.toml").unlink()
+    (root / "Gemfile").touch()
+    (root / "shop.gemspec").touch()
+    (root / ".env").write_text("GEM_HOST_API_KEY=secret\n")
+    _program(root, "gem", 'echo "$1 $(basename "$2") key=$GEM_HOST_API_KEY"')
+    _add_bundle("mkdir -p dist; cd dist; touch shop-1.1.0.gem shop-1.2.0.gem shop-1.2.0-x86_64-linux.gem notes.txt")
+    _cli("build")
+    result = _cli("publish", "bundle", "--to", "rubygems", "--version", "1.2.0", "--yes")
+    assert result.exit_code == 0, result.output
+    assert "push shop-1.2.0.gem key=secret" in result.output
+    assert "push shop-1.2.0-x86_64-linux.gem key=secret" in result.output
+    assert "1.1.0" not in result.output and "notes.txt" not in result.output
+
+    # An older one, when asked for
+    result = _cli("publish", "bundle", "--to", "rubygems", "--file", "shop-1.1.0.gem", "--yes")
+    assert result.exit_code == 0 and "push shop-1.1.0.gem" in result.output
+
+    result = _cli("publish", "bundle", "--to", "rubygems", "--version", "9.0.0", "--yes")
+    assert result.exit_code == 1 and "push" not in result.output

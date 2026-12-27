@@ -119,8 +119,8 @@ It uses the tools you already have, such as `git`, `docker` and `pytest`. Your s
 |---|---|
 | Project | `init` `detect` `status` `run` `health` `config` `menu` `web` |
 | Code | `testing` `quality` `packages` `security` `audit` `metrics` `posture` |
-| Delivery | `git` `ci` `docker` `k8s` `terraform` `dns` `infra` |
-| Secrets and files | `vault` `secrets` `content` `backup` `artifacts` |
+| Delivery | `git` `changelog` `artifacts` `ci` `docker` `k8s` `terraform` `dns` `infra` |
+| Secrets and files | `vault` `secrets` `content` `backup` |
 | Documentation | `docs` `pages` |
 | Automation | `scripts` |
 
@@ -134,7 +134,7 @@ It uses the tools you already have, such as `git`, `docker` and `pytest`. Your s
 | [project.yml](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/CONFIGURATION.md) | [Vault and secrets](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/VAULT.md) | [Design](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/DESIGN.md) |
 | [Stacks](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/STACKS.md) | [Content](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/CONTENT.md) | [Adapters](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/ADAPTERS.md) |
 | [Example: several services](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/examples/MULTI_SERVICE.md) | [Documentation sites](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/PAGES.md) | [Development](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/DEVELOPMENT.md) |
-| | [Audit](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/AUDIT.md) and [tool install](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/TOOL_INSTALL.md) | [Changelog](https://github.com/cyberpunk042/devops-control-plane/blob/main/CHANGELOG.md) |
+| | [Releases](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/CHANGELOGS.md), [audit](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/AUDIT.md) and [tool install](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/TOOL_INSTALL.md) | [Changelog](https://github.com/cyberpunk042/devops-control-plane/blob/main/CHANGELOG.md) |
 
 ## Contribute
 

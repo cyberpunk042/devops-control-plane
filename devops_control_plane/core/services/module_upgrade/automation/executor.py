@@ -11,6 +11,8 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
+from devops_control_plane.core.services.yaml_edit import save_yaml
+
 logger = logging.getLogger(__name__)
 
 
@@ -672,15 +674,7 @@ def _mark_step_done(module_name: str, step_id: str, summary: str | None = None) 
                     break
             break
 
-        config_path.write_text(
-            yaml.dump(
-                data,
-                default_flow_style=False,
-                allow_unicode=True,
-                sort_keys=False,
-            ),
-            encoding="utf-8",
-        )
+        save_yaml(config_path, data)
 
         from devops_control_plane.core.services.mediator import get_mediator
         get_mediator().put("posture.modules", cascade=True)

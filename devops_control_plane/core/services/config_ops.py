@@ -13,6 +13,7 @@ from typing import Any
 import yaml
 
 from devops_control_plane.core.services.audit_helpers import make_auditor
+from devops_control_plane.core.services.yaml_edit import save_yaml
 
 logger = logging.getLogger(__name__)
 
@@ -220,11 +221,17 @@ def save_config(
             existing = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
         except Exception:
             existing = {}
-        for k, v in existing.items():
+        # Everything can also be under a "project" key: it stays there
+        nested = existing.get("project")
+        before = nested if isinstance(nested, dict) else existing
+        for k, v in before.items():
             if k not in _wizard_keys and k not in yml:
                 yml[k] = v
+        if "version" not in before and yml["version"] == 1:
+            del yml["version"]  # the default: not worth a line
+        if isinstance(nested, dict):
+            yml = {**{k: v for k, v in existing.items() if k not in yml}, "project": yml}
 
-    # Add a comment header
     header = (
         "# project.yml — Control Plane Configuration\n"
         "#\n"
@@ -233,13 +240,7 @@ def save_config(
     )
 
     try:
-        yaml_content = yaml.dump(
-            yml,
-            default_flow_style=False,
-            sort_keys=False,
-            allow_unicode=True,
-        )
-        config_path.write_text(header + yaml_content, encoding="utf-8")
+        save_yaml(config_path, yml, header=header)
     except Exception as e:
         return {"error": f"Failed to save: {e}"}
 

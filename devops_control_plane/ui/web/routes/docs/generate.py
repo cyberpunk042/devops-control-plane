@@ -29,5 +29,15 @@ def docs_generate_changelog():  # type: ignore[no-untyped-def]
 @docs_bp.route("/docs/generate/readme", methods=["POST"])
 @tracked("docs.readme.generated")
 def docs_generate_readme():  # type: ignore[no-untyped-def]
-    """Generate README.md template."""
-    return jsonify(docs_ops.generate_readme(_project_root()))
+    """Generate README.md template.
+
+    JSON body (optional):
+        write: write the file, unless there is one (default false — returns its content)
+    """
+    from devops_control_plane.core.services.docker_ops import write_generated_file
+
+    root = _project_root()
+    result = docs_ops.generate_readme(root)
+    if (request.get_json(silent=True) or {}).get("write") and "error" not in result:
+        result = write_generated_file(root, result["file"])
+    return jsonify(result), 400 if "error" in result else 200

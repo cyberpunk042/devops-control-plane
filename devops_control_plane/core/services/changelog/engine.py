@@ -1,38 +1,49 @@
 """
-Changelog engine — load, save, and manipulate CHANGELOG.md.
+Changelog engine — read and change CHANGELOG.md.
 
-Operates on the Keep a Changelog format:
-    https://keepachangelog.com/en/1.1.0/
+People write this file by hand, so only the lines concerned change: the rest,
+its headings and its layout stay as they are. Three styles of headings are known,
+and what is added follows that of the file:
 
-All functions are channel-independent (no Flask, no HTTP).
+    ### Added            Keep a Changelog (https://keepachangelog.com)
+    ### Features         tools that write it from Conventional Commits
+    ### ✨ Features      files started by the control plane
+
+The result is read again before it's written, to be sure that it says what it
+should. All functions are channel-independent (no Flask, no HTTP).
 """
 
 from __future__ import annotations
 
+import copy
 import logging
 import re
 import subprocess
+import textwrap
 from datetime import UTC, datetime
 from pathlib import Path
 
 from devops_control_plane.core.services.changelog.models import (
+    CCMessage,
     Changelog,
     ChangelogEntry,
+    ChangelogGroup,
     ChangelogSection,
 )
 from devops_control_plane.core.services.changelog.parser import (
     SECTION_ORDER,
+    cc_bump_type,
     cc_section,
+    normalize_type,
     parse_cc_message,
 )
+from devops_control_plane.core.services.text_file import read_text, replace_text
 
 logger = logging.getLogger(__name__)
 
-_CHANGELOG_FILE = "CHANGELOG.md"
+CHANGELOG_FILE = "CHANGELOG.md"
 
-# ── Standard header for new changelogs ──────────────────────────
-
-_DEFAULT_HEADER = """\
+_HEADER = """\
 # Changelog
 
 All notable changes to this project will be documented in this file.
@@ -41,232 +52,269 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 """
 
-# ── Regex patterns for parsing ──────────────────────────────────
+# The headings of Keep a Changelog, in its order
+_KEEP_TITLES = {
+    "feat": "Added",
+    "changed": "Changed",
+    "deprecated": "Deprecated",
+    "removed": "Removed",
+    "fix": "Fixed",
+    "security": "Security",
+}
 
-# ## [Unreleased]
-# ## [0.2.0] - 2026-03-03
-_VERSION_HEADING_RE = re.compile(
-    r"^##\s+\[(?P<version>[^\]]+)\]"
-    r"(?:\s*-\s*(?P<date>\d{4}-\d{2}-\d{2}))?\s*$",
+_KEYS = {title.lower(): key for key, title in _KEEP_TITLES.items()}
+_KEYS.update({cc_section(key)[1].lower(): key for key in SECTION_ORDER})
+
+# ## [Unreleased]    ## [1.2.0] - 2026-03-03    ## [1.2.0](https://…) (2026-03-03)    ## v1.2.0
+_VERSION_RE = re.compile(
+    r"^#{2,3}\s+(?:\[(?P<linked>[^\]]+)\]|(?P<plain>\S+))(?P<rest>.*)$",
+)
+_DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
+_GROUP_RE = re.compile(r"^###\s+(?P<label>.*?)\s*#*$")
+_ENTRY_RE = re.compile(r"^(?P<bullet> {0,3}[-*+]\s+)(?P<text>\S.*)$")
+_LINK_RE = re.compile(r"^\[[^\]]+\]:\s")
+_FENCE_RE = re.compile(r"^\s*(```|~~~)")
+# A line that isn't the rest of a sentence: a list in the entry, code, a quote, a table
+_BLOCK_RE = re.compile(r"^\s*([-*+]\s|\d+[.)]\s|```|~~~|>|\||#)")
+_UNRELEASED_LINK_RE = re.compile(
+    r"^\[unreleased\]:\s*(?P<base>\S+/compare/)(?P<last>\S+?)\.\.\.(?P<head>\S+)\s*$", re.IGNORECASE,
 )
 
-# ### ✨ Features
-# ### 🐛 Bug Fixes
-_SECTION_HEADING_RE = re.compile(
-    r"^###\s+(?P<emoji>\S+)\s+(?P<title>.+)$",
-)
 
-# - entry text
-# - entry text ⚠️ **BREAKING**
-_ENTRY_RE = re.compile(
-    r"^-\s+(?P<text>.+)$",
-)
-
-# Reverse lookup: (emoji, title) → canonical type key
-_SECTION_REVERSE: dict[str, str] = {}
-for _key in SECTION_ORDER:
-    _emoji, _title = cc_section(_key)
-    _section_label = f"{_emoji} {_title}"
-    _SECTION_REVERSE[_section_label] = _key
-    # Also map just the title (for flexibility)
-    _SECTION_REVERSE[_title] = _key
-# Handle "Other Changes" fallback
-_SECTION_REVERSE["📋 Other Changes"] = "other"
-_SECTION_REVERSE["Other Changes"] = "other"
+class ChangelogError(Exception):
+    """A change that can't be made. The file wasn't touched."""
 
 
 # ═══════════════════════════════════════════════════════════════════
-#  Load / Parse
+#  Read
 # ═══════════════════════════════════════════════════════════════════
 
 
-def load_changelog(project_root: Path) -> Changelog:
-    """Parse CHANGELOG.md into a structured ``Changelog`` object.
+def load_changelog(project_root: Path) -> Changelog | None:
+    """What CHANGELOG.md says, or None if there is no such file."""
+    text = _read(project_root)
+    return None if text is None else parse_changelog(text)
 
-    If the file doesn't exist, returns an empty Changelog with the
-    standard header and an empty ``[Unreleased]`` section.
 
-    Args:
-        project_root: Project root directory.
-
-    Returns:
-        A ``Changelog`` object with header, unreleased, and releases.
-    """
-    path = project_root / _CHANGELOG_FILE
+def _read(project_root: Path) -> str | None:
+    path = project_root / CHANGELOG_FILE
     if not path.is_file():
-        return Changelog(header=_DEFAULT_HEADER)
+        return None
+    try:
+        return read_text(path).replace("\r\n", "\n")
+    except (OSError, UnicodeDecodeError) as e:
+        raise ChangelogError(f"Can't read {CHANGELOG_FILE}: {e}") from e
 
-    content = path.read_text(encoding="utf-8")
-    return _parse_changelog(content)
+
+def _version_of(line: str) -> tuple[str, str] | None:
+    """The version and the date of a heading, if it's that of a version."""
+    match = _VERSION_RE.match(line)
+    if not match:
+        return None
+    name = (match["linked"] or match["plain"]).strip()
+    version = re.sub(r"^v(?=\d)", "", name)
+    if version.lower() != "unreleased" and (
+        not re.match(r"\d+(\.\d+)*", version) or _DATE_RE.match(version)
+    ):
+        return None
+    date = _DATE_RE.search(match["rest"])
+    return version, date.group() if date else ""
 
 
-def _parse_changelog(content: str) -> Changelog:
-    """Parse raw CHANGELOG.md content into structured form."""
-    lines = content.splitlines()
-    header_lines: list[str] = []
-    sections: list[ChangelogSection] = []
-    current_section: ChangelogSection | None = None
-    current_section_key: str = ""
+def _key_of(label: str) -> str:
+    """The type of the entries under a heading: "Added", "Features", "✨ Features"."""
+    title = re.sub(r"^\W+", "", label).lower()
+    return _KEYS.get(title, "other")
 
-    for line in lines:
-        # ── Version heading? ────────────────────────────────────
-        vm = _VERSION_HEADING_RE.match(line)
-        if vm:
-            if current_section is not None:
-                sections.append(current_section)
-            current_section = ChangelogSection(
-                version=vm.group("version"),
-                date=vm.group("date") or "",
-            )
-            current_section_key = ""
+
+def parse_changelog(text: str) -> Changelog:
+    """Read the versions, their groups and their entries."""
+    lines = text.split("\n")
+    changelog = Changelog(lines=lines)
+    section: ChangelogSection | None = None
+    group: ChangelogGroup | None = None
+    entry: ChangelogEntry | None = None
+    margin = 0  # where the text of the entry starts
+    fenced = after_blank = False
+
+    for number, line in enumerate(lines):
+        blank, was_blank = not line.strip(), after_blank
+        after_blank = blank
+        if blank:
             continue
+        indent = len(line) - len(line.lstrip())
+        inside = entry is not None and (indent >= min(margin, 2) if was_blank or fenced else True)
 
-        # ── Section heading? (### emoji Title) ──────────────────
-        sm = _SECTION_HEADING_RE.match(line)
-        if sm and current_section is not None:
-            label = f"{sm.group('emoji')} {sm.group('title')}"
-            current_section_key = _SECTION_REVERSE.get(
-                label,
-                _SECTION_REVERSE.get(sm.group("title"), "other"),
-            )
-            if current_section_key not in current_section.entries:
-                current_section.entries[current_section_key] = []
+        if _FENCE_RE.match(line):
+            fenced = not fenced
+        elif not fenced:
+            if version := _version_of(line):
+                section = ChangelogSection(version[0], number, number + 1, version[1])
+                changelog.sections.append(section)
+                group = entry = None
+                continue
+            if re.match(r"^#{1,2}\s", line) or _LINK_RE.match(line):
+                section = group = entry = None  # another chapter, or the links at the end
+                continue
+            if section is None:
+                continue
+            if match := _GROUP_RE.match(line):
+                group = ChangelogGroup(match["label"], _key_of(match["label"]), number, number + 1)
+                section.groups.append(group)
+                section.end = number + 1
+                entry = None
+                continue
+            match = _ENTRY_RE.match(line)
+            if match and (entry is None or indent < max(margin, 2)):
+                if group is None:
+                    group = ChangelogGroup("", "other", number, number)
+                    section.groups.append(group)
+                margin = len(match["bullet"])
+                entry = ChangelogEntry(match["text"], number, number + 1)
+                group.entries.append(entry)
+                group.end = section.end = number + 1
+                continue
+        if section is None:
             continue
-
-        # ── Entry? (- text) ─────────────────────────────────────
-        em = _ENTRY_RE.match(line)
-        if em and current_section is not None and current_section_key:
-            text = em.group("text")
-            breaking = "⚠️" in text or "**BREAKING**" in text
-
-            # Extract scope from text if present (e.g. "**scope:** text")
-            scope = ""
-            scope_match = re.match(r"\*\*([^*]+)\*\*:\s*(.*)", text)
-            if scope_match:
-                scope = scope_match.group(1)
-
-            entry = ChangelogEntry(
-                text=text,
-                breaking=breaking,
-                scope=scope,
-                section_key=current_section_key,
-            )
-            current_section.entries.setdefault(current_section_key, []).append(entry)
-            continue
-
-        # ── Header (before first ## []) ─────────────────────────
-        if current_section is None:
-            header_lines.append(line)
-        # Other lines (blank lines, notes) are silently absorbed
-
-    # Don't forget the last section
-    if current_section is not None:
-        sections.append(current_section)
-
-    # Separate unreleased from releases
-    header = "\n".join(header_lines).rstrip() + "\n"
-    unreleased = ChangelogSection(version="Unreleased")
-    releases: list[ChangelogSection] = []
-
-    for sec in sections:
-        if sec.is_unreleased:
-            unreleased = sec
+        if inside and entry is not None:
+            entry.end = number + 1
         else:
-            releases.append(sec)
+            entry = None
+        section.end = number + 1
+        if group is not None:
+            group.end = number + 1
 
-    # Ensure header exists
-    if not header.strip():
-        header = _DEFAULT_HEADER
-
-    return Changelog(
-        header=header,
-        unreleased=unreleased,
-        releases=releases,
-    )
+    for section in changelog.sections:
+        for entry in section.entries:
+            entry.text = _entry_text(lines[entry.line:entry.end])
+    return changelog
 
 
-# ═══════════════════════════════════════════════════════════════════
-#  Save / Render
-# ═══════════════════════════════════════════════════════════════════
+def _entry_text(lines: list[str]) -> str:
+    match = _ENTRY_RE.match(lines[0])
+    assert match is not None
+    margin = len(match["bullet"])
+    rest = [line[min(margin, len(line) - len(line.lstrip())):].rstrip() for line in lines[1:]]
+    first = match["text"].rstrip()
+    if any(not line or _BLOCK_RE.match(line) for line in rest):
+        return "\n".join([first, *rest])
+    return " ".join([first, *(line.strip() for line in rest)])
 
 
-def save_changelog(project_root: Path, changelog: Changelog) -> None:
-    """Write a ``Changelog`` object back to CHANGELOG.md.
-
-    Args:
-        project_root: Project root directory.
-        changelog: The changelog to write.
-    """
-    path = project_root / _CHANGELOG_FILE
-    content = _render_changelog(changelog)
-    path.write_text(content, encoding="utf-8")
-    logger.info("Saved %s (%d bytes)", path.name, len(content))
-
-
-def _render_changelog(changelog: Changelog) -> str:
-    """Render a Changelog object to markdown."""
-    lines: list[str] = []
-
-    # Header
-    lines.append(changelog.header.rstrip())
-    lines.append("")
-
-    # Render all sections (Unreleased first, then releases)
-    for section in changelog.all_sections:
-        lines.extend(_render_section(section))
-        lines.append("")
-
-    return "\n".join(lines).rstrip() + "\n"
+def section_as_dict(section: ChangelogSection) -> dict:
+    """A version, ready for JSON."""
+    return {
+        "version": section.version,
+        "date": section.date,
+        "groups": [
+            {
+                "label": group.label,
+                "key": group.key,
+                "items": [{"text": e.text, "breaking": e.breaking} for e in group.entries],
+            }
+            for group in section.groups if group.entries
+        ],
+        "entry_count": len(section.entries),
+        "has_breaking": section.has_breaking,
+    }
 
 
-def _render_section(section: ChangelogSection) -> list[str]:
-    """Render a single version section."""
-    lines: list[str] = []
-
-    # Version heading
-    if section.is_unreleased:
-        lines.append("## [Unreleased]")
-    else:
-        if section.date:
-            lines.append(f"## [{section.version}] - {section.date}")
-        else:
-            lines.append(f"## [{section.version}]")
-
-    lines.append("")
-
-    if section.is_empty:
-        return lines
-
-    # Render subsections in canonical order
-    rendered_keys: set[str] = set()
-    for key in SECTION_ORDER:
-        entries = section.entries.get(key)
-        if not entries:
-            continue
-        rendered_keys.add(key)
-
-        emoji, title = cc_section(key)
-        lines.append(f"### {emoji} {title}")
-        for entry in entries:
-            lines.append(f"- {entry.text}")
-        lines.append("")
-
-    # Render any remaining keys not in SECTION_ORDER (e.g. "other")
-    for key, entries in section.entries.items():
-        if key in rendered_keys or not entries:
-            continue
-        emoji, title = cc_section(key)
-        lines.append(f"### {emoji} {title}")
-        for entry in entries:
-            lines.append(f"- {entry.text}")
-        lines.append("")
-
-    return lines
+def suggested_bump(section: ChangelogSection | None) -> str:
+    """How the version should change, from what is in a section."""
+    return cc_bump_type([
+        CCMessage(type=group.key, scope="", description=entry.text, breaking=entry.breaking)
+        for group in (section.groups if section else []) for entry in group.entries
+    ])
 
 
 # ═══════════════════════════════════════════════════════════════════
-#  Entry manipulation
+#  Write
 # ═══════════════════════════════════════════════════════════════════
+
+
+def _outline(changelog: Changelog) -> list[tuple[str, str, list[tuple[str, list[str]]]]]:
+    """What a changelog says, whatever its layout."""
+    return [
+        (s.version, s.date, [(g.label, [e.text for e in g.entries]) for g in s.groups])
+        for s in changelog.sections
+    ]
+
+
+def _save(project_root: Path, lines: list[str], expected: Changelog) -> None:
+    """Write the file, if it says exactly what is expected."""
+    text = "\n".join(lines).rstrip("\n") + "\n"
+    if _outline(parse_changelog(text)) != _outline(expected):
+        raise ChangelogError(
+            f"{CHANGELOG_FILE} is written in a way that can't be changed safely. "
+            "Nothing was changed: edit it by hand"
+        )
+    path = project_root / CHANGELOG_FILE
+    if path.is_file() and "\r\n" in read_text(path):
+        text = text.replace("\n", "\r\n")
+    replace_text(path, text)
+
+
+def _style(changelog: Changelog) -> str:
+    """How the file writes its headings: "keep", "plain" or "emoji"."""
+    for section in sorted(changelog.sections, key=lambda s: not s.is_unreleased):
+        for group in section.groups:
+            if group.label in _KEEP_TITLES.values():
+                return "keep"
+            if group.key != "other":
+                return "plain" if group.label[0].isalpha() else "emoji"
+    return "emoji"
+
+
+def _heading(changelog: Changelog, key: str) -> tuple[str, list[str]]:
+    """The heading of a type in this file, and all headings in their order."""
+    style = _style(changelog)
+    if style == "keep":
+        return _KEEP_TITLES.get(key, "Changed"), list(_KEEP_TITLES.values())
+
+    def label(name: str) -> str:
+        emoji, title = cc_section(name)
+        return title if style == "plain" else f"{emoji} {title}"
+
+    return label(key), [label(name) for name in SECTION_ORDER]
+
+
+def headings(changelog: Changelog | None) -> dict[str, str]:
+    """The heading of each type of entry in this file."""
+    changelog = changelog or Changelog(lines=[])
+    return {key: _heading(changelog, key)[0] for key in SECTION_ORDER}
+
+
+def _wrap_width(changelog: Changelog) -> int:
+    """The width at which the file wraps its entries. 0 = it doesn't."""
+    return max((
+        len(line)
+        for section in changelog.sections for entry in section.entries
+        if entry.end - entry.line > 1 and "\n" not in entry.text
+        for line in changelog.lines[entry.line:entry.end]
+    ), default=0)
+
+
+def _entry_lines(changelog: Changelog, text: str, bullet: str) -> list[str]:
+    margin = " " * len(bullet)
+    width = _wrap_width(changelog)
+    if width and "\n" not in text:
+        wrapped = textwrap.wrap(
+            text, max(width, 40), initial_indent=bullet, subsequent_indent=margin,
+            break_long_words=False, break_on_hyphens=False,
+        )
+        # A word that starts a line must not become a list or a title
+        if not any(_BLOCK_RE.match(line) for line in wrapped[1:]):
+            return wrapped
+    first, *rest = text.split("\n")
+    return [f"{bullet}{first}", *(f"{margin}{line}".rstrip() for line in rest)]
+
+
+def _clean_text(text: str) -> str:
+    """One paragraph becomes one line. Lists and code in an entry keep theirs."""
+    lines = [line.rstrip() for line in text.strip().split("\n")]
+    if any(not line or _BLOCK_RE.match(line) for line in lines[1:]):
+        return "\n".join(lines)
+    return " ".join(text.split())
 
 
 def format_entry_text(
@@ -275,15 +323,7 @@ def format_entry_text(
     scope: str = "",
     breaking: bool = False,
 ) -> str:
-    """Format a changelog entry line (without the leading ``- ``).
-
-    Args:
-        description: The change description.
-        scope: Optional scope to prefix.
-        breaking: Whether to append the breaking change marker.
-
-    Returns:
-        Formatted entry text.
+    """Write an entry, without its bullet.
 
     Examples::
 
@@ -300,216 +340,286 @@ def format_entry_text(
     return text
 
 
-def add_entry(
-    changelog: Changelog,
-    message: str,
-    *,
-    custom_text: str = "",
-) -> str:
-    """Add a Conventional Commit to the ``[Unreleased]`` section.
+def _insert_block(lines: list[str], at: int, block: list[str]) -> None:
+    """Insert lines with a blank line before and after."""
+    before = [""] if at and lines[at - 1].strip() else []
+    after = [""] if at < len(lines) and lines[at].strip() else []
+    lines[at:at] = [*before, *block, *after]
 
-    Parses the CC message, formats a changelog entry, and inserts it
-    into the correct subsection of ``[Unreleased]``.
 
-    Args:
-        changelog: The changelog to modify (mutated in place).
-        message: The full CC commit message string.
-        custom_text: If provided, overrides the auto-generated entry text.
-            The user can customize what appears in the changelog.
-
-    Returns:
-        The formatted entry text that was added.
-    """
-    parsed = parse_cc_message(message)
-    section_key = parsed.type if parsed.type != "other" else "chore"
-
-    if custom_text:
-        text = custom_text
-        breaking = parsed.breaking
+def _with_unreleased(changelog: Changelog) -> Changelog:
+    """The changelog, with an [Unreleased] section if it had none."""
+    if changelog.unreleased:
+        return changelog
+    lines = list(changelog.lines)
+    if changelog.sections:
+        at = changelog.sections[0].line
     else:
-        text = format_entry_text(
-            parsed.description,
-            scope=parsed.scope,
-            breaking=parsed.breaking,
-        )
-        breaking = parsed.breaking
-
-    entry = ChangelogEntry(
-        text=text,
-        breaking=breaking,
-        scope=parsed.scope,
-        section_key=section_key,
-    )
-
-    changelog.unreleased.entries.setdefault(section_key, []).append(entry)
-    return text
+        # Before the first chapter or the links, or else at the end
+        at = next((
+            i for i, line in enumerate(lines) if re.match(r"^##\s", line) or _LINK_RE.match(line)
+        ), len("\n".join(lines).rstrip().split("\n")))
+    _insert_block(lines, at, ["## [Unreleased]"])
+    return parse_changelog("\n".join(lines))
 
 
-def remove_entry(changelog: Changelog, entry_text: str) -> bool:
-    """Remove an entry from ``[Unreleased]`` by its text.
-
-    Args:
-        changelog: The changelog to modify (mutated in place).
-        entry_text: The exact entry text to remove.
-
-    Returns:
-        True if an entry was found and removed, False otherwise.
-    """
-    for key, entries in changelog.unreleased.entries.items():
-        for i, entry in enumerate(entries):
-            if entry.text == entry_text:
-                entries.pop(i)
-                # Clean up empty section key
-                if not entries:
-                    del changelog.unreleased.entries[key]
-                return True
-    return False
-
-
-def edit_entry(
-    changelog: Changelog,
-    old_text: str,
-    new_text: str,
-) -> bool:
-    """Replace an entry's text in ``[Unreleased]``.
-
-    Args:
-        changelog: The changelog to modify (mutated in place).
-        old_text: The current entry text to find.
-        new_text: The replacement text.
-
-    Returns:
-        True if an entry was found and updated, False otherwise.
-    """
-    for entries in changelog.unreleased.entries.values():
-        for entry in entries:
-            if entry.text == old_text:
-                entry.text = new_text
-                # Update breaking flag based on new text
-                entry.breaking = "⚠️" in new_text or "**BREAKING**" in new_text
-                return True
-    return False
-
-
-# ═══════════════════════════════════════════════════════════════════
-#  Release cutting
-# ═══════════════════════════════════════════════════════════════════
-
-
-def cut_release(
-    changelog: Changelog,
-    version: str,
-    *,
-    date: str = "",
-) -> ChangelogSection:
-    """Move ``[Unreleased]`` entries to a new versioned section.
-
-    Creates a new ``[x.y.z] - date`` section with all entries from
-    ``[Unreleased]``, then resets ``[Unreleased]`` to empty.
-
-    Args:
-        changelog: The changelog to modify (mutated in place).
-        version: The version string (e.g. ``"0.2.0"``).
-        date: Release date as ``YYYY-MM-DD``.
-            Defaults to today (UTC).
-
-    Returns:
-        The newly created release section.
-    """
-    if not date:
-        date = datetime.now(UTC).strftime("%Y-%m-%d")
-
-    # Create release section from current unreleased
-    release = ChangelogSection(
-        version=version,
-        date=date,
-        entries=dict(changelog.unreleased.entries),  # shallow copy
-    )
-
-    # Insert at the top of releases (newest first)
-    changelog.releases.insert(0, release)
-
-    # Reset unreleased
-    changelog.unreleased = ChangelogSection(version="Unreleased")
-
-    logger.info(
-        "Cut release %s (%s) — %d entries",
-        version, date, release.entry_count,
-    )
-    return release
-
-
-# ═══════════════════════════════════════════════════════════════════
-#  Bootstrap — generate initial CHANGELOG.md from git history
-# ═══════════════════════════════════════════════════════════════════
-
-
-def bootstrap_changelog(
-    project_root: Path,
-    *,
-    since_tag: str | None = None,
-    max_commits: int = 200,
-) -> Changelog:
-    """Generate an initial ``Changelog`` from git history.
-
-    Scans git log, parses each commit message as CC, and builds
-    a complete Changelog structure.  If a ``since_tag`` is provided,
-    only commits after that tag are included.  Otherwise, includes
-    up to ``max_commits`` from the entire history.
+def add_entry(
+    project_root: Path, entry_type: str, text: str, *, breaking: bool = False,
+) -> dict:
+    """Add an entry to what isn't released yet. Creates the file if needed.
 
     Args:
         project_root: Project root directory.
-        since_tag: Only include commits after this tag.
-        max_commits: Maximum number of commits to scan.
+        entry_type: A commit type such as "feat" or "fix", or "changed",
+            "deprecated", "removed" or "security".
+        text: The entry.
+        breaking: Mark it as a breaking change.
 
     Returns:
-        A ``Changelog`` object ready to be saved.
+        {"added": bool, "text": str, "heading": str}. An entry that is
+        already there isn't added twice.
     """
-    # ── Get commits from git log ────────────────────────────────
-    cmd = [
-        "git", "log",
-        f"--max-count={max_commits}",
-        "--no-merges",
-        "--pretty=format:%s",
+    text = _clean_text(text)
+    if not text:
+        raise ChangelogError("The entry is empty")
+    content = _read(project_root)
+    changelog = _with_unreleased(parse_changelog(content if content and content.strip() else _HEADER))
+    section = changelog.unreleased
+    assert section is not None
+    if breaking and not ChangelogEntry(text, 0, 0).breaking:
+        text = format_entry_text(text, breaking=True)
+
+    key = normalize_type(entry_type)
+    label, order = _heading(changelog, key)
+    group = next((g for g in section.groups if g.label == label), None) or next(
+        (g for g in section.groups if g.key == key != "other"), None,
+    )
+    if any(entry.text == text for entry in section.entries):
+        return {"added": False, "text": text, "heading": group.label if group else label}
+
+    lines = list(changelog.lines)
+    expected = copy.deepcopy(changelog)
+    new_section = expected.unreleased
+    assert new_section is not None
+    new = ChangelogEntry(text, 0, 0)
+
+    if group:
+        last = group.entries[-1] if group.entries else None
+        bullet = _bullet(changelog, last)
+        new_lines = _entry_lines(changelog, text, bullet)
+        if last:
+            lines[last.end:last.end] = new_lines
+        elif _blank_after_headings(changelog):
+            _insert_block(lines, group.end, new_lines)
+        else:
+            lines[group.end:group.end] = new_lines
+        new_section.groups[section.groups.index(group)].entries.append(new)
+    else:
+        block = [f"### {label}"]
+        if _blank_after_headings(changelog):
+            block.append("")
+        block += _entry_lines(changelog, text, _bullet(changelog, None))
+        # Before the first group that comes after it in the usual order
+        rank = order.index(label) if label in order else len(order)
+        index = next((
+            i for i, g in enumerate(section.groups)
+            if g.label in order and order.index(g.label) > rank
+        ), len(section.groups))
+        at = section.groups[index].line if index < len(section.groups) else section.end
+        _insert_block(lines, at, block)
+        new_section.groups.insert(index, ChangelogGroup(label, key, 0, 0, [new]))
+
+    _save(project_root, lines, expected)
+    return {"added": True, "text": text, "heading": group.label if group else label}
+
+
+def _bullet(changelog: Changelog, near: ChangelogEntry | None) -> str:
+    """The bullet of an entry, or that of the file."""
+    entry = near or next((e for s in changelog.sections for e in s.entries), None)
+    match = _ENTRY_RE.match(changelog.lines[entry.line]) if entry else None
+    return match["bullet"] if match else "- "
+
+
+def _blank_after_headings(changelog: Changelog) -> bool:
+    return any(
+        not changelog.lines[group.line + 1].strip()
+        for section in changelog.sections for group in section.groups
+        if group.label and group.entries
+    )
+
+
+def add_commit(project_root: Path, message: str, *, custom_text: str = "") -> dict:
+    """Add a Conventional Commit to what isn't released yet.
+
+    Args:
+        project_root: Project root directory.
+        message: The full commit message.
+        custom_text: What to write in place of the description of the commit.
+    """
+    commit = parse_cc_message(message)
+    text = custom_text or format_entry_text(commit.description, scope=commit.scope)
+    entry_type = commit.type if commit.type != "other" else "chore"
+    return add_entry(project_root, entry_type, text, breaking=commit.breaking)
+
+
+def _find_entry(project_root: Path, text: str) -> tuple[Changelog, int, int]:
+    """An entry that isn't released yet, by its text: the place of its group, and its own."""
+    changelog = load_changelog(project_root)
+    section = changelog.unreleased if changelog else None
+    if changelog and section:
+        for i, group in enumerate(section.groups):
+            for j, entry in enumerate(group.entries):
+                if entry.text == text.strip():
+                    return changelog, i, j
+    raise ChangelogError("There is no such entry in [Unreleased]")
+
+
+def edit_entry(project_root: Path, old_text: str, new_text: str) -> None:
+    """Replace the text of an entry that isn't released yet."""
+    changelog, i, j = _find_entry(project_root, old_text)
+    new_text = _clean_text(new_text)
+    if not new_text:
+        raise ChangelogError("The entry is empty")
+    expected = copy.deepcopy(changelog)
+    assert changelog.unreleased is not None and expected.unreleased is not None
+    entry = changelog.unreleased.groups[i].entries[j]
+    lines = list(changelog.lines)
+    lines[entry.line:entry.end] = _entry_lines(changelog, new_text, _bullet(changelog, entry))
+    expected.unreleased.groups[i].entries[j].text = new_text
+    _save(project_root, lines, expected)
+
+
+def remove_entry(project_root: Path, text: str) -> None:
+    """Remove an entry that isn't released yet, and its heading if it was the only one."""
+    changelog, i, j = _find_entry(project_root, text)
+    expected = copy.deepcopy(changelog)
+    assert changelog.unreleased is not None and expected.unreleased is not None
+    group = changelog.unreleased.groups[i]
+    entry = group.entries[j]
+    # Text that isn't an entry can also be under the heading: it stays, and so does the heading
+    start, end = entry.line, entry.end
+    if len(group.entries) == 1 and not any(
+        line.strip() for line in changelog.lines[group.line + 1:start] + changelog.lines[end:group.end]
+    ):
+        start, end = min(group.line, start), group.end
+        while start and end < len(changelog.lines) and not (
+            changelog.lines[start - 1].strip() or changelog.lines[end].strip()
+        ):
+            end += 1  # not two blank lines in a row
+        del expected.unreleased.groups[i]
+    else:
+        del expected.unreleased.groups[i].entries[j]
+        if not group.label and not expected.unreleased.groups[i].entries:
+            del expected.unreleased.groups[i]
+    _save(project_root, changelog.lines[:start] + changelog.lines[end:], expected)
+
+
+# ═══════════════════════════════════════════════════════════════════
+#  Release
+# ═══════════════════════════════════════════════════════════════════
+
+
+def release_text(changelog: Changelog, version: str, *, date: str = "") -> str:
+    """The changelog, once what isn't released yet becomes a version.
+
+    The new heading is written as that of the last release, and the links that
+    compare versions, at the end of the file, are brought up to date.
+    """
+    section = changelog.unreleased
+    if section is None or not section.entries:
+        raise ChangelogError(f"Nothing to release: [Unreleased] is empty in {CHANGELOG_FILE}")
+    if changelog.section(version):
+        raise ChangelogError(f"{CHANGELOG_FILE} already has the version {version}")
+    date = date or datetime.now(UTC).strftime("%Y-%m-%d")
+
+    heading = f"## [{version}] - {date}"
+    if changelog.releases:
+        last = changelog.releases[0]
+        line = changelog.lines[last.line].rstrip()
+        if last.date and "](" not in line and "YANKED" not in line.upper() and line.startswith("## "):
+            heading = line.replace(last.version, version, 1).replace(last.date, date, 1)
+
+    lines = list(changelog.lines)
+    for i, line in enumerate(lines):
+        if link := _UNRELEASED_LINK_RE.match(line):
+            tag = f"v{version}" if link["last"].startswith("v") else version
+            lines[i:i + 1] = [
+                f"{line[:line.index(']') + 1]}: {link['base']}{tag}...{link['head']}",
+                f"[{version}]: {link['base']}{link['last']}...{tag}",
+            ]
+            break
+    lines[section.line + 1:section.line + 1] = ["", heading]
+
+    text = "\n".join(lines).rstrip("\n") + "\n"
+    expected = copy.deepcopy(changelog)
+    index = changelog.sections.index(section)
+    released = expected.sections[index]
+    released.version, released.date = version, date
+    expected.sections.insert(index, ChangelogSection("Unreleased", 0, 0))
+    before = [(v if v.lower() != "unreleased" else "Unreleased", d, g) for v, d, g in _outline(expected)]
+    after = [
+        (v if v.lower() != "unreleased" else "Unreleased", d, g)
+        for v, d, g in _outline(parse_changelog(text))
     ]
+    if before != after:
+        raise ChangelogError(
+            f"{CHANGELOG_FILE} is written in a way that can't be changed safely: edit it by hand"
+        )
+    return text
 
-    if since_tag:
-        cmd.append(f"{since_tag}..HEAD")
 
+# ═══════════════════════════════════════════════════════════════════
+#  From the git history
+# ═══════════════════════════════════════════════════════════════════
+
+
+def changelog_from_git(project_root: Path, *, max_commits: int = 200) -> tuple[str, int]:
+    """Write a first changelog from the commits, one section for each version tag.
+
+    Returns:
+        The text, and the number of commits in it.
+    """
     try:
         result = subprocess.run(
-            cmd,
-            cwd=str(project_root),
-            capture_output=True,
-            text=True,
-            timeout=15,
+            ["git", "log", f"--max-count={max_commits}", "--no-merges",
+             "--decorate=short", "--decorate-refs=refs/tags/*", "--pretty=format:%cs%x1f%D%x1f%s"],
+            cwd=str(project_root), capture_output=True, text=True, timeout=15,
         )
-    except (subprocess.TimeoutExpired, FileNotFoundError):
-        logger.warning("Git unavailable for changelog bootstrap")
-        return Changelog(header=_DEFAULT_HEADER)
-
+    except (subprocess.TimeoutExpired, FileNotFoundError) as e:
+        raise ChangelogError(f"Can't read the git history: {e}") from e
     if result.returncode != 0:
-        logger.warning("Git log failed: %s", result.stderr.strip())
-        return Changelog(header=_DEFAULT_HEADER)
+        raise ChangelogError(f"Can't read the git history: {result.stderr.strip()}")
 
-    commit_messages = [
-        line.strip()
-        for line in result.stdout.strip().splitlines()
-        if line.strip()
-    ]
+    versions: list[tuple[str, dict[str, list[str]]]] = [("## [Unreleased]", {})]
+    count = 0
+    for line in result.stdout.splitlines():
+        date, refs, subject = line.split("\x1f", 2)
+        tags = [ref.removeprefix("tag: ") for ref in refs.split(", ") if ref]
+        version = next((t for t in tags if re.match(r"v?\d+(\.\d+)+", t)), None)
+        if version:
+            versions.append((f"## [{version.removeprefix('v')}] - {date}", {}))
+        if not subject.strip():
+            continue
+        commit = parse_cc_message(subject)
+        key = commit.type if commit.type != "other" else "chore"
+        text = format_entry_text(commit.description, scope=commit.scope, breaking=commit.breaking)
+        entries = versions[-1][1].setdefault(key, [])
+        count += 1
+        if text not in entries:
+            entries.append(text)
 
-    if not commit_messages:
-        return Changelog(header=_DEFAULT_HEADER)
+    lines = [_HEADER]
+    for heading, groups in versions:
+        lines += [heading, ""]
+        for key in sorted(groups, key=lambda k: SECTION_ORDER.index(k) if k in SECTION_ORDER else 99):
+            emoji, title = cc_section(key)
+            lines += [f"### {emoji} {title}", *(f"- {text}" for text in groups[key]), ""]
+    return "\n".join(lines).rstrip("\n") + "\n", count
 
-    # ── Build changelog from commits ────────────────────────────
-    changelog = Changelog(header=_DEFAULT_HEADER)
 
-    for msg in commit_messages:
-        add_entry(changelog, msg)
-
-    logger.info(
-        "Bootstrap changelog: %d commits → %d entries",
-        len(commit_messages),
-        changelog.unreleased.entry_count,
-    )
-    return changelog
+def create_changelog(project_root: Path, text: str) -> None:
+    """Write a first changelog. An existing one is never replaced."""
+    path = project_root / CHANGELOG_FILE
+    if path.exists():
+        raise ChangelogError(f"There is already a {CHANGELOG_FILE}. It was left as it is")
+    replace_text(path, text)

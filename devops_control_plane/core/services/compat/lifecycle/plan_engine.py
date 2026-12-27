@@ -22,6 +22,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from devops_control_plane.core.services.yaml_edit import save_yaml
+
 if TYPE_CHECKING:
     from ..analysis.finding import AnalysisResult
     from ..analysis.version_resolver import TargetAssessment
@@ -392,10 +394,7 @@ class PlanEngine:
                 logger.error("Module '%s' not found in project.yml", plan.module_name)
                 return False
 
-            config_path.write_text(
-                yaml.dump(data, default_flow_style=False, allow_unicode=True, sort_keys=False),
-                encoding="utf-8",
-            )
+            save_yaml(config_path, data)
 
             logger.info("Saved plan for '%s' to project.yml", plan.module_name)
             return True

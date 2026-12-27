@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   it listens on a network
 - `controlplane artifacts` finds, adds, builds and publishes what a project distributes, as the dashboard
   does. **+ Target** in the dashboard now works too
+- `controlplane changelog` shows, adds and removes entries of `CHANGELOG.md`, in the style of the file, and
+  `changelog release` dates a version, writes it in the project's files, commits and tags. The dashboard's
+  changelog window does the same
+- `artifacts publish --to crates-io` and `--to rubygems`, also in the dashboard
 - `run --timeout`, or `run.timeout` in `project.yml`, changes the 5 minutes given to each command
 - `controlplane menu` lists every command, asks for what it needs and runs it. `./manage.sh` now opens the
   same menu, whose tests, lint and dashboard entries are no longer simulated
@@ -42,6 +46,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `vault keys` and `infra env` hide values shorter than 12 characters entirely
 
 ### Fixed
+- Adding an entry or committing from the dashboard erased what `CHANGELOG.md` had under headings such as
+  `### Added`. The file is no longer written again as a whole
+- Saving in the dashboard, from the setup wizard to site segments, no longer erases the comments and the
+  layout of `project.yml`
+- Releasing a version from the dashboard only commits the files of the release, and doesn't tag when the
+  commit fails. After a beta, it suggests the next beta
+- **Gen Changelog** and **Gen README** said they had written a file, without writing it, and
+  `docs generate changelog --write` replaced a changelog written by hand
+- The version of a project is read from the right section of `pyproject.toml` and `Cargo.toml`
 - `secrets set` no longer rewrites `.env` in alphabetical order without its comments and sections
 - A comment at the end of a line in `.env` is no longer read as a part of the value. `CONTENT_VAULT_ENC_KEY`
   is the exception, so that files already encrypted can still be opened: `vault create` used to write a
@@ -53,7 +66,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Publishing to PyPI no longer shows the token to other users of the computer, and finds it in `.env`
 - Publishing to npm works with `NPM_TOKEN` alone
 - A GitHub release with missing files is reported as failed
-- Destinations that can't be used yet, such as crates.io, are no longer offered as ready
+- Destinations that can't be used yet, such as Docker Hub, are no longer offered as ready
 - Adding or removing an artifact target keeps the comments of `project.yml`
 - The **Commands** card shows modules whose stack is detected, not only those with a stack in `project.yml`
 - `run` stops everything a command started when its time is up. A server could stay behind

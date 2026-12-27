@@ -11,6 +11,9 @@
      * Open the changelog management modal.
      * Shows unreleased entries, past releases, and management actions.
      */
+    // Texts of the entries shown, for the buttons beside them
+    let _changelogTexts = [];
+
     async function changelogModal() {
         modalOpen({
             title: '📋 Changelog',
@@ -35,6 +38,7 @@
         if (!body) return;
 
         let html = '';
+        _changelogTexts = [];
 
         // ── No CHANGELOG.md — offer bootstrap ──
         if (!data.exists) {
@@ -52,7 +56,7 @@
         }
 
         // ── Unreleased section ──
-        html += _renderChangelogUnreleased(data.unreleased, data.suggested_bump, data.latest_version);
+        html += _renderChangelogUnreleased(data.unreleased, data.suggested_bump, data.suggested_version);
 
         // ── Past releases ──
         if (data.releases && data.releases.length > 0) {
@@ -65,7 +69,10 @@
         body.innerHTML = html;
     }
 
-    function _renderChangelogUnreleased(unreleased, suggestedBump, latestVersion) {
+    let _changelogNext = { version: '', reason: '' };
+
+    function _renderChangelogUnreleased(unreleased, suggestedBump, suggestedVersion) {
+        _changelogNext = { version: suggestedVersion, reason: suggestedBump };
         let html = '<div class="changelog-section changelog-unreleased">';
 
         // Header with actions
@@ -80,20 +87,20 @@
                     ➕ Add Entry
                 </button>
                 ${unreleased.entry_count > 0 ? `
-                    <button class="btn-xs btn-primary" onclick="_changelogCutReleaseModal('${esc(suggestedBump)}', '${esc(latestVersion || '0.0.0')}')" title="Cut a release">
+                    <button class="btn-xs btn-primary" onclick="_changelogCutReleaseModal()" title="Cut a release">
                         🏷️ Release
                     </button>
                 ` : ''}
             </div>
         </div>`;
 
-        if (unreleased.is_empty) {
+        if (!unreleased.entry_count) {
             html += '<div class="changelog-empty-section">No unreleased changes yet.</div>';
         } else {
             // Render entry groups
-            for (const [key, group] of Object.entries(unreleased.entries)) {
+            for (const group of unreleased.groups) {
                 html += `<div class="changelog-group">
-                    <div class="changelog-group-label">${group.label}</div>`;
+                    <div class="changelog-group-label">${esc(group.label)}</div>`;
                 for (const item of group.items) {
                     html += _renderChangelogItem(item, true);
                 }
@@ -104,7 +111,7 @@
             if (unreleased.entry_count > 0) {
                 const bumpColors = { major: 'var(--error)', minor: 'var(--accent)', patch: 'var(--success)' };
                 html += `<div class="changelog-bump-hint">
-                    Suggested bump: <span style="color:${bumpColors[suggestedBump] || 'var(--text-muted)'}; font-weight:600">${suggestedBump}</span>
+                    Next version: <span style="color:${bumpColors[suggestedBump] || 'var(--accent)'}; font-weight:600">${esc(suggestedVersion)}</span> (${esc(suggestedBump)})
                     ${unreleased.has_breaking ? '<span class="changelog-breaking-badge">⚠️ BREAKING</span>' : ''}
                 </div>`;
             }
@@ -124,9 +131,9 @@
                     <span class="changelog-entry-count">${entryCount} ${entryCount === 1 ? 'entry' : 'entries'}</span>
                 </summary>
                 <div class="changelog-release-body">
-                    ${Object.entries(release.entries).map(([key, group]) => `
+                    ${release.groups.map(group => `
                         <div class="changelog-group">
-                            <div class="changelog-group-label">${group.label}</div>
+                            <div class="changelog-group-label">${esc(group.label)}</div>
                             ${group.items.map(item => _renderChangelogItem(item, false)).join('')}
                         </div>
                     `).join('')}
@@ -138,11 +145,11 @@
         const breakingTag = item.breaking ? '<span class="changelog-item-breaking">⚠️</span>' : '';
         let actions = '';
         if (editable) {
-            const safeText = esc(item.text).replace(/'/g, '&#39;');
+            const index = _changelogTexts.push(item.text) - 1;
             actions = `
             <div class="changelog-item-actions">
-                <button class="btn-xs btn-ghost" onclick="_changelogEditEntry('${safeText}')" title="Edit">✏️</button>
-                <button class="btn-xs btn-ghost" onclick="_changelogDeleteEntry('${safeText}')" title="Remove">🗑️</button>
+                <button class="btn-xs btn-ghost" onclick="_changelogEditEntry(${index})" title="Edit">✏️</button>
+                <button class="btn-xs btn-ghost" onclick="_changelogDeleteEntry(${index})" title="Remove">🗑️</button>
             </div>`;
         }
 
@@ -201,6 +208,10 @@
         const sections = [
             { value: 'feat', label: '✨ Features' },
             { value: 'fix', label: '🐛 Bug Fixes' },
+            { value: 'changed', label: '🔄 Changed' },
+            { value: 'deprecated', label: '⏳ Deprecated' },
+            { value: 'removed', label: '🗑️ Removed' },
+            { value: 'security', label: '🔒 Security' },
             { value: 'docs', label: '📝 Documentation' },
             { value: 'perf', label: '⚡ Performance' },
             { value: 'refactor', label: '♻️ Refactoring' },
@@ -262,14 +273,15 @@
         }
     }
 
-    async function _changelogEditEntry(oldText) {
+    async function _changelogEditEntry(index) {
+        const oldText = _changelogTexts[index];
+        _changelogEditing = oldText;
         modalOpen({
             title: '✏️ Edit Entry',
             body: `<div style="display:flex;flex-direction:column;gap:var(--space-sm)">
                 <label style="font-size:0.78rem;font-weight:600;color:var(--text-secondary)">Entry Text</label>
-                <input type="text" id="changelog-edit-text" value="${esc(oldText)}"
-                    style="padding:0.4rem 0.6rem;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:var(--bg-input);color:var(--text-primary);font-family:var(--font-mono);font-size:0.8rem">
-                <input type="hidden" id="changelog-edit-old" value="${esc(oldText)}">
+                <textarea id="changelog-edit-text" rows="4"
+                    style="resize:vertical;padding:0.4rem 0.6rem;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:var(--bg-input);color:var(--text-primary);font-family:var(--font-mono);font-size:0.8rem">${esc(oldText)}</textarea>
             </div>`,
             size: 'default',
             footerButtons: [
@@ -281,8 +293,10 @@
         setTimeout(() => document.getElementById('changelog-edit-text')?.focus(), 100);
     }
 
+    let _changelogEditing = '';
+
     async function _changelogEditEntrySubmit() {
-        const oldText = document.getElementById('changelog-edit-old')?.value || '';
+        const oldText = _changelogEditing;
         const newText = (document.getElementById('changelog-edit-text')?.value || '').trim();
 
         if (!newText) {
@@ -302,7 +316,8 @@
         }
     }
 
-    async function _changelogDeleteEntry(text) {
+    async function _changelogDeleteEntry(index) {
+        const text = _changelogTexts[index];
         if (!confirm(`Remove this entry from [Unreleased]?\n\n${text}`)) return;
 
         try {
@@ -317,29 +332,19 @@
         }
     }
 
-    function _changelogCutReleaseModal(suggestedBump, currentVersion) {
-        // Parse current version and compute next
-        const parts = currentVersion.replace(/^v/, '').split('.').map(Number);
-        let nextVersion;
-        if (suggestedBump === 'major') {
-            nextVersion = `${(parts[0] || 0) + 1}.0.0`;
-        } else if (suggestedBump === 'minor') {
-            nextVersion = `${parts[0] || 0}.${(parts[1] || 0) + 1}.0`;
-        } else {
-            nextVersion = `${parts[0] || 0}.${parts[1] || 0}.${(parts[2] || 0) + 1}`;
-        }
-
-        const today = new Date().toISOString().slice(0, 10);
+    function _changelogCutReleaseModal() {
+        const { version: nextVersion, reason: suggestedBump } = _changelogNext;
+        const today = new Date().toLocaleDateString('en-CA');  // YYYY-MM-DD, of this day here
 
         modalOpen({
             title: '🏷️ Cut Release',
             body: `<div style="display:flex;flex-direction:column;gap:var(--space-md)">
                 <div>
                     <label style="font-size:0.78rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:var(--space-xs)">Version</label>
-                    <input type="text" id="changelog-release-version" value="${nextVersion}"
+                    <input type="text" id="changelog-release-version" value="${esc(nextVersion)}"
                         style="padding:0.5rem 0.75rem;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:var(--bg-input);color:var(--text-primary);font-family:var(--font-mono);font-size:1rem;font-weight:700;width:100%">
                     <div style="font-size:0.68rem;color:var(--text-muted);margin-top:var(--space-xs)">
-                        Suggested: <strong>${suggestedBump}</strong> bump → v${nextVersion}
+                        Suggested: ${esc(nextVersion)} (${esc(suggestedBump)})
                     </div>
                 </div>
                 <div>
@@ -350,14 +355,15 @@
                 <div style="display:flex;flex-direction:column;gap:var(--space-xs)">
                     <label class="git-cc-breaking-label" style="align-self:flex-start">
                         <input type="checkbox" id="changelog-release-bump" checked>
-                        <span>Bump pyproject.toml version</span>
+                        <span>Write the version in the project's files (pyproject.toml, package.json, Cargo.toml)</span>
                     </label>
                     <label class="git-cc-breaking-label" style="align-self:flex-start">
                         <input type="checkbox" id="changelog-release-tag" checked>
                         <span>Create git tag</span>
                     </label>
                     <label class="git-cc-breaking-label" style="align-self:flex-start">
-                        <input type="checkbox" id="changelog-release-commit" checked>
+                        <input type="checkbox" id="changelog-release-commit" checked
+                            onchange="const t = document.getElementById('changelog-release-tag'); t.disabled = !this.checked; if (!this.checked) t.checked = false">
                         <span>Auto-commit changes</span>
                     </label>
                 </div>
@@ -375,7 +381,7 @@
     async function _changelogCutReleaseSubmit() {
         const version = (document.getElementById('changelog-release-version')?.value || '').trim();
         const date = document.getElementById('changelog-release-date')?.value || '';
-        const bumpPyproject = document.getElementById('changelog-release-bump')?.checked ?? true;
+        const bumpFiles = document.getElementById('changelog-release-bump')?.checked ?? true;
         const createTag = document.getElementById('changelog-release-tag')?.checked ?? true;
         const commit = document.getElementById('changelog-release-commit')?.checked ?? true;
 
@@ -393,7 +399,7 @@
                 body: JSON.stringify({
                     version,
                     date,
-                    bump_pyproject: bumpPyproject,
+                    bump: bumpFiles,
                     create_tag: createTag,
                     commit,
                 }),
@@ -401,14 +407,11 @@
 
             modalClose();
 
-            let msg = `Released v${version}`;
+            let msg = `Released ${data.version}`;
             if (data.tag) msg += ` — tagged ${data.tag}`;
-            if (data.commit_hash) msg += ` (${data.commit_hash})`;
+            if (data.commit) msg += ` (${data.commit}), not pushed yet`;
             toast(msg, 'success');
 
-            // Warnings
-            if (data.pyproject_error) toast(`pyproject.toml: ${data.pyproject_error}`, 'warning');
-            if (data.commit_error) toast(`Commit: ${data.commit_error}`, 'warning');
             if (data.tag_error) toast(`Tag: ${data.tag_error}`, 'warning');
 
             cardInvalidate('git');

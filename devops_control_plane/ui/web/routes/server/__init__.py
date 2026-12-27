@@ -12,6 +12,7 @@ import logging
 from flask import Blueprint, current_app, jsonify, request
 
 from devops_control_plane.core.services.events.tracked import tracked
+from devops_control_plane.core.services.yaml_edit import save_yaml
 
 logger = logging.getLogger(__name__)
 
@@ -174,13 +175,7 @@ def server_accept_port():  # type: ignore[no-untyped-def]
             cfg["web"] = {}
         cfg["web"]["port"] = new_port
 
-        yaml_content = yaml.dump(
-            cfg,
-            default_flow_style=False,
-            sort_keys=False,
-            allow_unicode=True,
-        )
-        yml_path.write_text(yaml_content, encoding="utf-8")
+        save_yaml(yml_path, cfg)
     except Exception as e:
         return jsonify({"error": f"Failed to update project.yml: {e}"}), 500
 

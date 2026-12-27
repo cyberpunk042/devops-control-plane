@@ -15,6 +15,7 @@ from pathlib import Path
 import yaml
 
 from devops_control_plane.core.services.scripts.models import ScriptConfig
+from devops_control_plane.core.services.yaml_edit import save_yaml
 
 
 def load_scripts_config(project_root: Path) -> ScriptConfig:
@@ -80,7 +81,4 @@ def save_scripts_config(project_root: Path, config: ScriptConfig) -> None:
         "categories": config.categories,
     }
 
-    yml.write_text(
-        yaml.dump(data, default_flow_style=False, sort_keys=False),
-        encoding="utf-8",
-    )
+    save_yaml(yml, data)

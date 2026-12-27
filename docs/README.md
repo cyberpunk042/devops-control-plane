@@ -18,6 +18,7 @@
 | [Content](CONTENT.md) | Browse, encrypt, optimise and release files |
 | [Artifacts](ARTIFACTS.md) | Build packages, images and bundles, and publish them |
 | [Documentation sites](PAGES.md) | Build and publish a site from your folders |
+| [Changelog and releases](CHANGELOGS.md) | Say what changed, and release a version |
 | [Audit](AUDIT.md) | Layers, scores and findings |
 | [Tool install](TOOL_INSTALL.md) | Install missing tools, and recover from failures |
 

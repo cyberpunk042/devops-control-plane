@@ -27,6 +27,7 @@ from devops_control_plane.core.services.pages_builders import (
     get_builder,
     run_pipeline,
 )
+from devops_control_plane.core.services.yaml_edit import save_yaml
 
 logger = logging.getLogger(__name__)
 
@@ -50,13 +51,8 @@ def _load_project_yml(project_root: Path) -> dict:
 
 
 def _save_project_yml(project_root: Path, data: dict) -> None:
-    """Write back to project.yml preserving comments is not possible
-    with PyYAML, but we keep it clean."""
-    yml_path = project_root / "project.yml"
-    yml_path.write_text(
-        yaml.dump(data, default_flow_style=False, sort_keys=False),
-        encoding="utf-8",
-    )
+    """Write back to project.yml, keeping its comments."""
+    save_yaml(project_root / "project.yml", data)
 
 
 def _get_pages_config(project_root: Path) -> dict:

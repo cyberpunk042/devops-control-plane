@@ -41,6 +41,13 @@ class ArtifactPublishResult:
 class ArtifactPublisher(ABC):
     """Base class for artifact publishers."""
 
+    # Whether the tool makes the package from the sources, and not from what was built
+    packs_itself = False
+
+    def choose(self, names: list[str], version: str) -> list[str]:
+        """Which files of the output folder to publish, unless the person says."""
+        return names
+
     @abstractmethod
     def name(self) -> str:
         """Publisher identifier (e.g. 'github-release')."""

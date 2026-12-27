@@ -97,8 +97,8 @@
         html += `<div style="display:flex;gap:var(--space-sm);margin-top:var(--space-md);flex-wrap:wrap">
             <button class="btn btn-sm btn-secondary" onclick="docsCoverage()" title="Check per-module documentation coverage — which modules have READMEs and doc files">📊 Coverage</button>
             <button class="btn btn-sm btn-secondary" onclick="docsCheckLinks()" title="Scan all markdown files for broken internal links and anchors">🔗 Check Links</button>
-            <button class="btn btn-sm btn-ghost" onclick="docsGenChangelog()" title="Auto-generate CHANGELOG.md from git commit history using conventional commit formatting">📝 Gen Changelog</button>
-            <button class="btn btn-sm btn-ghost" onclick="docsGenReadme()" title="Auto-generate README.md template from project metadata (project.yml)">📄 Gen README</button>
+            <button class="btn btn-sm btn-ghost" onclick="changelogModal()" title="Entries, releases, and a first CHANGELOG.md from the git history">📝 Changelog</button>
+            <button class="btn btn-sm btn-ghost" onclick="docsGenReadme()" title="Write a first README.md from project.yml. An existing one is never replaced">📄 Gen README</button>
         </div>`;
         // ── Missing tools banner ──
         html += '<div id="devops-docs-missing-tools"></div>';
@@ -189,23 +189,12 @@
         }
     }
 
-    async function docsGenChangelog() {
-        toast('Generating changelog…', 'info');
-        try {
-            const data = await api('/docs/generate/changelog', { method: 'POST', body: '{}' });
-            if (data.error) { toast(data.error, 'error'); return; }
-            toast(`Changelog generated (${data.commits||0} commits) ✅`, 'success');
-            cardInvalidate('docs');
-        } catch (e) { toast('Failed: ' + e.message, 'error'); }
-    }
-
     async function docsGenReadme() {
         toast('Generating README…', 'info');
         try {
-            const data = await api('/docs/generate/readme', { method: 'POST', body: '{}' });
-            if (data.error) { toast(data.error, 'error'); return; }
-            toast('README generated ✅', 'success');
+            const data = await api('/docs/generate/readme', { method: 'POST', body: JSON.stringify({ write: true }) });
+            toast(`${data.path} written ✅`, 'success');
             cardInvalidate('docs');
-        } catch (e) { toast('Failed: ' + e.message, 'error'); }
+        } catch (e) { toast(e.message, 'error'); }
     }
 

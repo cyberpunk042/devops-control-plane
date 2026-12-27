@@ -8,6 +8,7 @@ from datetime import UTC
 from pathlib import Path
 
 from devops_control_plane.core.services.audit_helpers import make_auditor
+from devops_control_plane.core.services.yaml_edit import save_yaml
 
 from .generate import (
     _build_env_vars,
@@ -508,14 +509,8 @@ def _load_project_yml(project_root: Path) -> dict:
 
 
 def _save_project_yml(project_root: Path, data: dict) -> None:
-    """Write back to project.yml."""
-    import yaml
-
-    yml_path = project_root / "project.yml"
-    yml_path.write_text(
-        yaml.dump(data, default_flow_style=False, sort_keys=False),
-        encoding="utf-8",
-    )
+    """Write back to project.yml, keeping its comments."""
+    save_yaml(project_root / "project.yml", data)
 
 
 def load_wizard_state(project_root: Path) -> dict:
