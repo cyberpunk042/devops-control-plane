@@ -20,6 +20,7 @@ from .engine import (
     PAGES_WORKSPACE,
     ensure_gitignore,
     get_segment,
+    resolve_source,
 )
 
 
@@ -64,25 +65,14 @@ def build_segment_stream(
         yield {"type": "error", "message": f"Builder '{segment.builder}' not available"}
         return
 
-    source_path = (project_root / segment.source).resolve()
-    if not source_path.is_dir():
-        # Check if this is a standalone smart folder (virtual source)
-        from devops_control_plane.core.services.config_ops import read_config
-        cfg = read_config(project_root).get("config", {})
-        smart_list = cfg.get("smart_folders", [])
-        is_virtual = any(
-            sf.get("name") == segment.source and sf.get("target") == sf.get("name")
-            for sf in smart_list
-        )
-        if not is_virtual:
-            emit_event("pages.build.failed",
-                        summary=f"Build failed: {name} — source not found: {segment.source}",
-                        status="error",
-                        detail={"segment": name, "error": f"source not found: {segment.source}"})
-            yield {"type": "error", "message": f"Source not found: {segment.source}"}
-            return
-        # Virtual source — builder will stage from smart folder sources
-        source_path = project_root / segment.source
+    source_path = resolve_source(project_root, segment)
+    if source_path is None:
+        emit_event("pages.build.failed",
+                    summary=f"Build failed: {name} — source not found: {segment.source}",
+                    status="error",
+                    detail={"segment": name, "error": f"source not found: {segment.source}"})
+        yield {"type": "error", "message": f"Source not found: {segment.source}"}
+        return
 
     segment.source = str(source_path)
     workspace = project_root / PAGES_WORKSPACE / name

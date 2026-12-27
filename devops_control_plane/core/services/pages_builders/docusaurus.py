@@ -94,7 +94,8 @@ class DocusaurusBuilder(PageBuilder):
             url = f"http://{host}:{port}"
             DocusaurusBuilder._admin_url_cache = url
             return url
-        except RuntimeError:
+        except (ImportError, RuntimeError):
+            # On the command line: Flask is optional, and there is no server
             return "http://localhost:8000"
 
     # ── Pipeline stages ─────────────────────────────────────────────
@@ -433,7 +434,9 @@ class DocusaurusBuilder(PageBuilder):
                             "title",
                             seg_name.replace("-", " ").replace("_", " ").title(),
                         )
-                        seg_url = f"/pages/site/{seg_name}/"
+                        seg_url = segment.config.get("segment_urls", {}).get(
+                            seg_name, f"/pages/site/{seg_name}/",
+                        )
                         # Use type: 'html' with a raw <a> tag to bypass
                         # Docusaurus SPA router — forces real page load
                         sibling_links.append({

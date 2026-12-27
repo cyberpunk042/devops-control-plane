@@ -178,7 +178,10 @@ Build a single page segment.
 ```bash
 controlplane pages build docs
 controlplane pages build docs --json
+controlplane pages build docs --base-url /my-repo   # to publish at https://me.github.io/my-repo
 ```
+
+Without `--base-url`, the addresses inside the site are those of the dashboard's preview.
 
 **Output example:**
 
@@ -235,7 +238,7 @@ controlplane pages ci --json
 
 ```
 ✅ CI workflow generated
-   Path: .github/workflows/pages.yml
+   Path: .github/workflows/deploy-pages.yml
 ```
 
 ---

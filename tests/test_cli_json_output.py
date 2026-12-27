@@ -41,7 +41,8 @@ def test_pages_build(project: Path, monkeypatch) -> None:
     from devops_control_plane.core.services.pages_builders.base import BuildResult
 
     monkeypatch.setattr(
-        pages_engine, "build_segment", lambda *_: BuildResult(ok=True, segment="docs"),
+        pages_engine, "build_segment",
+        lambda *_, **__: BuildResult(ok=True, segment="docs"),
     )
     config = ["--config", str(project / "project.yml")]
     result = CliRunner().invoke(cli, [*config, "pages", "build", "docs", "--json"])

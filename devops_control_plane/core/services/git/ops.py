@@ -261,8 +261,9 @@ def git_status(project_root: Path) -> dict:
 
     # Dirty state — porcelain v1 for reliable parsing
     r_status = run_git("status", "--porcelain", cwd=root)
+    # Don't strip: a line starts with a space when the change isn't staged
     status_lines = [
-        ln for ln in r_status.stdout.strip().splitlines() if ln.strip()
+        ln for ln in r_status.stdout.splitlines() if ln.strip()
     ] if r_status.returncode == 0 else []
 
     staged = []

@@ -178,8 +178,53 @@ def set_pages_meta(project_root: Path, meta: dict) -> None:
 # ── Build ───────────────────────────────────────────────────────────
 
 
-def build_segment(project_root: Path, name: str) -> BuildResult:
+def resolve_source(project_root: Path, segment: SegmentConfig) -> Path | None:
+    """Folder to build a segment from, or None if there is none.
+
+    A standalone smart folder has no folder of its own: the path returned doesn't
+    exist, and the builder gathers the files from the smart folder's sources.
+    """
+    source = (project_root / segment.source).resolve()
+    if source.is_dir():
+        return source
+
+    from devops_control_plane.core.services.config_ops import read_config
+
+    config = read_config(project_root).get("config", {})
+    for folder in config.get("smart_folders", []):
+        if folder.get("name") == folder.get("target") == segment.source:
+            return project_root / segment.source
+    return None
+
+
+def segment_path(segment: SegmentConfig, root_segment: str | None) -> str:
+    """Folder of a segment in the merged site. Empty for the home page."""
+    if root_segment and segment.name == root_segment:
+        return ""
+    return segment.path.strip("/") or segment.name
+
+
+def _published_urls(project_root: Path, base_url: str) -> dict[str, str]:
+    """Address of each segment on a site published under base_url."""
+    root_segment = get_pages_meta(project_root)["root_segment"]
+    urls = {}
+    for segment in get_segments(project_root):
+        parts = [base_url.strip("/"), segment_path(segment, root_segment)]
+        path = "/".join(part for part in parts if part)
+        urls[segment.name] = f"/{path}/" if path else "/"
+    return urls
+
+
+def build_segment(
+    project_root: Path, name: str, *, base_url: str | None = None,
+) -> BuildResult:
     """Build a single segment using the pipeline model.
+
+    Args:
+        project_root: Project root.
+        name: Segment name.
+        base_url: Path that the merged site is published under, such as "/my-repo",
+            or "" for the top of a domain. None builds for the dashboard's preview.
 
     Returns:
         BuildResult with ok, output_dir, log, duration_ms.
@@ -199,14 +244,18 @@ def build_segment(project_root: Path, name: str) -> BuildResult:
             error=f"Builder '{info.label}' not available (requires: {', '.join(info.requires)})",
         )
 
-    # Resolve source path
-    source_path = (project_root / segment.source).resolve()
-    if not source_path.is_dir():
+    source_path = resolve_source(project_root, segment)
+    if source_path is None:
         return BuildResult(ok=False, segment=name, error=f"Source folder not found: {segment.source}")
 
     segment.source = str(source_path)
     workspace = project_root / PAGES_WORKSPACE / name
     workspace.mkdir(parents=True, exist_ok=True)
+
+    if base_url is not None:
+        urls = _published_urls(project_root, base_url)
+        segment.config.setdefault("base_url", urls[name])
+        segment.config["segment_urls"] = urls
 
     # Run the full pipeline
     result = run_pipeline(builder, segment, workspace)
@@ -296,13 +345,7 @@ def merge_segments(project_root: Path) -> dict:
             errors.append(f"Segment '{seg.name}' output dir missing: {output}")
             continue
 
-        # Determine target path
-        if root_segment and seg.name == root_segment:
-            target = merged_dir
-        else:
-            path = seg.path.strip("/") or seg.name
-            target = merged_dir / path
-
+        target = merged_dir / segment_path(seg, root_segment)
         target.mkdir(parents=True, exist_ok=True)
         shutil.copytree(str(output), str(target), dirs_exist_ok=True)
         merged.append(seg.name)

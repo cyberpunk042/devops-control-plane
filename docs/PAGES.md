@@ -25,7 +25,6 @@ Segments are kept in `project.yml`:
 
 ```yaml
 pages:
-  base_url: /my-project
   deploy_branch: gh-pages
   segments:
     - name: docs
@@ -78,11 +77,20 @@ controlplane pages ci
 This writes `.github/workflows/deploy-pages.yml`. Then choose **GitHub Actions** as the source in the
 repository's Pages settings.
 
+The workflow installs the control plane, builds each segment and merges them, so nothing in `.pages/`
+needs to be committed. If yours was written by version 0.2.0b2 or earlier, run `controlplane pages ci`
+again: it only worked with a committed `.pages/`.
+
 **From your machine:**
 
 ```bash
+controlplane pages build docs --base-url /my-repo   # once for each segment
+controlplane pages merge
 controlplane pages deploy
 ```
+
+`--base-url` is the path of the site: `/my-repo` for `https://me.github.io/my-repo`, or `""` for a
+custom domain. Without it, Docusaurus and Hugo sites only work in the dashboard's preview.
 
 > `deploy` replaces the whole `gh-pages` branch. Don't keep anything else there.
 

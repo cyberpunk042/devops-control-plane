@@ -23,25 +23,35 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Install dependencies
-        run: |
-          # Node.js setup handled by actions/setup-node
+        run: pip install .
+
+      - name: Read the site's address
+        id: pages
+        uses: actions/configure-pages@v5
 
       - name: Build segments
+        env:
+          BASE_URL: ${{ steps.pages.outputs.base_path }}
         run: |
-          mkdir -p _merged
-          cd .pages/docs && npm ci && npm run build
-          cp -r .pages/docs/build/. _merged/docs/
+          controlplane pages build --base-url "$BASE_URL" -- docs
+          controlplane pages build --base-url "$BASE_URL" -- code-docs
+          controlplane pages merge
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: _merged
+          path: .pages/_merged
 
   deploy:
     environment:
