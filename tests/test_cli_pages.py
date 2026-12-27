@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner, Result
 
-from src.main import cli
+from devops_control_plane.main import cli
 
 
 @pytest.fixture
@@ -92,7 +92,7 @@ def test_deploy_reports_the_engine_result(
     project: Path, monkeypatch: pytest.MonkeyPatch,
     outcome: dict, exit_code: int, text: str,
 ) -> None:
-    monkeypatch.setattr("src.core.services.pages_engine.deploy_to_ghpages", lambda _root: outcome)
+    monkeypatch.setattr("devops_control_plane.core.services.pages_engine.deploy_to_ghpages", lambda _root: outcome)
     result = _pages(project, "deploy")
     assert result.exit_code == exit_code
     assert text in result.output

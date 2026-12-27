@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from src.core.config.loader import ConfigError, find_project_file, load_project
+from devops_control_plane.core.config.loader import ConfigError, find_project_file, load_project
 
 
 @pytest.fixture

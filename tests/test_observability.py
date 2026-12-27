@@ -6,25 +6,25 @@ import json
 
 from click.testing import CliRunner
 
-from src.core.observability.health import (
+from devops_control_plane.core.observability.health import (
     ComponentHealth,
     SystemHealth,
     check_circuit_breakers,
     check_retry_queue,
     check_system_health,
 )
-from src.core.observability.metrics import (
+from devops_control_plane.core.observability.metrics import (
     Counter,
     Gauge,
     Histogram,
     MetricsRegistry,
 )
-from src.core.reliability.circuit_breaker import (
+from devops_control_plane.core.reliability.circuit_breaker import (
     CircuitBreakerRegistry,
     CircuitState,
 )
-from src.core.reliability.retry_queue import RetryQueue
-from src.main import cli
+from devops_control_plane.core.reliability.retry_queue import RetryQueue
+from devops_control_plane.main import cli
 
 # ── Health Check Tests ───────────────────────────────────────────────
 
@@ -134,7 +134,7 @@ class TestSystemHealthAggregation:
 
     def test_check_with_none_components(self, monkeypatch):
         """Without a project root only the circuit breakers are auto-built."""
-        monkeypatch.setattr("src.core.context._project_root", None)
+        monkeypatch.setattr("devops_control_plane.core.context._project_root", None)
         health = check_system_health()
         assert health.status == "healthy"
         assert [c.name for c in health.components] == ["circuit_breakers"]

@@ -38,7 +38,7 @@ They are concatenated into a single `<script>` block.
 
 ### API Routes
 ```
-src/ui/web/routes/         ← Flask blueprints
+devops_control_plane/ui/web/routes/         ← Flask blueprints
 ├── content/
 │   ├── browse.py          ← /api/content/list, /api/content/preview
 │   ├── outline.py         ← /api/content/outline, /api/content/glossary
@@ -88,7 +88,7 @@ src/ui/web/routes/         ← Flask blueprints
 These DO NOT exist on the filesystem. They are display paths.
 
 ### Real Paths (when `_smartFolderActive` is null)
-`contentCurrentPath` = `"src/adapters"` (actual filesystem path)
+`contentCurrentPath` = `"devops_control_plane/adapters"` (actual filesystem path)
 These match the project's directory structure.
 
 ### Translation

@@ -20,17 +20,17 @@ modules:
 - description: Domain models, services, and engine
   domain: library
   name: core
-  path: src/core
+  path: devops_control_plane/core
   stack: python-lib
 - description: Tool bindings for git, docker, etc.
   domain: library
   name: adapters
-  path: src/adapters
+  path: devops_control_plane/adapters
   stack: python-lib
 - description: Click-based CLI interface
   domain: ops
   name: cli
-  path: src/ui/cli
+  path: devops_control_plane/ui/cli
   stack: python-cli
   version_plan:
     target: '3.8'
@@ -100,7 +100,7 @@ modules:
 - description: Flask admin web interface
   domain: ops
   name: web
-  path: src/ui/web
+  path: devops_control_plane/ui/web
   stack: python-flask
 - description: Project documentation
   domain: docs
@@ -114,7 +114,7 @@ smart_folders:
   label: Code Documentation
   target: code-docs
   sources:
-  - path: src/
+  - path: devops_control_plane/
     pattern: '**/README.md'
 external:
   ci: github-actions

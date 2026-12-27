@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from src.main import cli
+from devops_control_plane.main import cli
 
 
 @pytest.fixture()
@@ -253,7 +253,7 @@ class TestManageScript:
         script = tmp_path / "manage.sh"
         shutil.copy2(repo / "manage.sh", script)
         shutil.copy2(repo / "project.yml", tmp_path)
-        (tmp_path / "src").symlink_to(repo / "src")
+        (tmp_path / "devops_control_plane").symlink_to(repo / "devops_control_plane")
         python = tmp_path / ".venv" / "bin" / "python"
         python.parent.mkdir(parents=True)
         python.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import yaml
 
-from src.core.services.generators.github_workflow import (
+from devops_control_plane.core.services.generators.github_workflow import (
     _go_ci_job,
     _java_gradle_ci_job,
     _java_maven_ci_job,

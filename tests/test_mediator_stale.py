@@ -21,8 +21,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from src.core.services.mediator.core import QueryMediator
-from src.core.services.mediator.tree import DataTree, TreeRegistration
+from devops_control_plane.core.services.mediator.core import QueryMediator
+from devops_control_plane.core.services.mediator.tree import DataTree, TreeRegistration
 
 # ── Fixtures ───────────────────────────────────────────────────────
 

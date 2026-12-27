@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import pytest
 
-from src.core.services.mediator.registrations.index import (
+from devops_control_plane.core.services.mediator.registrations.index import (
     FileEntry,
     ScanView,
 )
@@ -222,7 +222,7 @@ class TestGetScanView:
 
     def test_returns_none_without_mediator(self) -> None:
         """get_scan_view returns None when mediator isn't initialized."""
-        from src.core.services.mediator.registrations.index import get_scan_view
+        from devops_control_plane.core.services.mediator.registrations.index import get_scan_view
         result = get_scan_view()
         assert result is None
 

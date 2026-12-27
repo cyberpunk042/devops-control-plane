@@ -19,8 +19,8 @@ from collections import Counter
 
 import pytest
 
-from src.core.services.events.models import Event
-from src.core.services.events.store import EventStore
+from devops_control_plane.core.services.events.models import Event
+from devops_control_plane.core.services.events.store import EventStore
 from tests.timeline_system import build_system, make_project
 
 # ══════════════════════════════════════════════════════════════════════

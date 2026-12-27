@@ -13,9 +13,9 @@ from pathlib import Path
 
 import pytest
 
-from src.core.services.mediator.core import QueryMediator
-from src.core.services.mediator.registrations import register_all
-from src.core.services.mediator.tree import DataTree
+from devops_control_plane.core.services.mediator.core import QueryMediator
+from devops_control_plane.core.services.mediator.registrations import register_all
+from devops_control_plane.core.services.mediator.tree import DataTree
 
 # ── Fixtures ───────────────────────────────────────────────────────
 

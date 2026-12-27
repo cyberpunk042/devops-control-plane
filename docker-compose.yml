@@ -2,20 +2,20 @@
 services:
   cli:
     build:
-      context: ./src/ui/cli
+      context: ./devops_control_plane/ui/cli
       dockerfile: Dockerfile
     ports:
     - 8000:8000
     restart: unless-stopped
-    command: python -m src.main
+    command: python -m devops_control_plane.main
   web:
     build:
-      context: ./src/ui/web
+      context: ./devops_control_plane/ui/web
       dockerfile: Dockerfile
     ports:
     - 8001:8001
     restart: unless-stopped
-    command: python -m src.main
+    command: python -m devops_control_plane.main
   mysql:
     image: mysql:8
     ports:

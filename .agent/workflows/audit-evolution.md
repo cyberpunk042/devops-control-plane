@@ -221,22 +221,22 @@ A chunk NEVER starts before the previous chunk is complete and verified.
 ## Files Involved (complete list)
 
 ### Audit engine files (will be modified):
-- `src/core/services/audit/models.py` — TypedDicts for all layers
-- `src/core/services/audit/parsers/__init__.py` — parser registry
-- `src/core/services/audit/parsers/_base.py` — NEW: base parser + universal model
-- `src/core/services/audit/parsers/python_parser.py` — refactor to base interface
-- `src/core/services/audit/parsers/*.py` — NEW: language-specific parsers (one per chunk)
-- `src/core/services/audit/l0_detection.py` — runtime detection evolution
-- `src/core/services/audit/l1_parsers.py` — new manifest parsers
-- `src/core/services/audit/l1_classification.py` — minor: wider ecosystem support
-- `src/core/services/audit/l2_quality.py` — rubric-based scoring
-- `src/core/services/audit/l2_structure.py` — multi-lang import graphs
-- `src/core/services/audit/scoring.py` — language-adaptive scoring
-- `src/core/services/audit/__init__.py` — re-exports
+- `devops_control_plane/core/services/audit/models.py` — TypedDicts for all layers
+- `devops_control_plane/core/services/audit/parsers/__init__.py` — parser registry
+- `devops_control_plane/core/services/audit/parsers/_base.py` — NEW: base parser + universal model
+- `devops_control_plane/core/services/audit/parsers/python_parser.py` — refactor to base interface
+- `devops_control_plane/core/services/audit/parsers/*.py` — NEW: language-specific parsers (one per chunk)
+- `devops_control_plane/core/services/audit/l0_detection.py` — runtime detection evolution
+- `devops_control_plane/core/services/audit/l1_parsers.py` — new manifest parsers
+- `devops_control_plane/core/services/audit/l1_classification.py` — minor: wider ecosystem support
+- `devops_control_plane/core/services/audit/l2_quality.py` — rubric-based scoring
+- `devops_control_plane/core/services/audit/l2_structure.py` — multi-lang import graphs
+- `devops_control_plane/core/services/audit/scoring.py` — language-adaptive scoring
+- `devops_control_plane/core/services/audit/__init__.py` — re-exports
 
 ### Directive files (will be modified in Phase 6):
-- `src/ui/web/directives/audit_directive.py` — rendering logic
-- `src/ui/web/templates/scripts/content/_preview.html` — code peeking JS
+- `devops_control_plane/ui/web/directives/audit_directive.py` — rendering logic
+- `devops_control_plane/ui/web/templates/scripts/content/_preview.html` — code peeking JS
 
 ### Tracking documents:
 - `.agent/plans/audit-system-overhaul.md` — master plan

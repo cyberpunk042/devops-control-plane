@@ -120,7 +120,7 @@ Remediation strategies include:
 ## Architecture
 
 ```
-src/core/services/tool_install/
+devops_control_plane/core/services/tool_install/
 ├── __init__.py              # Public API
 ├── path_refresh.py          # PATH refresh after installation
 │

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from src.core.services.wizard_setup import (
+from devops_control_plane.core.services.wizard_setup import (
     delete_generated_configs,
     setup_ci,
     setup_docker,

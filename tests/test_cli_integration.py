@@ -8,5 +8,5 @@ from __future__ import annotations
 
 def test_cli_importable():
     """Verify cli is importable from the project root."""
-    import src.ui.cli  # noqa: F401
+    import devops_control_plane.ui.cli  # noqa: F401
 

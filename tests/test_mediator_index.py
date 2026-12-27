@@ -15,8 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from src.core.services.mediator.core import QueryMediator
-from src.core.services.mediator.registrations.index import (
+from devops_control_plane.core.services.mediator.core import QueryMediator
+from devops_control_plane.core.services.mediator.registrations.index import (
     FileEntry,
     IndexSymbolEntry,
     ScanDelta,
@@ -29,7 +29,7 @@ from src.core.services.mediator.registrations.index import (
     register_index,
     scan_project,
 )
-from src.core.services.mediator.tree import DataTree
+from devops_control_plane.core.services.mediator.tree import DataTree
 
 # ── Fixtures ────────────────────────────────────────────────────
 

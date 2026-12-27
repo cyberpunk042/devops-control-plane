@@ -28,9 +28,9 @@ from pathlib import Path
 
 import pytest
 
-from src.core.services.mediator.core import QueryMediator
-from src.core.services.mediator.registrations import register_all
-from src.core.services.mediator.tree import DataTree
+from devops_control_plane.core.services.mediator.core import QueryMediator
+from devops_control_plane.core.services.mediator.registrations import register_all
+from devops_control_plane.core.services.mediator.tree import DataTree
 
 # ── Helpers ────────────────────────────────────────────────────────
 
@@ -260,7 +260,7 @@ class TestBenchPersistence:
 
     def test_persist_node_100kb(self, bench_dir: Path) -> None:
         """Write a 100KB JSON shard — target < 50ms."""
-        from src.core.services.mediator.persistence import persist_node
+        from devops_control_plane.core.services.mediator.persistence import persist_node
 
         # Generate ~100KB of realistic data
         data = {f"key_{i}": {"value": f"data_{i}" * 20, "n": i} for i in range(500)}
@@ -278,7 +278,7 @@ class TestBenchPersistence:
 
     def test_persist_node_small(self, bench_dir: Path) -> None:
         """Write a small shard (~1KB) — target < 10ms."""
-        from src.core.services.mediator.persistence import persist_node
+        from devops_control_plane.core.services.mediator.persistence import persist_node
 
         data = {"status": "ok", "items": list(range(50))}
 
@@ -302,7 +302,7 @@ class TestBenchHydration:
 
     def test_hydrate_15_shards(self, bench_dir: Path) -> None:
         """Load 15 shards from disk into a fresh mediator — target < 100ms."""
-        from src.core.services.mediator.persistence import (
+        from devops_control_plane.core.services.mediator.persistence import (
             hydrate_cache,
             persist_node,
         )
@@ -431,7 +431,7 @@ class TestBenchIncrementalSymbols:
         The incremental_symbols function should only re-parse that
         one file, not all files.
         """
-        from src.core.services.mediator.registrations.index import (
+        from devops_control_plane.core.services.mediator.registrations.index import (
             ScanDelta,
             incremental_symbols,
         )

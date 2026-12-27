@@ -12,7 +12,7 @@ from __future__ import annotations
 import pytest
 import yaml
 
-from src.core.services.k8s.wizard_generate import (
+from devops_control_plane.core.services.k8s.wizard_generate import (
     _build_helm_releases,
     _generate_skaffold,
 )

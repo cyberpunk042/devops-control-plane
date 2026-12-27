@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from src.core.data.script_templates.audit.route_analyzer import (
+from devops_control_plane.core.data.script_templates.audit.route_analyzer import (
     BlueprintInfo,
     FlaskRouteAnalyzer,
     RouteAuditResult,
@@ -379,7 +379,7 @@ def test_analyze_init_with_routes(tmp_path):
 def test_analyze_real_project():
     """Integration test: analyze the actual project routes."""
     root = Path(".")
-    if not (root / "src" / "ui" / "web" / "routes").is_dir():
+    if not (root / "devops_control_plane" / "ui" / "web" / "routes").is_dir():
         pytest.skip("Not in project root")
 
     analyzer = FlaskRouteAnalyzer()

@@ -127,7 +127,7 @@ Every capability is accessible from all three interfaces. They are
 | Interface | How | Best For |
 |---|---|---|
 | `./manage.sh` | Interactive terminal menu | Daily ops, guided workflows |
-| CLI | `python -m src.main <command>` | Scripting, CI, automation |
+| CLI | `python -m devops_control_plane.main <command>` | Scripting, CI, automation |
 | Web Dashboard | Flask SPA at localhost | Visual management, content, setup wizard |
 
 **Iron rule:** No business logic in the interface layer. All actions route

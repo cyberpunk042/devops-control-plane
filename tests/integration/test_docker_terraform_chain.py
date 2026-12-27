@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import pytest
 
-from src.core.services.terraform_generate import terraform_to_docker_registry
+from devops_control_plane.core.services.terraform_generate import terraform_to_docker_registry
 
 pytestmark = pytest.mark.integration
 

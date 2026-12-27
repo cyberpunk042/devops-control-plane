@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.core.services.dns_cdn_ops import (
+from devops_control_plane.core.services.dns_cdn_ops import (
     dns_cdn_status,
     generate_dns_records,
 )

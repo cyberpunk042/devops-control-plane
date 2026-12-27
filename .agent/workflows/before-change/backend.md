@@ -20,7 +20,7 @@ description: Backend-specific pre-flight checklist for Python code changes
 
 ```python
 # ✅ CORRECT — subprocess to CLI
-result = subprocess.run(["python", "-m", "src.main", "some-command", "--json"],
+result = subprocess.run(["python", "-m", "devops_control_plane.main", "some-command", "--json"],
                         cwd=str(project_root), capture_output=True, text=True,
                         timeout=15, env=_fresh_env())
 
@@ -66,7 +66,7 @@ httpx.put(f"https://api.github.com/repos/{repo}/actions/secrets/{name}", ...)
 | Pipeline secrets injection | `.github/workflows/cron.yml` env blocks |
 | Syncable secrets list | `src/mirror/github_sync.py` SYNCABLE_SECRETS |
 | Server endpoints | `src/admin/server.py` |
-| CLI commands | `src/main.py` |
+| CLI commands | `devops_control_plane/main.py` |
 
 ## Backend-Specific Mistakes
 

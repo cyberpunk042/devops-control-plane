@@ -24,7 +24,10 @@ class TestWizardStatePersistence:
     """Wizard state must survive across sessions via JSON file."""
 
     def test_save_and_load(self, tmp_path: Path):
-        from src.core.services.k8s.wizard import load_wizard_state, save_wizard_state
+        from devops_control_plane.core.services.k8s.wizard import (
+            load_wizard_state,
+            save_wizard_state,
+        )
         state = {
             "namespace": "prod",
             "_services": [
@@ -40,13 +43,13 @@ class TestWizardStatePersistence:
         assert len(load_result["_services"]) == 1
 
     def test_load_nonexistent(self, tmp_path: Path):
-        from src.core.services.k8s.wizard import load_wizard_state
+        from devops_control_plane.core.services.k8s.wizard import load_wizard_state
         r = load_wizard_state(tmp_path)
         assert r["ok"] is False
         assert r["reason"] == "not_found"
 
     def test_wipe(self, tmp_path: Path):
-        from src.core.services.k8s.wizard import (
+        from devops_control_plane.core.services.k8s.wizard import (
             load_wizard_state,
             save_wizard_state,
             wipe_wizard_state,
@@ -58,7 +61,7 @@ class TestWizardStatePersistence:
 
     def test_save_goes_to_project_yml(self, tmp_path: Path):
         """save must persist to project.yml, not a separate k8s/ state file."""
-        from src.core.services.k8s.wizard import save_wizard_state
+        from devops_control_plane.core.services.k8s.wizard import save_wizard_state
         r = save_wizard_state(tmp_path, {"namespace": "test", "_services": [{"name": "x"}]})
         assert r == {"ok": True, "path": "project.yml"}
         assert (tmp_path / "project.yml").is_file()
@@ -66,7 +69,7 @@ class TestWizardStatePersistence:
 
     def test_load_corrupt_project_yml(self, tmp_path: Path):
         """Corrupt project.yml → graceful error, not crash."""
-        from src.core.services.k8s.wizard import load_wizard_state
+        from devops_control_plane.core.services.k8s.wizard import load_wizard_state
         (tmp_path / "project.yml").write_text("name: [unclosed\n")
         r = load_wizard_state(tmp_path)
         assert r["ok"] is False
@@ -77,7 +80,10 @@ class TestWizardStateSanitization:
     """_sanitize_state must strip transient/detection fields."""
 
     def test_strips_transient_fields(self, tmp_path: Path):
-        from src.core.services.k8s.wizard import load_wizard_state, save_wizard_state
+        from devops_control_plane.core.services.k8s.wizard import (
+            load_wizard_state,
+            save_wizard_state,
+        )
         state = {
             "namespace": "prod",
             "_services": [{"name": "api"}],
@@ -95,7 +101,10 @@ class TestWizardStateSanitization:
         assert "_classifiedModules" not in loaded
 
     def test_preserves_core_fields(self, tmp_path: Path):
-        from src.core.services.k8s.wizard import load_wizard_state, save_wizard_state
+        from devops_control_plane.core.services.k8s.wizard import (
+            load_wizard_state,
+            save_wizard_state,
+        )
         state = {
             "namespace": "prod",
             "_services": [
@@ -128,7 +137,7 @@ class TestWizardStateTranslator:
     """wizard_state_to_resources must convert user choices into resource list."""
 
     def test_single_service_produces_deployment_and_service(self):
-        from src.core.services.k8s.wizard import wizard_state_to_resources
+        from devops_control_plane.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "_services": [
@@ -148,7 +157,7 @@ class TestWizardStateTranslator:
         assert "Service" in kinds
 
     def test_multiple_services(self):
-        from src.core.services.k8s.wizard import wizard_state_to_resources
+        from devops_control_plane.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "_services": [
@@ -165,7 +174,7 @@ class TestWizardStateTranslator:
 
     def test_env_vars_produce_configmap(self):
         """Service with plain env vars → ConfigMap resource created."""
-        from src.core.services.k8s.wizard import wizard_state_to_resources
+        from devops_control_plane.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "_services": [
@@ -188,7 +197,7 @@ class TestWizardStateTranslator:
 
     def test_secret_env_vars_produce_secret(self):
         """Service with secret env vars → Secret resource created."""
-        from src.core.services.k8s.wizard import wizard_state_to_resources
+        from devops_control_plane.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "_services": [
@@ -210,7 +219,7 @@ class TestWizardStateTranslator:
 
     def test_pvc_volumes_produce_pvc_resources(self):
         """Service with PVC volumes → PersistentVolumeClaim resource created."""
-        from src.core.services.k8s.wizard import wizard_state_to_resources
+        from devops_control_plane.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "_services": [
@@ -238,7 +247,7 @@ class TestWizardStateTranslator:
 
     def test_namespace_resource_created(self):
         """Non-default namespace → Namespace resource created."""
-        from src.core.services.k8s.wizard import wizard_state_to_resources
+        from devops_control_plane.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "production",
             "_services": [
@@ -251,7 +260,7 @@ class TestWizardStateTranslator:
 
     def test_default_namespace_no_namespace_resource(self):
         """namespace='default' → no Namespace resource created."""
-        from src.core.services.k8s.wizard import wizard_state_to_resources
+        from devops_control_plane.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "_services": [
@@ -264,7 +273,7 @@ class TestWizardStateTranslator:
 
     def test_ingress_resource_created(self):
         """ingress host set → Ingress resource created."""
-        from src.core.services.k8s.wizard import wizard_state_to_resources
+        from devops_control_plane.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "ingress": "api.example.com",
@@ -278,7 +287,7 @@ class TestWizardStateTranslator:
 
     def test_no_ingress_without_host(self):
         """ingress empty → no Ingress resource."""
-        from src.core.services.k8s.wizard import wizard_state_to_resources
+        from devops_control_plane.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "default",
             "ingress": "",
@@ -292,7 +301,7 @@ class TestWizardStateTranslator:
 
     def test_all_resources_have_namespace(self):
         """Every resource must have namespace field set."""
-        from src.core.services.k8s.wizard import wizard_state_to_resources
+        from devops_control_plane.core.services.k8s.wizard import wizard_state_to_resources
         state = {
             "namespace": "staging",
             "_services": [
@@ -313,31 +322,31 @@ class TestPodBuilder:
     """Pod builder must produce correct container specs."""
 
     def test_build_probe_http(self):
-        from src.core.services.k8s.pod_builder import _build_probe
+        from devops_control_plane.core.services.k8s.pod_builder import _build_probe
         probe = _build_probe({"type": "http", "path": "/health", "port": 8080})
         assert probe["httpGet"]["path"] == "/health"
         assert probe["httpGet"]["port"] == 8080
 
     def test_build_probe_tcp(self):
-        from src.core.services.k8s.pod_builder import _build_probe
+        from devops_control_plane.core.services.k8s.pod_builder import _build_probe
         probe = _build_probe({"type": "tcp", "port": 5432})
         assert probe["tcpSocket"]["port"] == 5432
 
     def test_build_probe_exec(self):
-        from src.core.services.k8s.pod_builder import _build_probe
+        from devops_control_plane.core.services.k8s.pod_builder import _build_probe
         probe = _build_probe({"type": "exec", "command": "pg_isready"})
         # exec wraps the command in ["sh", "-c", cmd]
         assert probe["exec"]["command"][0] == "sh"
 
     def test_build_env_vars_plain(self):
-        from src.core.services.k8s.pod_builder import _build_env_vars
+        from devops_control_plane.core.services.k8s.pod_builder import _build_env_vars
         env = [{"name": "FOO", "value": "bar", "type": "plain"}]
         result = _build_env_vars(env, svc_name="svc")
         # Should produce a list of K8s env entries
         assert any(e.get("name") == "FOO" for e in result)
 
     def test_build_wizard_volume_emptydir(self):
-        from src.core.services.k8s.pod_builder import _build_wizard_volume
+        from devops_control_plane.core.services.k8s.pod_builder import _build_wizard_volume
         vol = {"name": "cache", "mountPath": "/cache", "type": "emptyDir"}
         volume, mount = _build_wizard_volume(vol, 0, "svc")
         assert volume["name"] == "cache"
@@ -345,7 +354,7 @@ class TestPodBuilder:
         assert mount["mountPath"] == "/cache"
 
     def test_build_wizard_volume_pvc(self):
-        from src.core.services.k8s.pod_builder import _build_wizard_volume
+        from devops_control_plane.core.services.k8s.pod_builder import _build_wizard_volume
         vol = {"name": "data", "mountPath": "/data", "type": "pvc-dynamic", "claimName": "data-pvc"}
         volume, mount = _build_wizard_volume(vol, 0, "svc")
         assert "persistentVolumeClaim" in volume
@@ -353,7 +362,7 @@ class TestPodBuilder:
 
     def test_build_pod_template(self):
         """Full pod template from service config."""
-        from src.core.services.k8s.generate import _build_pod_template
+        from devops_control_plane.core.services.k8s.generate import _build_pod_template
         spec = {
             "image": "api:v1",
             "port": 8080,
@@ -370,12 +379,12 @@ class TestPodBuilder:
 
     def test_mesh_annotations(self):
         """Service mesh → annotations added."""
-        from src.core.services.k8s.pod_builder import _build_mesh_annotations
+        from devops_control_plane.core.services.k8s.pod_builder import _build_mesh_annotations
         annotations = _build_mesh_annotations({"provider": "istio", "port": 8080, "enabled": True})
         assert len(annotations) > 0
 
     def test_api_version_for_kind(self):
-        from src.core.services.k8s.pod_builder import _api_version_for_kind
+        from devops_control_plane.core.services.k8s.pod_builder import _api_version_for_kind
         assert _api_version_for_kind("Deployment") == "apps/v1"
         assert _api_version_for_kind("Service") == "v1"
         assert _api_version_for_kind("Ingress") == "networking.k8s.io/v1"
@@ -393,8 +402,8 @@ class TestWizardGenerate:
     """generate_k8s_wizard must produce YAML files from resource list."""
 
     def test_basic_generation(self, tmp_path: Path):
-        from src.core.services.k8s.wizard import wizard_state_to_resources
-        from src.core.services.k8s.wizard_generate import generate_k8s_wizard
+        from devops_control_plane.core.services.k8s.wizard import wizard_state_to_resources
+        from devops_control_plane.core.services.k8s.wizard_generate import generate_k8s_wizard
 
         state = {
             "namespace": "default",
@@ -410,8 +419,8 @@ class TestWizardGenerate:
     def test_generated_files_are_valid_yaml(self, tmp_path: Path):
         import yaml
 
-        from src.core.services.k8s.wizard import wizard_state_to_resources
-        from src.core.services.k8s.wizard_generate import generate_k8s_wizard
+        from devops_control_plane.core.services.k8s.wizard import wizard_state_to_resources
+        from devops_control_plane.core.services.k8s.wizard_generate import generate_k8s_wizard
 
         state = {
             "namespace": "default",
@@ -429,8 +438,8 @@ class TestWizardGenerate:
             assert "apiVersion" in doc
 
     def test_multi_service_generation(self, tmp_path: Path):
-        from src.core.services.k8s.wizard import wizard_state_to_resources
-        from src.core.services.k8s.wizard_generate import generate_k8s_wizard
+        from devops_control_plane.core.services.k8s.wizard import wizard_state_to_resources
+        from devops_control_plane.core.services.k8s.wizard_generate import generate_k8s_wizard
 
         state = {
             "namespace": "prod",
@@ -446,8 +455,8 @@ class TestWizardGenerate:
         assert len(result["files"]) >= 5
 
     def test_with_env_vars_generates_configmap(self, tmp_path: Path):
-        from src.core.services.k8s.wizard import wizard_state_to_resources
-        from src.core.services.k8s.wizard_generate import generate_k8s_wizard
+        from devops_control_plane.core.services.k8s.wizard import wizard_state_to_resources
+        from devops_control_plane.core.services.k8s.wizard_generate import generate_k8s_wizard
 
         state = {
             "namespace": "default",
@@ -471,8 +480,11 @@ class TestWizardGenerate:
 
     def test_skaffold_generation(self, tmp_path: Path):
         """skaffold=True → skaffold.yaml generated."""
-        from src.core.services.k8s.wizard import wizard_state_to_resources
-        from src.core.services.k8s.wizard_generate import _generate_skaffold, generate_k8s_wizard
+        from devops_control_plane.core.services.k8s.wizard import wizard_state_to_resources
+        from devops_control_plane.core.services.k8s.wizard_generate import (
+            _generate_skaffold,
+            generate_k8s_wizard,
+        )
 
         state = {
             "namespace": "default",
@@ -497,17 +509,17 @@ class TestWizardGenerate:
 class TestWizardRoundTrip:
     """Save state → translate → generate → detect → validate: all consistent."""
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_full_round_trip(self, _m, tmp_path: Path):
-        from src.core.services.k8s.detect import k8s_status
-        from src.core.services.k8s.validate import validate_manifests
-        from src.core.services.k8s.wizard import (
+        from devops_control_plane.core.services.k8s.detect import k8s_status
+        from devops_control_plane.core.services.k8s.validate import validate_manifests
+        from devops_control_plane.core.services.k8s.wizard import (
             load_wizard_state,
             save_wizard_state,
             wizard_state_to_resources,
         )
-        from src.core.services.k8s.wizard_generate import generate_k8s_wizard
+        from devops_control_plane.core.services.k8s.wizard_generate import generate_k8s_wizard
 
         # 1. Save wizard state
         state = {

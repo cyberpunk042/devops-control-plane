@@ -10,7 +10,7 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from src.core.services.trace.models import SessionTrace, TraceEvent
+from devops_control_plane.core.services.trace.models import SessionTrace, TraceEvent
 
 # ═══════════════════════════════════════════════════════════════════════
 #  Helpers
@@ -92,11 +92,11 @@ class TestSummary:
     """Tests for deterministic summary generation."""
 
     def test_empty_events(self):
-        from src.core.services.trace.trace_recorder import generate_summary
+        from devops_control_plane.core.services.trace.trace_recorder import generate_summary
         assert generate_summary([]) == "empty trace"
 
     def test_single_domain(self):
-        from src.core.services.trace.trace_recorder import generate_summary
+        from devops_control_plane.core.services.trace.trace_recorder import generate_summary
         events = [
             TraceEvent(type="cache:done", result="ok"),
             TraceEvent(type="cache:miss", result="ok"),
@@ -106,7 +106,7 @@ class TestSummary:
         assert "3 cache refreshes" in summary
 
     def test_multiple_domains(self):
-        from src.core.services.trace.trace_recorder import generate_summary
+        from devops_control_plane.core.services.trace.trace_recorder import generate_summary
         events = [
             TraceEvent(type="cache:done", result="ok"),
             TraceEvent(type="vault:unlock", result="ok"),
@@ -119,7 +119,7 @@ class TestSummary:
         assert "git" in summary
 
     def test_duration_in_summary(self):
-        from src.core.services.trace.trace_recorder import generate_summary
+        from devops_control_plane.core.services.trace.trace_recorder import generate_summary
         events = [
             TraceEvent(type="cache:done", duration_ms=5000),
             TraceEvent(type="cache:miss", duration_ms=3000),
@@ -128,14 +128,14 @@ class TestSummary:
         assert "8.0s total" in summary
 
     def test_singular_label(self):
-        from src.core.services.trace.trace_recorder import generate_summary
+        from devops_control_plane.core.services.trace.trace_recorder import generate_summary
         events = [TraceEvent(type="cache:done")]
         summary = generate_summary(events)
         assert "1 cache refresh" in summary
         assert "refreshes" not in summary
 
     def test_unknown_domain(self):
-        from src.core.services.trace.trace_recorder import generate_summary
+        from devops_control_plane.core.services.trace.trace_recorder import generate_summary
         events = [TraceEvent(type="custom:something")]
         summary = generate_summary(events)
         assert "1 custom event" in summary
@@ -151,7 +151,10 @@ class TestRecorder:
 
     def test_start_stop_basic(self, tmp_path: Path):
         """Start and stop a recording — verify trace structure."""
-        from src.core.services.trace.trace_recorder import start_recording, stop_recording
+        from devops_control_plane.core.services.trace.trace_recorder import (
+            start_recording,
+            stop_recording,
+        )
         repo = _init_test_repo(tmp_path / "repo")
 
         tid = start_recording(repo, name="Test trace", classification="debugging")
@@ -168,8 +171,11 @@ class TestRecorder:
 
     def test_captures_bus_events(self, tmp_path: Path):
         """Events published to the bus during recording are captured."""
-        from src.core.services.event_bus import bus
-        from src.core.services.trace.trace_recorder import start_recording, stop_recording
+        from devops_control_plane.core.services.event_bus import bus
+        from devops_control_plane.core.services.trace.trace_recorder import (
+            start_recording,
+            stop_recording,
+        )
         repo = _init_test_repo(tmp_path / "repo")
 
         tid = start_recording(repo, name="Bus capture test")
@@ -190,8 +196,11 @@ class TestRecorder:
 
     def test_filters_noise_events(self, tmp_path: Path):
         """Noise events (heartbeats, stale) are filtered out."""
-        from src.core.services.event_bus import bus
-        from src.core.services.trace.trace_recorder import start_recording, stop_recording
+        from devops_control_plane.core.services.event_bus import bus
+        from devops_control_plane.core.services.trace.trace_recorder import (
+            start_recording,
+            stop_recording,
+        )
         repo = _init_test_repo(tmp_path / "repo")
 
         tid = start_recording(repo)
@@ -207,8 +216,11 @@ class TestRecorder:
 
     def test_concurrent_recordings(self, tmp_path: Path):
         """Multiple recordings can run concurrently with isolation."""
-        from src.core.services.event_bus import bus
-        from src.core.services.trace.trace_recorder import start_recording, stop_recording
+        from devops_control_plane.core.services.event_bus import bus
+        from devops_control_plane.core.services.trace.trace_recorder import (
+            start_recording,
+            stop_recording,
+        )
         repo = _init_test_repo(tmp_path / "repo")
 
         tid1 = start_recording(repo, name="Recording 1")
@@ -232,14 +244,17 @@ class TestRecorder:
         assert "vault:unlock" in types2
 
     def test_stop_nonexistent_returns_none(self, tmp_path: Path):
-        from src.core.services.trace.trace_recorder import stop_recording
+        from devops_control_plane.core.services.trace.trace_recorder import stop_recording
         result = stop_recording("nonexistent-trace-id")
         assert result is None
 
     def test_auto_summary_generated(self, tmp_path: Path):
         """Auto-summary is generated on stop."""
-        from src.core.services.event_bus import bus
-        from src.core.services.trace.trace_recorder import start_recording, stop_recording
+        from devops_control_plane.core.services.event_bus import bus
+        from devops_control_plane.core.services.trace.trace_recorder import (
+            start_recording,
+            stop_recording,
+        )
         repo = _init_test_repo(tmp_path / "repo")
 
         tid = start_recording(repo)
@@ -252,7 +267,7 @@ class TestRecorder:
 
     def test_active_recordings(self, tmp_path: Path):
         """active_recordings() returns currently recording trace_ids."""
-        from src.core.services.trace.trace_recorder import (
+        from devops_control_plane.core.services.trace.trace_recorder import (
             active_recordings,
             start_recording,
             stop_recording,
@@ -276,8 +291,8 @@ class TestTraceStorage:
 
     def test_save_and_get(self, tmp_path: Path):
         """Save a trace and retrieve it."""
-        from src.core.services.event_bus import bus
-        from src.core.services.trace.trace_recorder import (
+        from devops_control_plane.core.services.event_bus import bus
+        from devops_control_plane.core.services.trace.trace_recorder import (
             get_trace,
             save_trace,
             start_recording,
@@ -301,8 +316,8 @@ class TestTraceStorage:
 
     def test_save_and_list(self, tmp_path: Path):
         """Save multiple traces and list them."""
-        from src.core.services.event_bus import bus
-        from src.core.services.trace.trace_recorder import (
+        from devops_control_plane.core.services.event_bus import bus
+        from devops_control_plane.core.services.trace.trace_recorder import (
             list_traces,
             save_trace,
             start_recording,
@@ -331,8 +346,8 @@ class TestTraceStorage:
 
     def test_get_trace_events(self, tmp_path: Path):
         """Retrieve individual trace events."""
-        from src.core.services.event_bus import bus
-        from src.core.services.trace.trace_recorder import (
+        from devops_control_plane.core.services.event_bus import bus
+        from devops_control_plane.core.services.trace.trace_recorder import (
             get_trace_events,
             save_trace,
             start_recording,
@@ -352,13 +367,13 @@ class TestTraceStorage:
 
     def test_get_nonexistent_trace(self, tmp_path: Path):
         """get_trace returns None for nonexistent trace."""
-        from src.core.services.trace.trace_recorder import get_trace
+        from devops_control_plane.core.services.trace.trace_recorder import get_trace
         repo = _init_test_repo(tmp_path / "repo")
         assert get_trace(repo, "nonexistent") is None
 
     def test_list_traces_limit(self, tmp_path: Path):
         """list_traces respects the n limit."""
-        from src.core.services.trace.trace_recorder import (
+        from devops_control_plane.core.services.trace.trace_recorder import (
             list_traces,
             save_trace,
             start_recording,
@@ -385,8 +400,11 @@ class TestTraceEventBus:
 
     def test_start_publishes_event(self, tmp_path: Path):
         """start_recording publishes a trace:start event."""
-        from src.core.services.event_bus import bus
-        from src.core.services.trace.trace_recorder import start_recording, stop_recording
+        from devops_control_plane.core.services.event_bus import bus
+        from devops_control_plane.core.services.trace.trace_recorder import (
+            start_recording,
+            stop_recording,
+        )
         repo = _init_test_repo(tmp_path / "repo")
 
         initial_seq = bus.seq
@@ -407,8 +425,11 @@ class TestTraceEventBus:
 
     def test_stop_publishes_event(self, tmp_path: Path):
         """stop_recording publishes a trace:stop event."""
-        from src.core.services.event_bus import bus
-        from src.core.services.trace.trace_recorder import start_recording, stop_recording
+        from devops_control_plane.core.services.event_bus import bus
+        from devops_control_plane.core.services.trace.trace_recorder import (
+            start_recording,
+            stop_recording,
+        )
         repo = _init_test_repo(tmp_path / "repo")
 
         tid = start_recording(repo, name="Stop bus test")
@@ -438,7 +459,7 @@ class TestBusListeners:
         """Added listener receives published events."""
         import queue as q_mod
 
-        from src.core.services.event_bus import bus
+        from devops_control_plane.core.services.event_bus import bus
 
         listener = q_mod.Queue(maxsize=100)
         bus.add_listener(listener)
@@ -455,7 +476,7 @@ class TestBusListeners:
         """Removed listener stops receiving events."""
         import queue as q_mod
 
-        from src.core.services.event_bus import bus
+        from devops_control_plane.core.services.event_bus import bus
 
         listener = q_mod.Queue(maxsize=100)
         bus.add_listener(listener)
@@ -468,7 +489,7 @@ class TestBusListeners:
         """Adding the same listener twice doesn't duplicate it."""
         import queue as q_mod
 
-        from src.core.services.event_bus import bus
+        from devops_control_plane.core.services.event_bus import bus
 
         listener = q_mod.Queue(maxsize=100)
         bus.add_listener(listener)
@@ -528,9 +549,12 @@ class TestTraceChatPost:
 
     def test_stop_does_not_post(self, tmp_path: Path):
         """stop_recording on its own leaves the chat untouched."""
-        from src.core.services.chat.chat_ops import list_threads
-        from src.core.services.event_bus import bus
-        from src.core.services.trace.trace_recorder import start_recording, stop_recording
+        from devops_control_plane.core.services.chat.chat_ops import list_threads
+        from devops_control_plane.core.services.event_bus import bus
+        from devops_control_plane.core.services.trace.trace_recorder import (
+            start_recording,
+            stop_recording,
+        )
 
         repo = _init_test_repo(tmp_path / "repo")
 
@@ -543,9 +567,9 @@ class TestTraceChatPost:
 
     def test_post_recorded_trace_to_general(self, tmp_path: Path):
         """Without a thread_id the trace lands in General, linked and labelled."""
-        from src.core.services.chat.chat_ops import list_messages, list_threads
-        from src.core.services.event_bus import bus
-        from src.core.services.trace.trace_recorder import (
+        from devops_control_plane.core.services.chat.chat_ops import list_messages, list_threads
+        from devops_control_plane.core.services.event_bus import bus
+        from devops_control_plane.core.services.trace.trace_recorder import (
             post_trace_to_chat,
             start_recording,
             stop_recording,
@@ -574,8 +598,8 @@ class TestTraceChatPost:
 
     def test_post_trace_to_chat_explicit(self, tmp_path: Path):
         """post_trace_to_chat can be called explicitly with a thread_id."""
-        from src.core.services.chat.chat_ops import create_thread, list_messages
-        from src.core.services.trace.trace_recorder import post_trace_to_chat
+        from devops_control_plane.core.services.chat.chat_ops import create_thread, list_messages
+        from devops_control_plane.core.services.trace.trace_recorder import post_trace_to_chat
 
         repo = _init_test_repo(tmp_path / "repo")
 

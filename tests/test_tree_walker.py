@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from src.core.services.mediator.tree_walker import (
+from devops_control_plane.core.services.mediator.tree_walker import (
     BaseCollector,
     ConsolidatedWalker,
     FileListCollector,

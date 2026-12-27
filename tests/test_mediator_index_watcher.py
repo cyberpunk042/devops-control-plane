@@ -13,13 +13,13 @@ from pathlib import Path
 
 import pytest
 
-from src.core.services.mediator.core import QueryMediator
-from src.core.services.mediator.index_watcher import (
+from devops_control_plane.core.services.mediator.core import QueryMediator
+from devops_control_plane.core.services.mediator.index_watcher import (
     scan_dir_mtimes,
     start_index_watcher,
 )
-from src.core.services.mediator.registrations.index import register_index
-from src.core.services.mediator.tree import DataTree
+from devops_control_plane.core.services.mediator.registrations.index import register_index
+from devops_control_plane.core.services.mediator.tree import DataTree
 
 # ── Fixtures ────────────────────────────────────────────────────
 

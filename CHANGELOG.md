@@ -16,6 +16,10 @@ First beta meant to be installed with `uv` or `pip`, instead of run from a check
 - Workflow that tests the built package, and publishes it to PyPI for a `v*` tag
 
 ### Changed
+- **Breaking:** the Python module is now `devops_control_plane` instead of `src`, which hid a
+  project's own `src` folder. Run `python -m devops_control_plane.main`, and repeat
+  `pip install -e .` in an existing checkout
+- Audits, diagrams, coverage and `mypy` find a project's source folder when it isn't `src`
 - Encryption (`cryptography`) is always installed: vault commands failed without it
 - The package no longer contains tests, and the source archive only what it needs
 

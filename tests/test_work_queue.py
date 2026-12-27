@@ -17,7 +17,7 @@ import time
 
 import pytest
 
-from src.core.services.mediator.work_queue import (
+from devops_control_plane.core.services.mediator.work_queue import (
     Priority,
     WeightedSemaphore,
     WorkItem,

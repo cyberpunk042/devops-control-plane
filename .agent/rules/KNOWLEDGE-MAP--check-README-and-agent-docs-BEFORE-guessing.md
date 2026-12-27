@@ -12,23 +12,23 @@ trigger: always_on
 
 ## 1. Package READMEs — The Gold Mine
 
-Every significant package in `src/` has a `README.md` that documents:
+Every significant package in `devops_control_plane/` has a `README.md` that documents:
 - What the module does and why it exists
 - Architecture and design decisions
 - API surface and function contracts
 - Internal module relationships
 - How to extend or modify
 
-**Pattern:** `src/<layer>/<domain>/README.md`
+**Pattern:** `devops_control_plane/<layer>/<domain>/README.md`
 
 ```
-src/core/README.md                    ← Core layer overview
-src/core/services/README.md           ← All services overview
-src/core/services/<module>/README.md  ← Individual module docs
-src/ui/cli/README.md                  ← CLI layer overview
-src/ui/cli/<command>/README.md        ← CLI command docs
-src/ui/web/README.md                  ← Web layer overview
-src/ui/web/routes/<module>/README.md  ← Web route module docs
+devops_control_plane/core/README.md                    ← Core layer overview
+devops_control_plane/core/services/README.md           ← All services overview
+devops_control_plane/core/services/<module>/README.md  ← Individual module docs
+devops_control_plane/ui/cli/README.md                  ← CLI layer overview
+devops_control_plane/ui/cli/<command>/README.md        ← CLI command docs
+devops_control_plane/ui/web/README.md                  ← Web layer overview
+devops_control_plane/ui/web/routes/<module>/README.md  ← Web route module docs
 ```
 
 ### The Rule

@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from src.core.services.ledger.models import Run, RunEvent, _make_run_id
+from devops_control_plane.core.services.ledger.models import Run, RunEvent, _make_run_id
 
 # ═══════════════════════════════════════════════════════════════════════
 #  Helpers
@@ -153,12 +153,12 @@ class TestWorktree:
     """Tests for worktree management."""
 
     def test_worktree_path(self, tmp_path: Path):
-        from src.core.services.ledger.worktree import worktree_path
+        from devops_control_plane.core.services.ledger.worktree import worktree_path
         wt = worktree_path(tmp_path)
         assert wt == tmp_path / ".ledger"
 
     def test_ensure_worktree_creates_branch_and_dir(self, tmp_path: Path):
-        from src.core.services.ledger.worktree import ensure_worktree
+        from devops_control_plane.core.services.ledger.worktree import ensure_worktree
         repo = _init_test_repo(tmp_path / "repo")
         wt = ensure_worktree(repo)
         assert wt.is_dir()
@@ -172,7 +172,7 @@ class TestWorktree:
         assert r.returncode == 0
 
     def test_ensure_worktree_idempotent(self, tmp_path: Path):
-        from src.core.services.ledger.worktree import ensure_worktree
+        from devops_control_plane.core.services.ledger.worktree import ensure_worktree
         repo = _init_test_repo(tmp_path / "repo")
         wt1 = ensure_worktree(repo)
         wt2 = ensure_worktree(repo)
@@ -180,7 +180,7 @@ class TestWorktree:
         assert wt1.is_dir()
 
     def test_ensure_worktree_adds_gitignore(self, tmp_path: Path):
-        from src.core.services.ledger.worktree import ensure_worktree
+        from devops_control_plane.core.services.ledger.worktree import ensure_worktree
         repo = _init_test_repo(tmp_path / "repo")
         ensure_worktree(repo)
         gitignore = repo / ".gitignore"
@@ -189,7 +189,7 @@ class TestWorktree:
         assert ".ledger/" in content
 
     def test_ensure_worktree_preserves_existing_gitignore(self, tmp_path: Path):
-        from src.core.services.ledger.worktree import ensure_worktree
+        from devops_control_plane.core.services.ledger.worktree import ensure_worktree
         repo = _init_test_repo(tmp_path / "repo")
         gitignore = repo / ".gitignore"
         gitignore.write_text("node_modules/\n.env\n")
@@ -200,7 +200,7 @@ class TestWorktree:
         assert ".ledger/" in content
 
     def test_create_run_tag(self, tmp_path: Path):
-        from src.core.services.ledger.worktree import (
+        from devops_control_plane.core.services.ledger.worktree import (
             create_run_tag,
             current_head_sha,
             list_run_tags,
@@ -221,7 +221,7 @@ class TestWorktree:
         assert "detect" in msg
 
     def test_current_user(self, tmp_path: Path):
-        from src.core.services.ledger.worktree import current_user
+        from devops_control_plane.core.services.ledger.worktree import current_user
         repo = _init_test_repo(tmp_path / "repo")
         user = current_user(repo)
         assert user == "Test User"
@@ -237,7 +237,7 @@ class TestLedgerOps:
 
     def test_save_and_list(self, tmp_path: Path):
         """Save a snapshot, list its metadata, read the full body back."""
-        from src.core.services.ledger.ledger_ops import (
+        from devops_control_plane.core.services.ledger.ledger_ops import (
             get_saved_audit,
             list_saved_audits,
             save_audit_snapshot,
@@ -258,8 +258,11 @@ class TestLedgerOps:
 
     def test_snapshot_committed_and_tagged(self, tmp_path: Path):
         """The snapshot is committed on the ledger branch, the tag is on HEAD."""
-        from src.core.services.ledger.ledger_ops import save_audit_snapshot
-        from src.core.services.ledger.worktree import current_head_sha, read_tag_message
+        from devops_control_plane.core.services.ledger.ledger_ops import save_audit_snapshot
+        from devops_control_plane.core.services.ledger.worktree import (
+            current_head_sha,
+            read_tag_message,
+        )
         repo = _init_test_repo(tmp_path / "repo")
         save_audit_snapshot(repo, "security_1", _snapshot("security_1"))
 
@@ -281,12 +284,15 @@ class TestLedgerOps:
 
     def test_get_saved_audit_not_found(self, tmp_path: Path):
         """Unknown snapshot → None."""
-        from src.core.services.ledger.ledger_ops import get_saved_audit
+        from devops_control_plane.core.services.ledger.ledger_ops import get_saved_audit
         repo = _init_test_repo(tmp_path / "repo")
         assert get_saved_audit(repo, "nonexistent") is None
 
     def test_list_saved_audits_newest_first_and_limited(self, tmp_path: Path):
-        from src.core.services.ledger.ledger_ops import list_saved_audits, save_audit_snapshot
+        from devops_control_plane.core.services.ledger.ledger_ops import (
+            list_saved_audits,
+            save_audit_snapshot,
+        )
         repo = _init_test_repo(tmp_path / "repo")
         for i in range(4):
             sid = f"security_20260101_00000{i}"
@@ -296,12 +302,12 @@ class TestLedgerOps:
 
     def test_delete_saved_audit(self, tmp_path: Path):
         """Delete removes the file, the tag, and is False the second time."""
-        from src.core.services.ledger.ledger_ops import (
+        from devops_control_plane.core.services.ledger.ledger_ops import (
             delete_saved_audit,
             get_saved_audit,
             save_audit_snapshot,
         )
-        from src.core.services.ledger.worktree import read_tag_message
+        from devops_control_plane.core.services.ledger.worktree import read_tag_message
         repo = _init_test_repo(tmp_path / "repo")
         save_audit_snapshot(repo, "security_1", _snapshot("security_1"))
 
@@ -312,7 +318,7 @@ class TestLedgerOps:
 
     def test_ensure_ledger_idempotent(self, tmp_path: Path):
         """ensure_ledger can be called multiple times safely."""
-        from src.core.services.ledger.ledger_ops import ensure_ledger
+        from devops_control_plane.core.services.ledger.ledger_ops import ensure_ledger
         repo = _init_test_repo(tmp_path / "repo")
         p1 = ensure_ledger(repo)
         p2 = ensure_ledger(repo)
@@ -341,7 +347,7 @@ class TestRunHistory:
 
     def test_record_and_list(self, tmp_path: Path):
         """Record a run and list it back."""
-        from src.core.services.run_tracker import load_runs, tracked_run
+        from devops_control_plane.core.services.run_tracker import load_runs, tracked_run
         repo = _init_test_repo(tmp_path / "repo")
 
         with tracked_run(repo, "scan", "scan:full", summary="Full scan") as run:
@@ -358,8 +364,8 @@ class TestRunHistory:
 
     def test_run_file_on_disk(self, tmp_path: Path):
         """Runs are JSON lines under .state/ and leave the git ledger alone."""
-        from src.core.services.ledger.worktree import list_run_tags, worktree_path
-        from src.core.services.run_tracker import tracked_run
+        from devops_control_plane.core.services.ledger.worktree import list_run_tags, worktree_path
+        from devops_control_plane.core.services.run_tracker import tracked_run
         repo = _init_test_repo(tmp_path / "repo")
 
         with tracked_run(repo, "scan", "scan:full"):
@@ -373,8 +379,8 @@ class TestRunHistory:
 
     def test_fills_code_ref_and_user(self, tmp_path: Path):
         """code_ref comes from HEAD and user from git config."""
-        from src.core.services.ledger.worktree import current_head_sha
-        from src.core.services.run_tracker import get_run_local, tracked_run
+        from devops_control_plane.core.services.ledger.worktree import current_head_sha
+        from devops_control_plane.core.services.run_tracker import get_run_local, tracked_run
         repo = _init_test_repo(tmp_path / "repo")
 
         with tracked_run(repo, "scan", "scan:full") as run:
@@ -386,7 +392,7 @@ class TestRunHistory:
         assert loaded["user"] == "Test User"
 
     def test_failure_is_recorded_and_reraised(self, tmp_path: Path):
-        from src.core.services.run_tracker import load_runs, tracked_run
+        from devops_control_plane.core.services.run_tracker import load_runs, tracked_run
         repo = _init_test_repo(tmp_path / "repo")
 
         with pytest.raises(RuntimeError, match="boom"):
@@ -398,7 +404,7 @@ class TestRunHistory:
         assert run["summary"] == "boom"
 
     def test_failure_keeps_a_given_summary(self, tmp_path: Path):
-        from src.core.services.run_tracker import load_runs, tracked_run
+        from devops_control_plane.core.services.run_tracker import load_runs, tracked_run
         repo = _init_test_repo(tmp_path / "repo")
 
         with pytest.raises(RuntimeError, match="boom"):
@@ -411,7 +417,7 @@ class TestRunHistory:
         """The decorator records the route's result and returns the run id."""
         from flask import Flask, jsonify
 
-        from src.core.services.run_tracker import get_run_local, run_tracked
+        from devops_control_plane.core.services.run_tracker import get_run_local, run_tracked
         repo = _init_test_repo(tmp_path / "repo")
         app = Flask(__name__)
         app.config["PROJECT_ROOT"] = repo
@@ -439,12 +445,12 @@ class TestRunHistory:
 
     def test_get_run_not_found(self, tmp_path: Path):
         """Unknown run_id → None, also when nothing was ever recorded."""
-        from src.core.services.run_tracker import get_run_local
+        from devops_control_plane.core.services.run_tracker import get_run_local
         repo = _init_test_repo(tmp_path / "repo")
         assert get_run_local(repo, "nonexistent-run-id") is None
 
     def test_newest_first_and_limited(self, tmp_path: Path):
-        from src.core.services.run_tracker import load_runs, tracked_run
+        from devops_control_plane.core.services.run_tracker import load_runs, tracked_run
         repo = _init_test_repo(tmp_path / "repo")
 
         ids = []
@@ -456,8 +462,8 @@ class TestRunHistory:
 
     def test_publishes_lifecycle_events(self, tmp_path: Path):
         """run:started and run:completed reach the event bus."""
-        from src.core.services.event_bus import bus
-        from src.core.services.run_tracker import tracked_run
+        from devops_control_plane.core.services.event_bus import bus
+        from devops_control_plane.core.services.run_tracker import tracked_run
         repo = _init_test_repo(tmp_path / "repo")
 
         with tracked_run(repo, "scan", "scan:full", summary="Bus test") as run:
@@ -501,7 +507,10 @@ class TestPushPull:
 
     def test_push_ledger(self, tmp_path: Path):
         """push_ledger pushes the ledger branch to origin."""
-        from src.core.services.ledger.ledger_ops import push_ledger, save_audit_snapshot
+        from devops_control_plane.core.services.ledger.ledger_ops import (
+            push_ledger,
+            save_audit_snapshot,
+        )
         repo, bare = _init_repo_with_remote(tmp_path)
         save_audit_snapshot(repo, "security_1", _snapshot("security_1"))
 
@@ -517,9 +526,12 @@ class TestPushPull:
 
     def test_first_push_is_not_a_conflict(self, tmp_path: Path, monkeypatch):
         """A remote without a ledger branch must not raise a rebase conflict."""
-        from src.core.services.event_bus import bus
-        from src.core.services.ledger import worktree
-        from src.core.services.ledger.ledger_ops import push_ledger, save_audit_snapshot
+        from devops_control_plane.core.services.event_bus import bus
+        from devops_control_plane.core.services.ledger import worktree
+        from devops_control_plane.core.services.ledger.ledger_ops import (
+            push_ledger,
+            save_audit_snapshot,
+        )
         monkeypatch.setattr(worktree, "_rebase_fail_ts", 0)
         published: list[str] = []
         monkeypatch.setattr(bus, "publish", lambda t, **_kw: published.append(t))
@@ -532,13 +544,13 @@ class TestPushPull:
 
     def test_pull_ledger_from_remote(self, tmp_path: Path):
         """Pull snapshots saved by another clone."""
-        from src.core.services.ledger.ledger_ops import (
+        from devops_control_plane.core.services.ledger.ledger_ops import (
             get_saved_audit,
             pull_ledger,
             push_ledger,
             save_audit_snapshot,
         )
-        from src.core.services.ledger.worktree import ensure_worktree
+        from devops_control_plane.core.services.ledger.worktree import ensure_worktree
 
         # Clone 1: save and push
         repo1, bare = _init_repo_with_remote(tmp_path)

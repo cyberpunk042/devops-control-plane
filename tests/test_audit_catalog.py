@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from src.core.services.audit.catalog import classify_deps, lookup
+from devops_control_plane.core.services.audit.catalog import classify_deps, lookup
 
 
 @pytest.mark.parametrize("name", ["redis", "stripe"])

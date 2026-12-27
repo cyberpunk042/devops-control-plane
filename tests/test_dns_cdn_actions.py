@@ -12,7 +12,7 @@ from __future__ import annotations
 import subprocess
 from unittest.mock import patch
 
-from src.core.services.dns_cdn_ops import dns_lookup, ssl_check
+from devops_control_plane.core.services.dns_cdn_ops import dns_lookup, ssl_check
 
 # ═══════════════════════════════════════════════════════════════════
 #  Helpers
@@ -44,9 +44,9 @@ class TestDnsLookup:
     """dns_lookup() tests."""
 
     def test_return_shape(self):
-        with patch("src.core.services.dns_cdn_ops.shutil.which",
+        with patch("devops_control_plane.core.services.dns_cdn_ops.shutil.which",
                     return_value=_dig_available()), \
-             patch("src.core.services.dns_cdn_ops.subprocess.run",
+             patch("devops_control_plane.core.services.dns_cdn_ops.subprocess.run",
                     return_value=_mock_result()):
             result = dns_lookup("example.com")
             expected_keys = {"ok", "domain", "records", "cname",
@@ -54,7 +54,7 @@ class TestDnsLookup:
             assert expected_keys.issubset(result.keys())
 
     def test_dig_not_available(self):
-        with patch("src.core.services.dns_cdn_ops.shutil.which",
+        with patch("devops_control_plane.core.services.dns_cdn_ops.shutil.which",
                     return_value=None):
             result = dns_lookup("example.com")
             assert result["ok"] is False
@@ -67,9 +67,9 @@ class TestDnsLookup:
                 return _mock_result(stdout="93.184.216.34\n")
             return _mock_result()
 
-        with patch("src.core.services.dns_cdn_ops.shutil.which",
+        with patch("devops_control_plane.core.services.dns_cdn_ops.shutil.which",
                     return_value=_dig_available()), \
-             patch("src.core.services.dns_cdn_ops.subprocess.run",
+             patch("devops_control_plane.core.services.dns_cdn_ops.subprocess.run",
                     side_effect=mock_run):
             result = dns_lookup("example.com")
             assert result["ok"] is True
@@ -85,9 +85,9 @@ class TestDnsLookup:
                 return _mock_result(stdout="cdn.example.com.\n")
             return _mock_result()
 
-        with patch("src.core.services.dns_cdn_ops.shutil.which",
+        with patch("devops_control_plane.core.services.dns_cdn_ops.shutil.which",
                     return_value=_dig_available()), \
-             patch("src.core.services.dns_cdn_ops.subprocess.run",
+             patch("devops_control_plane.core.services.dns_cdn_ops.subprocess.run",
                     side_effect=mock_run):
             result = dns_lookup("www.example.com")
             assert result["cname"] == "cdn.example.com"
@@ -102,9 +102,9 @@ class TestDnsLookup:
                 return _mock_result(stdout="target.example.com.\n")
             return _mock_result()
 
-        with patch("src.core.services.dns_cdn_ops.shutil.which",
+        with patch("devops_control_plane.core.services.dns_cdn_ops.shutil.which",
                     return_value=_dig_available()), \
-             patch("src.core.services.dns_cdn_ops.subprocess.run",
+             patch("devops_control_plane.core.services.dns_cdn_ops.subprocess.run",
                     side_effect=mock_run):
             result = dns_lookup("www.example.com")
             assert result["cname"] == "target.example.com"
@@ -117,9 +117,9 @@ class TestDnsLookup:
                 return _mock_result(stdout="10 mail.example.com.\n")
             return _mock_result()
 
-        with patch("src.core.services.dns_cdn_ops.shutil.which",
+        with patch("devops_control_plane.core.services.dns_cdn_ops.shutil.which",
                     return_value=_dig_available()), \
-             patch("src.core.services.dns_cdn_ops.subprocess.run",
+             patch("devops_control_plane.core.services.dns_cdn_ops.subprocess.run",
                     side_effect=mock_run):
             result = dns_lookup("example.com")
             mx_recs = [r for r in result["records"] if r["type"] == "MX"]
@@ -135,9 +135,9 @@ class TestDnsLookup:
                 )
             return _mock_result()
 
-        with patch("src.core.services.dns_cdn_ops.shutil.which",
+        with patch("devops_control_plane.core.services.dns_cdn_ops.shutil.which",
                     return_value=_dig_available()), \
-             patch("src.core.services.dns_cdn_ops.subprocess.run",
+             patch("devops_control_plane.core.services.dns_cdn_ops.subprocess.run",
                     side_effect=mock_run):
             result = dns_lookup("example.com")
             txt_recs = [r for r in result["records"] if r["type"] == "TXT"]
@@ -153,9 +153,9 @@ class TestDnsLookup:
                 return _mock_result(stdout="ns1.example.com.\nns2.example.com.\n")
             return _mock_result()
 
-        with patch("src.core.services.dns_cdn_ops.shutil.which",
+        with patch("devops_control_plane.core.services.dns_cdn_ops.shutil.which",
                     return_value=_dig_available()), \
-             patch("src.core.services.dns_cdn_ops.subprocess.run",
+             patch("devops_control_plane.core.services.dns_cdn_ops.subprocess.run",
                     side_effect=mock_run):
             result = dns_lookup("example.com")
             assert "ns1.example.com" in result["nameservers"]
@@ -172,9 +172,9 @@ class TestDnsLookup:
                 return _mock_result(stdout="1.2.3.4\n5.6.7.8\n")
             return _mock_result()
 
-        with patch("src.core.services.dns_cdn_ops.shutil.which",
+        with patch("devops_control_plane.core.services.dns_cdn_ops.shutil.which",
                     return_value=_dig_available()), \
-             patch("src.core.services.dns_cdn_ops.subprocess.run",
+             patch("devops_control_plane.core.services.dns_cdn_ops.subprocess.run",
                     side_effect=mock_run):
             result = dns_lookup("example.com")
             assert len(result["a_records"]) == 2
@@ -182,9 +182,9 @@ class TestDnsLookup:
             assert "5.6.7.8" in result["a_records"]
 
     def test_no_records(self):
-        with patch("src.core.services.dns_cdn_ops.shutil.which",
+        with patch("devops_control_plane.core.services.dns_cdn_ops.shutil.which",
                     return_value=_dig_available()), \
-             patch("src.core.services.dns_cdn_ops.subprocess.run",
+             patch("devops_control_plane.core.services.dns_cdn_ops.subprocess.run",
                     return_value=_mock_result(stdout="")):
             result = dns_lookup("nxdomain.example.com")
             assert result["ok"] is True
@@ -200,9 +200,9 @@ class TestDnsLookup:
                 raise subprocess.TimeoutExpired("dig", 10)
             return _mock_result()  # Other calls succeed
 
-        with patch("src.core.services.dns_cdn_ops.shutil.which",
+        with patch("devops_control_plane.core.services.dns_cdn_ops.shutil.which",
                     return_value=_dig_available()), \
-             patch("src.core.services.dns_cdn_ops.subprocess.run",
+             patch("devops_control_plane.core.services.dns_cdn_ops.subprocess.run",
                     side_effect=mock_run):
             # Should not crash, partial results returned
             result = dns_lookup("slow.example.com")
@@ -218,9 +218,9 @@ class TestSslCheck:
     """ssl_check() tests."""
 
     def test_return_shape(self):
-        with patch("src.core.services.dns_cdn_ops.shutil.which",
+        with patch("devops_control_plane.core.services.dns_cdn_ops.shutil.which",
                     return_value="/usr/bin/openssl"), \
-             patch("src.core.services.dns_cdn_ops.subprocess.run",
+             patch("devops_control_plane.core.services.dns_cdn_ops.subprocess.run",
                     return_value=_mock_result(
                         stdout="notAfter=Dec 31 23:59:59 2026 GMT\n"
                                "issuer=CN = Let's Encrypt\n"
@@ -230,7 +230,7 @@ class TestSslCheck:
             assert expected_keys.issubset(result.keys())
 
     def test_openssl_not_available(self):
-        with patch("src.core.services.dns_cdn_ops.shutil.which",
+        with patch("devops_control_plane.core.services.dns_cdn_ops.shutil.which",
                     return_value=None):
             result = ssl_check("example.com")
             assert result["ok"] is False
@@ -245,9 +245,9 @@ class TestSslCheck:
                 )
             return _mock_result(stdout="-----BEGIN CERTIFICATE-----\n")
 
-        with patch("src.core.services.dns_cdn_ops.shutil.which",
+        with patch("devops_control_plane.core.services.dns_cdn_ops.shutil.which",
                     return_value="/usr/bin/openssl"), \
-             patch("src.core.services.dns_cdn_ops.subprocess.run",
+             patch("devops_control_plane.core.services.dns_cdn_ops.subprocess.run",
                     side_effect=mock_run):
             result = ssl_check("example.com")
             assert result["ok"] is True
@@ -256,9 +256,9 @@ class TestSslCheck:
             assert "2026" in result["expiry"]
 
     def test_timeout(self):
-        with patch("src.core.services.dns_cdn_ops.shutil.which",
+        with patch("devops_control_plane.core.services.dns_cdn_ops.shutil.which",
                     return_value="/usr/bin/openssl"), \
-             patch("src.core.services.dns_cdn_ops.subprocess.run",
+             patch("devops_control_plane.core.services.dns_cdn_ops.subprocess.run",
                     side_effect=subprocess.TimeoutExpired("openssl", 10)):
             result = ssl_check("slow.example.com")
             assert result["ok"] is False

@@ -8,8 +8,8 @@ from pathlib import Path
 
 from click.testing import CliRunner
 
-from src import __version__
-from src.main import cli
+from devops_control_plane import __version__
+from devops_control_plane.main import cli
 
 
 class TestCLIGlobal:

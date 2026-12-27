@@ -99,7 +99,7 @@ Not every tool is in every PM. Record "not available" where it isn't.
 
 ## Phase 3: Write the recipe
 
-File: `src/core/services/tool_install/data/recipes.py`
+File: `devops_control_plane/core/services/tool_install/data/recipes.py`
 
 ### Required fields
 ```python
@@ -159,8 +159,8 @@ File: `src/core/services/tool_install/data/recipes.py`
 
 ## Phase 4: Check dynamic resolver data
 
-File: `src/core/services/tool_install/resolver/dynamic_dep_resolver.py`
-File: `src/core/services/tool_install/data/remediation_handlers.py` (LIB_TO_PACKAGE_MAP)
+File: `devops_control_plane/core/services/tool_install/resolver/dynamic_dep_resolver.py`
+File: `devops_control_plane/core/services/tool_install/data/remediation_handlers.py` (LIB_TO_PACKAGE_MAP)
 
 ### 4.1 KNOWN_PACKAGES
 Does this tool or its dependencies have different package names across distros?

@@ -14,7 +14,7 @@ from __future__ import annotations
 import pytest
 import yaml
 
-from src.core.services.generators.github_workflow import generate_deploy_post_steps
+from devops_control_plane.core.services.generators.github_workflow import generate_deploy_post_steps
 
 pytestmark = pytest.mark.integration
 

@@ -33,7 +33,7 @@ For each install method, list realistic failure scenarios:
 
 ## Phase 2: Check existing handler coverage
 
-File: `src/core/services/tool_install/data/remediation_handlers.py`
+File: `devops_control_plane/core/services/tool_install/data/remediation_handlers.py`
 
 ### The three layers (evaluated bottom-up, most specific first)
 
@@ -135,7 +135,7 @@ Check 3 validates that all families are covered.
 
 ## Phase 4: Check availability gates
 
-File: `src/core/services/tool_install/domain/remediation_planning.py`
+File: `devops_control_plane/core/services/tool_install/domain/remediation_planning.py`
 
 `_compute_availability()` determines if each remediation option is `ready`,
 `locked`, or `impossible` on a given system.

@@ -345,7 +345,7 @@ Every analysis result wraps in a consistent envelope:
         "dimension": "dependencies",
         "computed_at": 1707744000.0,
         "duration_ms": 234,
-        "scope": "full",  # or "module:src/core"
+        "scope": "full",  # or "module:devops_control_plane/core"
     },
     # ... dimension-specific data
 }
@@ -375,18 +375,18 @@ The `service` field is the key innovation — it enables crossover detection and
 
 ```python
 {
-    "name": "src/ui/web",
+    "name": "devops_control_plane/ui/web",
     "stack": "python",
     "file_count": 35,
     "line_count": 12400,
     "public_symbols": 48,
     "total_symbols": 312,
     "exposure_ratio": 0.154,            # 15.4% exposed
-    "imports_from": ["src.core.services", "src.core.models", "src.core.config"],
-    "imported_by": ["src.ui.cli"],
+    "imports_from": ["devops_control_plane.core.services", "devops_control_plane.core.models", "devops_control_plane.core.config"],
+    "imported_by": ["devops_control_plane.ui.cli"],
     "external_deps": ["flask", "jinja2"],
     "entrypoints": [
-        {"type": "wsgi", "path": "src/ui/web/server.py", "description": "Flask app"}
+        {"type": "wsgi", "path": "devops_control_plane/ui/web/server.py", "description": "Flask app"}
     ]
 }
 ```
@@ -440,7 +440,7 @@ Modals and inline expansions for deep analysis results.
 │  [ ▶ Run Code Quality Analysis ]            │  ← button triggers L2
 │                                             │
 │  ┌─ Progress ─────────────────────────────┐ │  ← appears during run
-│  │ ████████░░░░░░ Analyzing src/core...   │ │
+│  │ ████████░░░░░░ Analyzing core...       │ │
 │  └────────────────────────────────────────┘ │
 │                                             │
 └─────────────────────────────────────────────┘
@@ -460,8 +460,8 @@ Every "View Details" or "View All" button opens a modal:
 │  Service: Flask App      Installed: ✅                      │
 │                                                            │
 │  ─── Used In ──────────────────────────────────────────    │
-│  • src/ui/web/server.py:8      from flask import Flask     │
-│  • src/ui/web/routes_api.py:3  from flask import ...       │
+│  • ui/web/server.py:8          from flask import Flask     │
+│  • ui/web/routes_api.py:3      from flask import ...       │
 │  • ... (10 more)                          [ Show All ▾ ]   │
 │                                                            │
 │  ─── Framework Features ───────────────────────────────    │
@@ -534,7 +534,7 @@ POST /api/audit/run-scan        → Re-run a specific scan dimension
 ## 8. File Organization (Target)
 
 ```
-src/core/services/audit/
+devops_control_plane/core/services/audit/
 ├── __init__.py                  # Public API: all layer functions
 ├── models.py                    # TypedDict / type definitions for all results
 ├── catalog.py                   # Library knowledge base (~300+ entries)    ✅ exists

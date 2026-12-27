@@ -30,7 +30,7 @@ def _make_backup(root: Path) -> str:
 
 
 def test_restore_wipe_first_deletes_existing_files(tmp_path: Path) -> None:
-    from src.core.services.backup.restore import restore_backup
+    from devops_control_plane.core.services.backup.restore import restore_backup
 
     backup = _make_backup(tmp_path)
     result = restore_backup(tmp_path, backup, wipe_first=True, target_folder="docs")
@@ -46,7 +46,7 @@ def test_restore_wipe_first_deletes_existing_files(tmp_path: Path) -> None:
 
 
 def test_wipe_folder_deletes_selected_files(tmp_path: Path) -> None:
-    from src.core.services.backup.restore import wipe_folder
+    from devops_control_plane.core.services.backup.restore import wipe_folder
 
     _make_backup(tmp_path)
     result = wipe_folder(tmp_path, "docs", ["docs/new.md"])
@@ -56,7 +56,7 @@ def test_wipe_folder_deletes_selected_files(tmp_path: Path) -> None:
 
 
 def test_security_posture_runs_every_scan(tmp_path: Path) -> None:
-    from src.core.services.security.posture import security_posture
+    from devops_control_plane.core.services.security.posture import security_posture
 
     (tmp_path / "app.py").write_text("x = 1\n")
     checks = {c["name"]: c for c in security_posture(tmp_path)["checks"]}
@@ -68,7 +68,7 @@ def test_security_posture_runs_every_scan(tmp_path: Path) -> None:
 def test_download_step_verifies_checksum(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from src.core.services.tool_install.execution.step_executors import (
+    from devops_control_plane.core.services.tool_install.execution.step_executors import (
         _execute_download_step,
     )
 
@@ -90,7 +90,7 @@ def test_download_step_verifies_checksum(
 
 
 def test_shell_config_step_writes_profile(tmp_path: Path) -> None:
-    from src.core.services.tool_install.execution.step_executors import (
+    from devops_control_plane.core.services.tool_install.execution.step_executors import (
         _execute_shell_config_step,
     )
 
@@ -103,7 +103,7 @@ def test_shell_config_step_writes_profile(tmp_path: Path) -> None:
 
 
 def test_config_template_step_renders(tmp_path: Path) -> None:
-    from src.core.services.tool_install.execution.step_executors import (
+    from devops_control_plane.core.services.tool_install.execution.step_executors import (
         _execute_config_step,
     )
 
@@ -121,7 +121,9 @@ def test_config_template_step_renders(tmp_path: Path) -> None:
 
 
 def test_failed_override_install_returns_error() -> None:
-    from src.core.services.tool_install.orchestration.orchestrator import install_tool
+    from devops_control_plane.core.services.tool_install.orchestration.orchestrator import (
+        install_tool,
+    )
 
     result = install_tool(
         "ruff", override_command=[sys.executable, "-c", "raise SystemExit(3)"]
@@ -131,7 +133,7 @@ def test_failed_override_install_returns_error() -> None:
 
 
 def test_mediator_index_status_route() -> None:
-    from src.ui.web.server import create_app
+    from devops_control_plane.ui.web.server import create_app
 
     # Importing the server also compiles every route module, which is what
     # failed on Python 3.11 (backslash inside an f-string expression).

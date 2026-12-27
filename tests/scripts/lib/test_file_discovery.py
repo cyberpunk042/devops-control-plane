@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from src.core.data.script_templates.lib.file_discovery import (
+from devops_control_plane.core.data.script_templates.lib.file_discovery import (
     DEFAULT_EXCLUDES,
     discover_files,
     discover_python_files,

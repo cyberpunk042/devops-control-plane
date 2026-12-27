@@ -2,7 +2,7 @@
 
 > **Source of truth** for how smart folders work.
 > Derived from: `scripts/content/_smart_folders.html`, `routes/smart_folders/__init__.py`,
-> `src/core/services/smart_folders/`.
+> `devops_control_plane/core/services/smart_folders/`.
 >
 > Last verified: 2026-03-05
 
@@ -14,9 +14,9 @@ A smart folder is a virtual grouping that collects documentation from
 multiple real filesystem paths into a single navigable structure.
 
 **Example:** A smart folder called `code-docs` might combine:
-- `src/adapters/` → displayed as `code-docs/adapters`
-- `src/core/` → displayed as `code-docs/core`
-- `src/ui/web/` → displayed as `code-docs/web`
+- `devops_control_plane/adapters/` → displayed as `code-docs/adapters`
+- `devops_control_plane/core/` → displayed as `code-docs/core`
+- `devops_control_plane/ui/web/` → displayed as `code-docs/web`
 
 The user sees a unified documentation tree instead of scattered folders.
 
@@ -31,9 +31,9 @@ Smart folders are configured in the project's content config. Each has:
   "name": "code-docs",
   "target": "docs",
   "groups": [
-    { "module": "adapters", "module_path": "src/adapters" },
-    { "module": "core", "module_path": "src/core" },
-    { "module": "web", "module_path": "src/ui/web" }
+    { "module": "adapters", "module_path": "devops_control_plane/adapters" },
+    { "module": "core", "module_path": "devops_control_plane/core" },
+    { "module": "web", "module_path": "devops_control_plane/ui/web" }
   ]
 }
 ```
@@ -68,9 +68,9 @@ These paths DO NOT exist on the filesystem.
 
 ### Real Paths (actual filesystem)
 ```
-"src/adapters"                ← where adapters files actually live
-"src/core"                    ← where core files actually live
-"src/core/services"           ← subfolder within core
+"devops_control_plane/adapters"                ← where adapters files actually live
+"devops_control_plane/core"                    ← where core files actually live
+"devops_control_plane/core/services"           ← subfolder within core
 ```
 
 ### Translation Functions
@@ -87,7 +87,7 @@ const sub = _smartFolderSubPath("docs/code-docs/adapters", sf);
 // 3. Map module name to real path
 const moduleName = sub.split('/')[0];  // "adapters"
 const group = sf.groups.find(g => g.module === moduleName);
-const realPath = group.module_path;     // "src/adapters"
+const realPath = group.module_path;     // "devops_control_plane/adapters"
 ```
 
 ---

@@ -1,7 +1,7 @@
 # Web Admin Template Architecture
 
 > **Source of truth** for how the web admin UI is structured.
-> Derived from actual source: `src/ui/web/templates/`, `src/ui/web/routes/`.
+> Derived from actual source: `devops_control_plane/ui/web/templates/`, `devops_control_plane/ui/web/routes/`.
 >
 > Last verified: 2026-03-05
 
@@ -10,7 +10,7 @@
 ## Template File Structure
 
 ```
-src/ui/web/templates/
+devops_control_plane/ui/web/templates/
 ├── dashboard.html              ← Main SPA page (Jinja2 template)
 │
 ├── partials/                   ← HTML fragments (included via Jinja2)
@@ -113,7 +113,7 @@ The `dashboard.html` template includes them in sequence:
 ## API Routes Structure
 
 ```
-src/ui/web/routes/
+devops_control_plane/ui/web/routes/
 ├── __init__.py           ← Blueprint registration
 ├── api/                  ← /api/* general endpoints
 ├── content/              ← /api/content/*

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "devops-control-plane"
-version = "0.2.0b1"  # keep in step with src/__init__.py
+version = "0.2.0b1"  # keep in step with devops_control_plane/__init__.py
 description = "A general-purpose project control plane for DevOps automation"
 readme = "README.md"
 license = "MIT"
@@ -58,8 +58,8 @@ ocr = [
 ]
 
 [project.scripts]
-controlplane = "src.main:cli"
-devops-control-plane = "src.main:cli"  # so that `uvx devops-control-plane` works
+controlplane = "devops_control_plane.main:cli"
+devops-control-plane = "devops_control_plane.main:cli"  # so that `uvx devops-control-plane` works
 
 [project.urls]
 Repository = "https://github.com/cyberpunk042/devops-control-plane"
@@ -68,12 +68,12 @@ Changelog = "https://github.com/cyberpunk042/devops-control-plane/blob/main/CHAN
 Issues = "https://github.com/cyberpunk042/devops-control-plane/issues"
 
 [tool.hatch.build.targets.sdist]
-include = ["/src", "/CHANGELOG.md"]
-exclude = ["/src/**/tests", "/src/core/services/compat/edge_cases"]
+include = ["/devops_control_plane", "/CHANGELOG.md"]
+exclude = ["/devops_control_plane/**/tests", "/devops_control_plane/core/services/compat/edge_cases"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src"]
-exclude = ["/src/**/tests", "/src/core/services/compat/edge_cases"]
+packages = ["devops_control_plane"]
+exclude = ["/devops_control_plane/**/tests", "/devops_control_plane/core/services/compat/edge_cases"]
 
 # ── Pytest ───────────────────────────────────────────────────────────
 [tool.pytest.ini_options]

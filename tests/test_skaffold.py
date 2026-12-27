@@ -16,8 +16,8 @@ from unittest.mock import patch
 
 import yaml
 
-from src.core.services.k8s.wizard_detect import skaffold_status
-from src.core.services.k8s.wizard_generate import _generate_skaffold
+from devops_control_plane.core.services.k8s.wizard_detect import skaffold_status
+from devops_control_plane.core.services.k8s.wizard_generate import _generate_skaffold
 
 # ═══════════════════════════════════════════════════════════════════
 #  1. DETECTION — skaffold_status
@@ -346,21 +346,21 @@ class TestSkaffoldWizardIntegration:
 
     def test_skaffold_file_created(self, tmp_path: Path):
         """setup_k8s with skaffold=True → skaffold.yaml in files_created."""
-        from src.core.services.wizard_setup import setup_k8s
+        from devops_control_plane.core.services.wizard_setup import setup_k8s
         result = setup_k8s(tmp_path, self._minimal_wizard_data())
         assert result["ok"] is True
         assert any("skaffold" in f for f in result.get("files_created", []))
 
     def test_skaffold_yaml_on_disk(self, tmp_path: Path):
         """skaffold.yaml written to project root."""
-        from src.core.services.wizard_setup import setup_k8s
+        from devops_control_plane.core.services.wizard_setup import setup_k8s
         setup_k8s(tmp_path, self._minimal_wizard_data())
         skaffold_path = tmp_path / "skaffold.yaml"
         assert skaffold_path.is_file()
 
     def test_skaffold_yaml_valid(self, tmp_path: Path):
         """Generated skaffold.yaml is valid YAML."""
-        from src.core.services.wizard_setup import setup_k8s
+        from devops_control_plane.core.services.wizard_setup import setup_k8s
         setup_k8s(tmp_path, self._minimal_wizard_data())
         parsed = yaml.safe_load((tmp_path / "skaffold.yaml").read_text())
         assert isinstance(parsed, dict)
@@ -368,7 +368,7 @@ class TestSkaffoldWizardIntegration:
 
     def test_skaffold_references_manifests(self, tmp_path: Path):
         """skaffold.yaml references the generated K8s manifests."""
-        from src.core.services.wizard_setup import setup_k8s
+        from devops_control_plane.core.services.wizard_setup import setup_k8s
         setup_k8s(tmp_path, self._minimal_wizard_data())
         parsed = yaml.safe_load((tmp_path / "skaffold.yaml").read_text())
         paths = parsed.get("manifests", {}).get("rawYaml", [])
@@ -376,13 +376,13 @@ class TestSkaffoldWizardIntegration:
 
     def test_skaffold_false_no_file(self, tmp_path: Path):
         """setup_k8s with skaffold=False → no skaffold.yaml."""
-        from src.core.services.wizard_setup import setup_k8s
+        from devops_control_plane.core.services.wizard_setup import setup_k8s
         setup_k8s(tmp_path, self._minimal_wizard_data(skaffold=False))
         assert not (tmp_path / "skaffold.yaml").is_file()
 
     def test_skaffold_detectable_after_setup(self, tmp_path: Path):
         """After setup_k8s, skaffold_status detects the generated config."""
-        from src.core.services.wizard_setup import setup_k8s
+        from devops_control_plane.core.services.wizard_setup import setup_k8s
         setup_k8s(tmp_path, self._minimal_wizard_data())
         r = skaffold_status(tmp_path)
         assert r["has_skaffold"] is True
@@ -390,7 +390,7 @@ class TestSkaffoldWizardIntegration:
 
     def test_skaffold_build_artifact_matches_service(self, tmp_path: Path):
         """Build artifact image matches wizard service image."""
-        from src.core.services.wizard_setup import setup_k8s
+        from devops_control_plane.core.services.wizard_setup import setup_k8s
         setup_k8s(tmp_path, self._minimal_wizard_data())
         parsed = yaml.safe_load((tmp_path / "skaffold.yaml").read_text())
         assert "build" in parsed
@@ -404,7 +404,7 @@ class TestSkaffoldWizardIntegration:
 
         0.3.9: Round-trip — environments → profiles → detection.
         """
-        from src.core.services.wizard_setup import setup_k8s
+        from devops_control_plane.core.services.wizard_setup import setup_k8s
         data = self._minimal_wizard_data(
             environments=["dev-from-local", "dev"],
         )
@@ -422,7 +422,7 @@ class TestSkaffoldWizardIntegration:
         Detection should find it if present at top level. For profile-level
         portForward, we verify the generated YAML structure is correct.
         """
-        from src.core.services.wizard_setup import setup_k8s
+        from devops_control_plane.core.services.wizard_setup import setup_k8s
         data = self._minimal_wizard_data(
             environments=["dev-from-local"],
         )
@@ -443,7 +443,7 @@ class TestSkaffoldWizardIntegration:
 
         0.3.9: Default wizard generates kubectl deployer.
         """
-        from src.core.services.wizard_setup import setup_k8s
+        from devops_control_plane.core.services.wizard_setup import setup_k8s
         setup_k8s(tmp_path, self._minimal_wizard_data())
         r = skaffold_status(tmp_path)
         cfg = r["configs"][0]
@@ -454,7 +454,7 @@ class TestSkaffoldWizardIntegration:
 
         0.3.9: Default wizard uses gitCommit tag policy.
         """
-        from src.core.services.wizard_setup import setup_k8s
+        from devops_control_plane.core.services.wizard_setup import setup_k8s
         setup_k8s(tmp_path, self._minimal_wizard_data())
         r = skaffold_status(tmp_path)
         cfg = r["configs"][0]

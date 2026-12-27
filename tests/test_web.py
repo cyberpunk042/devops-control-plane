@@ -10,8 +10,8 @@ from pathlib import Path
 import pytest
 from flask.testing import FlaskClient
 
-from src.core.config.stack_loader import discover_stacks
-from src.ui.web.server import create_app
+from devops_control_plane.core.config.stack_loader import discover_stacks
+from devops_control_plane.ui.web.server import create_app
 
 
 @pytest.fixture()
@@ -270,7 +270,7 @@ class TestWebCLI:
     def test_web_help(self):
         from click.testing import CliRunner
 
-        from src.main import cli
+        from devops_control_plane.main import cli
 
         runner = CliRunner()
         result = runner.invoke(cli, ["web", "--help"])

@@ -18,8 +18,8 @@ from unittest import mock
 
 import pytest
 
-from src.core.services.wizard_setup import delete_generated_configs
-from src.core.services.wizard_validate import (
+from devops_control_plane.core.services.wizard_setup import delete_generated_configs
+from devops_control_plane.core.services.wizard_validate import (
     check_required_tools,
     validate_wizard_state,
 )
@@ -107,7 +107,7 @@ class TestMissingTools:
 
     def test_tool_install_recipe_exists(self):
         """All DevOps tools have install recipes in tool_install.py."""
-        from src.core.services.tool_install import TOOL_RECIPES
+        from devops_control_plane.core.services.tool_install import TOOL_RECIPES
         for tool in ["docker", "kubectl", "helm", "skaffold", "terraform"]:
             assert tool in TOOL_RECIPES, (
                 f"No install recipe for {tool}"
@@ -239,7 +239,7 @@ class TestPartialState:
 
     def test_detect_partial_k8s(self, tmp_path):
         """k8s/ dir with only some files → detection handles it."""
-        from src.core.services.k8s.detect import k8s_status
+        from devops_control_plane.core.services.k8s.detect import k8s_status
         # Only a namespace.yaml, no deployment
         k8s_dir = tmp_path / "k8s"
         k8s_dir.mkdir()
@@ -252,7 +252,7 @@ class TestPartialState:
 
     def test_detect_partial_helm(self, tmp_path):
         """Chart.yaml without templates/ → detection handles it."""
-        from src.core.services.k8s.detect import _detect_helm_charts
+        from devops_control_plane.core.services.k8s.detect import _detect_helm_charts
         chart_dir = tmp_path / "charts" / "app"
         chart_dir.mkdir(parents=True)
         (chart_dir / "Chart.yaml").write_text(
@@ -266,7 +266,7 @@ class TestPartialState:
 
     def test_detect_partial_docker(self, tmp_path):
         """Dockerfile without docker-compose → detection handles it."""
-        from src.core.services.docker.detect import docker_status
+        from devops_control_plane.core.services.docker.detect import docker_status
         (tmp_path / "Dockerfile").write_text("FROM python:3.12\n")
         result = docker_status(tmp_path)
         assert isinstance(result, dict)
@@ -274,7 +274,7 @@ class TestPartialState:
 
     def test_detect_partial_ci(self, tmp_path):
         """workflows/ dir with incomplete yaml → detection handles it."""
-        from src.core.services.ci.ops import ci_status
+        from devops_control_plane.core.services.ci.ops import ci_status
         wf_dir = tmp_path / ".github" / "workflows"
         wf_dir.mkdir(parents=True)
         (wf_dir / "ci.yml").write_text("# empty incomplete file\n")
@@ -283,7 +283,7 @@ class TestPartialState:
 
     def test_detect_edited_manifests(self, tmp_path):
         """Manually edited manifests → detection picks up changes."""
-        from src.core.services.k8s.detect import k8s_status
+        from devops_control_plane.core.services.k8s.detect import k8s_status
         k8s_dir = tmp_path / "k8s"
         k8s_dir.mkdir()
         # Write a custom manifest with non-standard content
@@ -301,13 +301,13 @@ class TestPartialState:
 
     def test_compose_with_empty_state(self):
         """compose_ci_workflows with completely empty state → empty list."""
-        from src.core.services.ci_compose import compose_ci_workflows
+        from devops_control_plane.core.services.ci_compose import compose_ci_workflows
         result = compose_ci_workflows({})
         assert result == []
 
     def test_compose_with_partial_deploy(self):
         """compose with deploy_config but incomplete fields → still generates."""
-        from src.core.services.ci_compose import compose_ci_workflows
+        from devops_control_plane.core.services.ci_compose import compose_ci_workflows
         state = {"deploy_config": {"method": "kubectl"}}
         result = compose_ci_workflows(state)
         assert len(result) >= 1
@@ -421,7 +421,7 @@ class TestCleanup:
         delete_generated_configs(tmp_path, "docker")
         assert not (tmp_path / "Dockerfile").exists()
         # Re-generate
-        from src.core.services.wizard_setup import setup_docker
+        from devops_control_plane.core.services.wizard_setup import setup_docker
         result = setup_docker(tmp_path, {"base_image": "python:3.12"})
         assert result["ok"]
         assert (tmp_path / "Dockerfile").is_file()

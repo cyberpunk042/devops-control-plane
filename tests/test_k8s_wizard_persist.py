@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from src.core.services.k8s.wizard import (
+from devops_control_plane.core.services.k8s.wizard import (
     load_wizard_state,
     save_wizard_state,
     wipe_wizard_state,

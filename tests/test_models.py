@@ -4,7 +4,7 @@ Tests for domain models — serialization, validation, lookups.
 
 import json
 
-from src.core.models import (
+from devops_control_plane.core.models import (
     Action,
     AdapterRequirement,
     DetectionRule,

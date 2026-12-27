@@ -1,13 +1,13 @@
 """Tests for mermaid_generator shared library module."""
 
 
-from src.core.data.script_templates.lib.graph_builder import (
+from devops_control_plane.core.data.script_templates.lib.graph_builder import (
     ClassGraph,
     GraphEdge,
     GraphNode,
     RelationType,
 )
-from src.core.data.script_templates.lib.mermaid_generator import (
+from devops_control_plane.core.data.script_templates.lib.mermaid_generator import (
     MermaidConfig,
     _escape_mermaid,
     _flowchart_arrow,

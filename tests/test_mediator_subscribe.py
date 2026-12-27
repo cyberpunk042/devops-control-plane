@@ -18,8 +18,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.core.services.mediator.core import QueryMediator
-from src.core.services.mediator.tree import DataTree, TreeRegistration
+from devops_control_plane.core.services.mediator.core import QueryMediator
+from devops_control_plane.core.services.mediator.tree import DataTree, TreeRegistration
 
 # ── Fixtures ───────────────────────────────────────────────────────
 
@@ -72,7 +72,7 @@ class TestSubscribe:
         cb = MagicMock()
         mediator.subscribe("devops.*", cb)
 
-        with patch("src.core.services.event_bus.bus", MagicMock()):
+        with patch("devops_control_plane.core.services.event_bus.bus", MagicMock()):
             mediator.put("devops.git", data={"v": 1}, cascade=False)
 
         cb.assert_called_once()
@@ -92,7 +92,7 @@ class TestSubscribe:
         cb = MagicMock()
         mediator.subscribe("devops.*", cb)
 
-        with patch("src.core.services.event_bus.bus", MagicMock()):
+        with patch("devops_control_plane.core.services.event_bus.bus", MagicMock()):
             mediator.put("devops.git", cascade=False)
 
         cb.assert_called_once()
@@ -107,7 +107,7 @@ class TestSubscribe:
         cb = MagicMock()
         mediator.subscribe("devops.*", cb)
 
-        with patch("src.core.services.event_bus.bus", MagicMock()):
+        with patch("devops_control_plane.core.services.event_bus.bus", MagicMock()):
             mediator.put("devops.git", data={"v": 1}, cascade=False)
             mediator.put("devops.docker", data={"v": 2}, cascade=False)
 
@@ -120,7 +120,7 @@ class TestSubscribe:
         cb = MagicMock()
         mediator.subscribe("devops.git", cb)
 
-        with patch("src.core.services.event_bus.bus", MagicMock()):
+        with patch("devops_control_plane.core.services.event_bus.bus", MagicMock()):
             mediator.put("devops.git", data={"v": 1}, cascade=False)
             mediator.put("devops.docker", data={"v": 2}, cascade=False)
 
@@ -133,7 +133,7 @@ class TestSubscribe:
         cb = MagicMock()
         mediator.subscribe("posture.*", cb)
 
-        with patch("src.core.services.event_bus.bus", MagicMock()):
+        with patch("devops_control_plane.core.services.event_bus.bus", MagicMock()):
             mediator.put("devops.git", data={"v": 1}, cascade=False)
 
         cb.assert_not_called()
@@ -145,13 +145,13 @@ class TestSubscribe:
         cb = MagicMock()
         sub_id = mediator.subscribe("devops.*", cb)
 
-        with patch("src.core.services.event_bus.bus", MagicMock()):
+        with patch("devops_control_plane.core.services.event_bus.bus", MagicMock()):
             mediator.put("devops.git", data={"v": 1}, cascade=False)
         assert cb.call_count == 1
 
         mediator.unsubscribe(sub_id)
 
-        with patch("src.core.services.event_bus.bus", MagicMock()):
+        with patch("devops_control_plane.core.services.event_bus.bus", MagicMock()):
             mediator.put("devops.git", data={"v": 2}, cascade=False)
         assert cb.call_count == 1  # still 1, not 2
 
@@ -170,7 +170,7 @@ class TestSubscribe:
         mediator.subscribe("devops.*", cb1)
         mediator.subscribe("devops.*", cb2)
 
-        with patch("src.core.services.event_bus.bus", MagicMock()):
+        with patch("devops_control_plane.core.services.event_bus.bus", MagicMock()):
             mediator.put("devops.git", data={"v": 1}, cascade=False)
 
         cb1.assert_called_once()
@@ -185,7 +185,7 @@ class TestSubscribe:
         mediator.subscribe("devops.*", cb_bad)
         mediator.subscribe("devops.*", cb_good)
 
-        with patch("src.core.services.event_bus.bus", MagicMock()):
+        with patch("devops_control_plane.core.services.event_bus.bus", MagicMock()):
             mediator.put("devops.git", data={"v": 1}, cascade=False)
 
         cb_bad.assert_called_once()
@@ -209,7 +209,7 @@ class TestSubscribe:
         cb = MagicMock()
         mediator.subscribe("devops.*", cb)
 
-        with patch("src.core.services.event_bus.bus", MagicMock()):
+        with patch("devops_control_plane.core.services.event_bus.bus", MagicMock()):
             with mediator.batch():
                 mediator.put("devops.git", data={"v": 1}, cascade=False)
                 mediator.put("devops.docker", data={"v": 2}, cascade=False)
@@ -238,7 +238,7 @@ class TestComputeSubscriber:
         cb = MagicMock()
         mediator.subscribe("devops.*", cb)
 
-        with patch("src.core.services.event_bus.bus", MagicMock()):
+        with patch("devops_control_plane.core.services.event_bus.bus", MagicMock()):
             mediator.get("devops.git")
 
         cb.assert_called_once()
@@ -254,7 +254,7 @@ class TestComputeSubscriber:
         cb = MagicMock()
         mediator.subscribe("devops.*", cb)
 
-        with patch("src.core.services.event_bus.bus", MagicMock()):
+        with patch("devops_control_plane.core.services.event_bus.bus", MagicMock()):
             mediator.get("devops.git")
 
         event = cb.call_args[0][0]
@@ -269,7 +269,7 @@ class TestComputeSubscriber:
         cb = MagicMock()
         mediator.subscribe("devops.*", cb)
 
-        with patch("src.core.services.event_bus.bus", MagicMock()):
+        with patch("devops_control_plane.core.services.event_bus.bus", MagicMock()):
             mediator.get("devops.git")
 
         meta = cb.call_args[0][0]["compute_meta"]
@@ -284,7 +284,7 @@ class TestComputeSubscriber:
         cb = MagicMock()
         mediator.subscribe("devops.*", cb)
 
-        with patch("src.core.services.event_bus.bus", MagicMock()):
+        with patch("devops_control_plane.core.services.event_bus.bus", MagicMock()):
             mediator.get("devops.git")
 
         meta = cb.call_args[0][0]["compute_meta"]
@@ -298,7 +298,7 @@ class TestComputeSubscriber:
         cb = MagicMock()
 
         # First get — computes (no subscriber yet)
-        with patch("src.core.services.event_bus.bus", MagicMock()):
+        with patch("devops_control_plane.core.services.event_bus.bus", MagicMock()):
             mediator.get("devops.git")
 
         # Now subscribe
@@ -316,7 +316,7 @@ class TestComputeSubscriber:
         cb = MagicMock()
         mediator.subscribe("devops.*", cb)
 
-        with patch("src.core.services.event_bus.bus", MagicMock()):
+        with patch("devops_control_plane.core.services.event_bus.bus", MagicMock()):
             mediator.put("devops.git", data={"v": 1}, cascade=False)
 
         event = cb.call_args[0][0]

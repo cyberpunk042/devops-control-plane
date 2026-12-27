@@ -22,7 +22,7 @@ The workflow uses PyPI's trusted publishing, so there is no token to store.
 
 ## Each release
 
-1. Set the version in `pyproject.toml` and `src/__init__.py`. A test checks that they match.
+1. Set the version in `pyproject.toml` and `devops_control_plane/__init__.py`. A test checks that they match.
    Betas end in `b1`, `b2`, and so on: `0.2.0b1`.
 2. Date the version in `CHANGELOG.md`, and merge to `main`.
 3. Tag the merge commit. This starts the publication:

@@ -14,8 +14,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from src.core.services.k8s.generate import generate_manifests
-from src.core.services.k8s.wizard import wizard_state_to_resources
+from devops_control_plane.core.services.k8s.generate import generate_manifests
+from devops_control_plane.core.services.k8s.wizard import wizard_state_to_resources
 
 pytestmark = pytest.mark.integration
 
@@ -150,7 +150,7 @@ class TestAutoWiring:
     def _check_bridge(self):
         """Skip all auto-wiring tests if the bridge function doesn't exist yet."""
         try:
-            from src.core.services.docker.k8s_bridge import docker_to_k8s_services
+            from devops_control_plane.core.services.docker.k8s_bridge import docker_to_k8s_services
             self._bridge = docker_to_k8s_services
         except ImportError:
             pytest.skip("docker_k8s_bridge.docker_to_k8s_services not yet implemented")
@@ -159,7 +159,7 @@ class TestAutoWiring:
         """Docker EXPOSE 8080 → K8s manifest port=8080."""
         _write(tmp_path / "Dockerfile", "FROM python:3.12\nEXPOSE 8080\n")
 
-        from src.core.services.docker.detect import docker_status
+        from devops_control_plane.core.services.docker.detect import docker_status
         status = docker_status(tmp_path)
         services = self._bridge(status)
 
@@ -175,7 +175,7 @@ class TestAutoWiring:
             },
         }))
 
-        from src.core.services.docker.detect import docker_status
+        from devops_control_plane.core.services.docker.detect import docker_status
         status = docker_status(tmp_path)
         services = self._bridge(status)
 
@@ -193,7 +193,7 @@ class TestAutoWiring:
             },
         }))
 
-        from src.core.services.docker.detect import docker_status
+        from devops_control_plane.core.services.docker.detect import docker_status
         status = docker_status(tmp_path)
         services = self._bridge(status)
 
@@ -211,7 +211,7 @@ class TestAutoWiring:
             },
         }))
 
-        from src.core.services.docker.detect import docker_status
+        from devops_control_plane.core.services.docker.detect import docker_status
         status = docker_status(tmp_path)
         services = self._bridge(status)
 
@@ -229,7 +229,7 @@ class TestAutoWiring:
             },
         }))
 
-        from src.core.services.docker.detect import docker_status
+        from devops_control_plane.core.services.docker.detect import docker_status
         status = docker_status(tmp_path)
         services = self._bridge(status)
 
@@ -244,7 +244,7 @@ class TestAutoWiring:
                "FROM nginx:alpine\nCOPY --from=builder /app/dist /usr/share/nginx/html\n"
                "EXPOSE 80\n")
 
-        from src.core.services.docker.detect import docker_status
+        from devops_control_plane.core.services.docker.detect import docker_status
         status = docker_status(tmp_path)
         services = self._bridge(status)
 
@@ -260,7 +260,7 @@ class TestAutoWiring:
             },
         }))
 
-        from src.core.services.docker.detect import docker_status
+        from devops_control_plane.core.services.docker.detect import docker_status
         status = docker_status(tmp_path)
         services = self._bridge(status)
 
@@ -284,7 +284,7 @@ class TestAutoWiring:
             },
         }))
 
-        from src.core.services.docker.detect import docker_status
+        from devops_control_plane.core.services.docker.detect import docker_status
         status = docker_status(tmp_path)
         services = self._bridge(status)
 
@@ -302,7 +302,7 @@ class TestAutoWiring:
             },
         }))
 
-        from src.core.services.docker.detect import docker_status
+        from devops_control_plane.core.services.docker.detect import docker_status
         status = docker_status(tmp_path)
         services = self._bridge(status)
 
@@ -344,7 +344,7 @@ class TestAutoWiring:
             },
         }))
 
-        from src.core.services.docker.detect import docker_status
+        from devops_control_plane.core.services.docker.detect import docker_status
         status = docker_status(tmp_path)
         services = self._bridge(status)
 

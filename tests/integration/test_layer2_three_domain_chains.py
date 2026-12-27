@@ -18,8 +18,8 @@ from __future__ import annotations
 import pytest
 import yaml
 
-from src.core.services.ci_compose import compose_ci_workflows
-from src.core.services.k8s.wizard_generate import _generate_skaffold
+from devops_control_plane.core.services.ci_compose import compose_ci_workflows
+from devops_control_plane.core.services.k8s.wizard_generate import _generate_skaffold
 
 pytestmark = pytest.mark.integration
 
@@ -205,7 +205,7 @@ class TestDockerK8sHelm:
 
     def test_docker_image_in_helm_values(self):
         """Docker image flows into Helm values.yaml."""
-        from src.core.services.k8s.helm_generate import (
+        from devops_control_plane.core.services.k8s.helm_generate import (
             _build_values_yaml,
         )
         data = {
@@ -218,7 +218,7 @@ class TestDockerK8sHelm:
 
     def test_docker_registry_in_helm_repository(self):
         """Docker registry → Helm image.repository."""
-        from src.core.services.k8s.helm_generate import _build_values_yaml
+        from devops_control_plane.core.services.k8s.helm_generate import _build_values_yaml
         data = {
             "helm_chart": True,
             "_services": [_k8s_svc(image="myregistry.azurecr.io/app:latest")],
@@ -228,7 +228,7 @@ class TestDockerK8sHelm:
 
     def test_docker_tag_in_helm_tag(self):
         """Docker tag → Helm image.tag."""
-        from src.core.services.k8s.helm_generate import _build_values_yaml
+        from devops_control_plane.core.services.k8s.helm_generate import _build_values_yaml
         data = {
             "helm_chart": True,
             "_services": [_k8s_svc(image="app:sha-abc123")],
@@ -251,7 +251,7 @@ class TestDockerK8sHelm:
 
     def test_helm_values_per_env(self):
         """Helm values per env → different Docker tags per env."""
-        from src.core.services.k8s.helm_generate import _build_env_overrides
+        from devops_control_plane.core.services.k8s.helm_generate import _build_env_overrides
         dev = _build_env_overrides("dev")
         prod = _build_env_overrides("prod")
         # At minimum, both should exist
@@ -269,7 +269,7 @@ class TestDockerK8sTerraform:
 
     def test_terraform_provisions_cluster_and_registry(self, tmp_path):
         """Terraform K8s config has cluster + registry resources."""
-        from src.core.services.terraform_generate import generate_terraform_k8s
+        from devops_control_plane.core.services.terraform_generate import generate_terraform_k8s
         result = generate_terraform_k8s(
             tmp_path, "aws",
             backend="s3",
@@ -285,7 +285,9 @@ class TestDockerK8sTerraform:
 
     def test_docker_pushes_to_provisioned_registry(self):
         """terraform_to_docker_registry gives push target from TF output."""
-        from src.core.services.terraform_generate import terraform_to_docker_registry
+        from devops_control_plane.core.services.terraform_generate import (
+            terraform_to_docker_registry,
+        )
         result = terraform_to_docker_registry("aws", project_name="myapp")
         assert result["ok"]
         assert result["registry_url"]
@@ -293,7 +295,7 @@ class TestDockerK8sTerraform:
 
     def test_k8s_deploys_to_provisioned_cluster(self, tmp_path):
         """Terraform outputs include cluster endpoint for K8s deploy."""
-        from src.core.services.terraform_generate import generate_terraform_k8s
+        from devops_control_plane.core.services.terraform_generate import generate_terraform_k8s
         result = generate_terraform_k8s(
             tmp_path, "aws",
             backend="s3",

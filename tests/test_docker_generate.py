@@ -9,7 +9,7 @@ from pathlib import Path
 
 import yaml
 
-from src.core.services.docker.generate import generate_compose_from_wizard
+from devops_control_plane.core.services.docker.generate import generate_compose_from_wizard
 
 
 class TestGenerateComposeFromWizard:

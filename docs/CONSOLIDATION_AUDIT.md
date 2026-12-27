@@ -3,7 +3,7 @@
 > ✅ **COMPLETED** — All 9 extraction phases done. 324 tests pass, zero regressions.
 > Post-extraction cleanup (dead imports, orphaned helpers) also complete.
 >
-> What was trapped in `src/ui/web/` and where it now lives.
+> What was trapped in `devops_control_plane/ui/web/` and where it now lives.
 
 ## Progress
 
@@ -19,19 +19,19 @@
 | **P8** | `secrets_ops.py` — extracted from `routes_secrets.py` (830 lines) | ✅ **DONE** | 2026-02-12 |
 | **P9** | `vault_env_ops.py` — extracted from `routes_vault.py` (815 lines) | ✅ **DONE** | 2026-02-12 |
 
-**P1 Details:** Canonical logic moved to `src/core/services/vault.py` + `vault_io.py`.
+**P1 Details:** Canonical logic moved to `devops_control_plane/core/services/vault.py` + `vault_io.py`.
 Web shim uses `__getattr__`/`__setattr__` proxy for mutable module globals.
 
-**P2 Details:** `content_crypto.py` → `src/core/services/content_crypto.py` (768 lines).
+**P2 Details:** `content_crypto.py` → `devops_control_plane/core/services/content_crypto.py` (768 lines).
 Stateless module — plain re-export shim, no proxy needed.
 
-**P3 Details:** `pages_engine.py` + `pages_builders/` + `md_transforms.py` → `src/core/services/`.
+**P3 Details:** `pages_engine.py` + `pages_builders/` + `md_transforms.py` → `devops_control_plane/core/services/`.
 Entire `pages_builders/` package (8 .py files + templates/) preserved as-is with internal relative imports.
 
-**P4 Details:** `content_optimize.py` + `content_optimize_video.py` → `src/core/services/`.
+**P4 Details:** `content_optimize.py` + `content_optimize_video.py` → `devops_control_plane/core/services/`.
 Circular import between the two resolved with absolute imports in core copies.
 
-**P5 Details:** `content_release.py` → `src/core/services/content_release.py` (647 lines).
+**P5 Details:** `content_release.py` → `devops_control_plane/core/services/content_release.py` (647 lines).
 Also updated `content_crypto.py` core copy to import from core `content_release` instead of web.
 
 **P6 Details:** Extracted Git/GitHub operations from `routes_integrations.py` (479→161 lines).
@@ -61,7 +61,7 @@ Includes key CRUD, section management, template creation, environment activation
 
 ---
 
-**Post-extraction state:** **10,709 lines** of domain logic in `src/core/services/` (14 service modules + builders).
+**Post-extraction state:** **10,709 lines** of domain logic in `devops_control_plane/core/services/` (14 service modules + builders).
 Route files (web layer): **4,294 lines** across 16 files — all thin HTTP wrappers.
 CLI commands: **1,800 lines** across 6 groups — all thin Click wrappers.
 Core domain logic is accessible from CLI, TUI, web, and automation.
@@ -73,7 +73,7 @@ Core domain logic is accessible from CLI, TUI, web, and automation.
 | Verdict | Meaning |
 |---|---|
 | ✅ STAYS | Genuinely belongs in the web layer (HTTP concerns) |
-| 🔻 EXTRACT | Domain logic — must move to `src/core/services/` |
+| 🔻 EXTRACT | Domain logic — must move to `devops_control_plane/core/services/` |
 | 🔀 SPLIT | Mixed — route handler stays, logic extracts |
 
 ---
@@ -87,7 +87,7 @@ Core domain logic is accessible from CLI, TUI, web, and automation.
 | `vault.py` | 566 | 🔻 **EXTRACT** | Pure crypto + session state. Zero HTTP. Zero Flask imports. |
 | `vault_io.py` | 509 | 🔻 **EXTRACT** | Export/import envelopes, secret file detection, env parsing. Zero HTTP. |
 
-**Target:** `src/core/services/vault.py` + `src/core/services/vault_io.py`
+**Target:** `devops_control_plane/core/services/vault.py` + `devops_control_plane/core/services/vault_io.py`
 
 **Impact:** CLI gains `manage.sh vault lock`, `vault unlock`, `vault export`.
 TUI gains vault management panel. All channels get identical vault behavior.
@@ -105,7 +105,7 @@ Need to add structured events (lock/unlock/auto-lock) to the event bus.
 | `content_optimize.py` | 356 | 🔻 **EXTRACT** | Image/text optimization pipeline. Zero HTTP. |
 | `content_optimize_video.py` | 673 | 🔻 **EXTRACT** | Video/audio ffmpeg pipeline. Zero HTTP. |
 
-**Target:** `src/core/services/content/crypto.py`, `content/optimize.py`,
+**Target:** `devops_control_plane/core/services/content/crypto.py`, `content/optimize.py`,
 `content/optimize_video.py`
 
 **Impact:** CLI gains `manage.sh content encrypt`, `content optimize`, `content
@@ -114,7 +114,7 @@ encrypt/optimize content.
 
 **Observability:** Video optimization already tracks progress state in module
 globals (`_optimization_status`). Move that state into an observable progress
-tracker in `src/core/observability/`.
+tracker in `devops_control_plane/core/observability/`.
 
 ---
 
@@ -124,7 +124,7 @@ tracker in `src/core/observability/`.
 |---|---|---|---|
 | `content_release.py` | 646 | 🔻 **EXTRACT** | GitHub Release upload/download/inventory. Uses `subprocess` for `gh`. Zero HTTP. |
 
-**Target:** `src/core/services/content/release.py`
+**Target:** `devops_control_plane/core/services/content/release.py`
 
 **Impact:** CLI gains `manage.sh content upload`, `content restore`. Background
 upload tracking becomes available to all channels.
@@ -149,7 +149,7 @@ channel-agnostic progress store.
 | `pages_builders/template_engine.py` | 441 | 🔻 **EXTRACT** | Jinja2/Nunjucks template engine. Zero HTTP. |
 | `md_transforms.py` | 213 | 🔻 **EXTRACT** | Markdown transforms — pure text processing. |
 
-**Target:** `src/core/services/pages/engine.py`, `src/core/services/pages/builders/`
+**Target:** `devops_control_plane/core/services/pages/engine.py`, `devops_control_plane/core/services/pages/builders/`
 
 **Impact:** CLI gains `manage.sh pages build`, `pages deploy`, `pages list`.
 Automation pipelines can build pages without the web server running.
@@ -220,7 +220,7 @@ BEFORE:
   CLI has no access
 
 AFTER:
-  src/core/services/vault.py  ← domain logic lives here
+  devops_control_plane/core/services/vault.py  ← domain logic lives here
        ↑                ↑
   routes_vault.py    cli/vault.py     (both are thin wrappers)
   (HTTP adapter)     (CLI adapter)
@@ -228,7 +228,7 @@ AFTER:
 
 ### Rules for Each Extraction
 
-1. **Move file** from `src/ui/web/` to `src/core/services/`
+1. **Move file** from `devops_control_plane/ui/web/` to `devops_control_plane/core/services/`
 2. **Zero import changes** in the service module — it must not import Flask,
    `request`, `current_app`, or any UI concern
 3. **Route handler becomes a thin wrapper**: parse HTTP request → call service →
@@ -268,20 +268,20 @@ Service (vault.py)
 
 | Destination (actual) | Source Files | Lines |
 |---|---|---|
-| `src/core/services/vault.py` | vault.py | 564 |
-| `src/core/services/vault_io.py` | vault_io.py | 507 |
-| `src/core/services/content_crypto.py` | content_crypto.py | 767 |
-| `src/core/services/content_optimize.py` | content_optimize.py | 356 |
-| `src/core/services/content_optimize_video.py` | content_optimize_video.py | 673 |
-| `src/core/services/content_release.py` | content_release.py | 646 |
-| `src/core/services/pages_engine.py` | pages_engine.py | 690 |
-| `src/core/services/pages_builders/*` | pages_builders/* (8 files + templates) | ~2,751 |
-| `src/core/services/md_transforms.py` | md_transforms.py | 213 |
-| `src/core/services/git_ops.py` | routes_integrations.py | 415 |
-| `src/core/services/backup_ops.py` | routes_backup*.py | 1,179 |
-| `src/core/services/secrets_ops.py` | routes_secrets.py | 830 |
-| `src/core/services/vault_env_ops.py` | routes_vault.py | 816 |
-| `src/core/services/detection.py` | *(already existed)* | 300 |
+| `devops_control_plane/core/services/vault.py` | vault.py | 564 |
+| `devops_control_plane/core/services/vault_io.py` | vault_io.py | 507 |
+| `devops_control_plane/core/services/content_crypto.py` | content_crypto.py | 767 |
+| `devops_control_plane/core/services/content_optimize.py` | content_optimize.py | 356 |
+| `devops_control_plane/core/services/content_optimize_video.py` | content_optimize_video.py | 673 |
+| `devops_control_plane/core/services/content_release.py` | content_release.py | 646 |
+| `devops_control_plane/core/services/pages_engine.py` | pages_engine.py | 690 |
+| `devops_control_plane/core/services/pages_builders/*` | pages_builders/* (8 files + templates) | ~2,751 |
+| `devops_control_plane/core/services/md_transforms.py` | md_transforms.py | 213 |
+| `devops_control_plane/core/services/git_ops.py` | routes_integrations.py | 415 |
+| `devops_control_plane/core/services/backup_ops.py` | routes_backup*.py | 1,179 |
+| `devops_control_plane/core/services/secrets_ops.py` | routes_secrets.py | 830 |
+| `devops_control_plane/core/services/vault_env_ops.py` | routes_vault.py | 816 |
+| `devops_control_plane/core/services/detection.py` | *(already existed)* | 300 |
 | **Total** | | **~10,709** |
 
 **After extraction:** Core domain logic is now accessible from any channel

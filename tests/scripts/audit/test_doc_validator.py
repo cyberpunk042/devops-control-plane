@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from src.core.data.script_templates.audit.doc_validator import (
+from devops_control_plane.core.data.script_templates.audit.doc_validator import (
     DocAuditResult,
     DocValidator,
 )
@@ -236,3 +236,15 @@ def test_real_project_docs():
     )
     assert consolidation is not None
     assert len(consolidation.stale_references) > 0
+
+
+def test_reference_into_a_package_named_after_the_project(tmp_path):
+    (tmp_path / "shop").mkdir()
+    (tmp_path / "shop" / "__init__.py").write_text("")
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "guide.md").write_text("See `shop/gone.py`")
+
+    result = DocValidator().analyze(tmp_path, doc_dirs=["docs"])
+
+    assert result.total_references == 1
+    assert result.total_stale == 1

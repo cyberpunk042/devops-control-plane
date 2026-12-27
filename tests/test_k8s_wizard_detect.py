@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import ClassVar
 from unittest.mock import patch
 
-from src.core.services.k8s.wizard_detect import k8s_env_namespaces, skaffold_status
+from devops_control_plane.core.services.k8s.wizard_detect import k8s_env_namespaces, skaffold_status
 
 # ═══════════════════════════════════════════════════════════════════
 #  skaffold_status

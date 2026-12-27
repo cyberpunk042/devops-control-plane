@@ -72,7 +72,7 @@
 
 **When `_smartFolderActive` is NULL (regular browsing):**
 ```
-contentCurrentPath = "src/adapters"          ← REAL filesystem path
+contentCurrentPath = "devops_control_plane/adapters"          ← REAL filesystem path
 contentCurrentPath = "docs"                  ← REAL filesystem path
 ```
 
@@ -88,7 +88,7 @@ from `sf.target + '/' + sf.name` → `_smartRoot`.
 
 ### `previewCurrentPath` is ALWAYS real
 ```
-previewCurrentPath = "src/adapters/base.py"  ← ALWAYS real filesystem path
+previewCurrentPath = "devops_control_plane/adapters/base.py"  ← ALWAYS real filesystem path
 previewCurrentPath = ""                      ← Empty when no file open
 ```
 
@@ -109,11 +109,11 @@ function _smartFolderSubPath(folderPath, sf) {
 const subPath = _smartFolderSubPath(contentCurrentPath, _smartFolderActive);
 const moduleName = subPath.split('/')[0];  // "adapters"
 const group = _smartFolderActive.groups.find(g => g.module === moduleName);
-const realPath = group.module_path;         // "src/adapters"
+const realPath = group.module_path;         // "devops_control_plane/adapters"
 ```
 
 ### `_glossaryContextPath` can be THREE things:
-1. **Real path** — `"src/adapters"` (regular folder glossary context)
+1. **Real path** — `"devops_control_plane/adapters"` (regular folder glossary context)
 2. **`@smart:<name>`** — `"@smart:code-docs"` (combined smart folder glossary)
 3. **`null`** — Not yet derived
 
@@ -123,8 +123,8 @@ const realPath = group.module_path;         // "src/adapters"
 
 ```
 User clicks a regular folder:
-  1. contentLoadFolder("src/adapters") is called
-  2. contentCurrentPath = "src/adapters"     ← REAL
+  1. contentLoadFolder("devops_control_plane/adapters") is called
+  2. contentCurrentPath = "devops_control_plane/adapters"     ← REAL
   3. previewCurrentPath = ""                  ← cleared
   4. _smartFolderActive = remains unchanged
   5. If _smartFolderActive was set, it's NOT cleared by contentLoadFolder
@@ -139,7 +139,7 @@ User clicks a smart folder module:
 
 User opens a file (from any context):
   1. contentPreviewFile(path, name, ...) is called
-  2. previewCurrentPath = "src/adapters/base.py" ← REAL
+  2. previewCurrentPath = "devops_control_plane/adapters/base.py" ← REAL
   3. contentCurrentPath = unchanged
   4. _smartFolderActive = unchanged
 ```

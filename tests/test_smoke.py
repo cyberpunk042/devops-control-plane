@@ -9,8 +9,8 @@ These tests ensure the basic scaffolding works:
 
 from click.testing import CliRunner
 
-from src import __version__
-from src.main import cli
+from devops_control_plane import __version__
+from devops_control_plane.main import cli
 
 
 class TestBootstrap:
@@ -49,30 +49,30 @@ class TestBootstrap:
 
     def test_core_package_imports(self):
         """Core sub-packages should be importable."""
-        import src.core
-        import src.core.config
-        import src.core.engine
-        import src.core.models
-        import src.core.observability
-        import src.core.persistence
-        import src.core.reliability
-        import src.core.security
-        import src.core.services
-        import src.core.use_cases
-        assert src.core is not None
+        import devops_control_plane.core
+        import devops_control_plane.core.config
+        import devops_control_plane.core.engine
+        import devops_control_plane.core.models
+        import devops_control_plane.core.observability
+        import devops_control_plane.core.persistence
+        import devops_control_plane.core.reliability
+        import devops_control_plane.core.security
+        import devops_control_plane.core.services
+        import devops_control_plane.core.use_cases
+        assert devops_control_plane.core is not None
 
     def test_adapter_packages_import(self):
         """Adapter sub-packages should be importable."""
-        import src.adapters
-        import src.adapters.containers
-        import src.adapters.languages
-        import src.adapters.shell
-        import src.adapters.vcs
-        assert src.adapters is not None
+        import devops_control_plane.adapters
+        import devops_control_plane.adapters.containers
+        import devops_control_plane.adapters.languages
+        import devops_control_plane.adapters.shell
+        import devops_control_plane.adapters.vcs
+        assert devops_control_plane.adapters is not None
 
     def test_ui_packages_import(self):
         """UI sub-packages should be importable."""
-        import src.ui
-        import src.ui.cli
-        import src.ui.web
-        assert src.ui is not None
+        import devops_control_plane.ui
+        import devops_control_plane.ui.cli
+        import devops_control_plane.ui.web
+        assert devops_control_plane.ui is not None

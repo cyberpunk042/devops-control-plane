@@ -93,7 +93,7 @@ same core:
 | Interface | Usage | Best For |
 |---|---|---|
 | **`./manage.sh`** | Interactive terminal menu | Daily operations, guided workflows |
-| **CLI** (`python -m src.main`) | Direct commands with flags | Scripting, automation, CI |
+| **CLI** (`python -m devops_control_plane.main`) | Direct commands with flags | Scripting, automation, CI |
 | **Web Dashboard** | Flask SPA at `localhost:8000` | Visual management, content browsing, setup wizard |
 
 ---
@@ -116,8 +116,7 @@ controlplane web
 
 `[web]` adds the dashboard. Leave it out for the command line only.
 
-With pip, use an environment made for it, **not your project's own**. The package installs a
-top-level module named `src`, which can hide your project's `src` folder:
+With pip, use an environment made for it, so that its dependencies stay apart from your project's:
 
 ```bash
 python3 -m venv ~/.venvs/controlplane

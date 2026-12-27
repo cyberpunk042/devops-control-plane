@@ -12,7 +12,7 @@ RUN apt-get update && \
 
 # Copy and install Python package
 COPY pyproject.toml README.md ./
-COPY src/ src/
+COPY devops_control_plane/ devops_control_plane/
 COPY stacks/ stacks/
 
 RUN pip install --no-cache-dir -e .
@@ -25,5 +25,5 @@ RUN chmod +x manage.sh
 ENV FLASK_PORT=5000
 EXPOSE 5000
 
-ENTRYPOINT ["python", "-m", "src.main"]
+ENTRYPOINT ["python", "-m", "devops_control_plane.main"]
 CMD ["web", "--host", "0.0.0.0", "--mock"]

@@ -10,8 +10,8 @@ Covers:
 """
 
 
-from src.core.services.scripts.models import ScriptConfig, ScriptMeta
-from src.core.services.scripts.output_router import (
+from devops_control_plane.core.services.scripts.models import ScriptConfig, ScriptMeta
+from devops_control_plane.core.services.scripts.output_router import (
     inject_output_env,
     resolve_output_target,
 )

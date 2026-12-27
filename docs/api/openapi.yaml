@@ -3849,7 +3849,7 @@ paths:
       description: >-
         Query parameters:
         path:  Relative path of the document being viewed
-        (e.g. "src/core/services/audit/README.md")
+        (e.g. "devops_control_plane/core/services/audit/README.md")
         
         Returns:
         JSON with resolved + unresolved references if cached.
@@ -3873,7 +3873,7 @@ paths:
         
         Request body (JSON):
         doc_path:  Relative path of the document being viewed
-        (e.g. "src/core/services/audit/README.md")
+        (e.g. "devops_control_plane/core/services/audit/README.md")
         content:   Raw markdown content of the document
         
         Returns:
@@ -9041,7 +9041,7 @@ paths:
   /api/scripts/packages:
     get:
       operationId: scripts_packages
-      summary: List Python packages under src/ for the scope picker.
+      summary: List Python packages in the source folder for the scope picker.
       tags:
         - scripts
       description: >-
@@ -9572,7 +9572,7 @@ paths:
       description: >-
         Query params:
         path: source path relative to project root
-        (e.g. ``src/core/services/chat/README.md``)
+        (e.g. ``devops_control_plane/core/services/chat/README.md``)
       parameters:
         - name: name
           in: path

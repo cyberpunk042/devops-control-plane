@@ -16,7 +16,7 @@ from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from unittest.mock import patch
 
-from src.core.services.k8s.validate import validate_manifests
+from devops_control_plane.core.services.k8s.validate import validate_manifests
 
 # ═══════════════════════════════════════════════════════════════════
 #  Helpers
@@ -55,14 +55,14 @@ def _patch_cluster_status(status: dict):
     with ExitStack() as stack:
         for module in _CLUSTER_STATUS_USERS:
             stack.enter_context(patch(
-                f"src.core.services.k8s.{module}.cluster_status",
+                f"devops_control_plane.core.services.k8s.{module}.cluster_status",
                 side_effect=lambda: copy.deepcopy(status),
             ))
         yield
 
 
 _NO_KUBECTL = patch(
-    "src.core.services.k8s.detect._kubectl_available",
+    "devops_control_plane.core.services.k8s.detect._kubectl_available",
     return_value={"available": False, "version": None},
 )
 
@@ -2657,7 +2657,7 @@ spec:
 """)
 
         with patch(
-            "src.core.services.k8s.validate_cluster.k8s_storage_classes",
+            "devops_control_plane.core.services.k8s.validate_cluster.k8s_storage_classes",
             return_value={"ok": True, "storage_classes": [], "default_class": None},
         ):
             result = validate_manifests(tmp_path)
@@ -2697,10 +2697,10 @@ class TestClusterAwareVersionSkew:
         """Client and server versions differ by >1 minor → warning."""
         # Mock kubectl available with a very different version
         with patch(
-            "src.core.services.k8s.detect._kubectl_available",
+            "devops_control_plane.core.services.k8s.detect._kubectl_available",
             return_value={"available": True, "version": "v1.24.0"},
         ), patch(
-            "src.core.services.k8s.validate_cluster._get_kubectl_server_version",
+            "devops_control_plane.core.services.k8s.validate_cluster._get_kubectl_server_version",
             return_value="v1.28.0",
         ):
             _write_manifest(tmp_path, "deployment.yaml", """\
@@ -3437,10 +3437,10 @@ def _mock_terraform_status(*, has_terraform=False, providers=None, resources=Non
 
 
 # Patch targets for Layer 6
-_PATCH_DOCKER = "src.core.services.k8s.validate_cross_domain.docker_status"
-_PATCH_CI_STATUS = "src.core.services.k8s.validate_cross_domain.ci_status"
-_PATCH_CI_WORKFLOWS = "src.core.services.k8s.validate_cross_domain.ci_workflows"
-_PATCH_TERRAFORM = "src.core.services.k8s.validate_cross_domain.terraform_status"
+_PATCH_DOCKER = "devops_control_plane.core.services.k8s.validate_cross_domain.docker_status"
+_PATCH_CI_STATUS = "devops_control_plane.core.services.k8s.validate_cross_domain.ci_status"
+_PATCH_CI_WORKFLOWS = "devops_control_plane.core.services.k8s.validate_cross_domain.ci_workflows"
+_PATCH_TERRAFORM = "devops_control_plane.core.services.k8s.validate_cross_domain.terraform_status"
 
 
 class TestLayer6DockerK8s:

@@ -47,7 +47,7 @@ classDiagram
 
 ## Class Index
 
-### src.ui.web.routes.audit.async_scan
+### devops_control_plane.ui.web.routes.audit.async_scan
 
 - **ScanTask** `dataclass` (10 fields, 0 methods) — In-memory state for a background audit scan.
 

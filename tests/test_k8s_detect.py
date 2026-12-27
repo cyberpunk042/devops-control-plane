@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 import pytest
 
-from src.core.services.k8s.detect import (
+from devops_control_plane.core.services.k8s.detect import (
     _collect_yaml_files,
     _detect_helm_charts,
     _detect_infra_services,
@@ -794,7 +794,7 @@ class TestK8sStatus:
         "resource_summary", "total_resources", "helm_charts", "kustomize",
     }
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_empty_project(self, _mock_kubectl, tmp_path: Path):
         """Project with no K8s files → has_k8s=False, empty lists.
@@ -824,7 +824,7 @@ class TestK8sStatus:
         assert isinstance(result["manifest_dirs"], list)
         assert isinstance(result["kubectl"], dict)
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_single_deployment(self, _mock_kubectl, tmp_path: Path):
         """k8s/ with a Deployment manifest → detected + parsed.
@@ -867,7 +867,7 @@ class TestK8sStatus:
         assert r["namespace"] == "prod"
         assert r["apiVersion"] == "apps/v1"
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_multi_document_yaml(self, _mock_kubectl, tmp_path: Path):
         """YAML with multiple documents (---) → all resources detected."""
@@ -886,7 +886,7 @@ class TestK8sStatus:
         assert result["resource_summary"]["Deployment"] == 1
         assert result["resource_summary"]["Service"] == 1
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_helm_only_project(self, _mock_kubectl, tmp_path: Path):
         """Project with only Helm chart (no raw manifests) → has_k8s=True."""
@@ -899,7 +899,7 @@ class TestK8sStatus:
         assert len(result["helm_charts"]) == 1
         assert result["manifests"] == []
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_kustomize_only_project(self, _mock_kubectl, tmp_path: Path):
         """Project with only kustomization.yaml → has_k8s=True."""
@@ -911,7 +911,7 @@ class TestK8sStatus:
         assert result["has_k8s"] is True
         assert result["kustomize"]["exists"] is True
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": True, "version": "v1.29.0"})
     def test_kubectl_version_passed_through(self, _mock_kubectl, tmp_path: Path):
         """kubectl availability is included in result."""
@@ -919,7 +919,7 @@ class TestK8sStatus:
         assert result["kubectl"]["available"] is True
         assert result["kubectl"]["version"] == "v1.29.0"
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_non_k8s_yaml_ignored(self, _mock_kubectl, tmp_path: Path):
         """YAML without kind/apiVersion → not counted as K8s resource."""
@@ -931,7 +931,7 @@ class TestK8sStatus:
         assert result["has_k8s"] is False
         assert result["total_resources"] == 0
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_multiple_manifest_dirs(self, _mock_kubectl, tmp_path: Path):
         """Both k8s/ and deploy/ exist → both listed."""
@@ -942,7 +942,7 @@ class TestK8sStatus:
         assert "k8s" in result["manifest_dirs"]
         assert "deploy" in result["manifest_dirs"]
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_resource_summary_counts_kinds(self, _mock_kubectl, tmp_path: Path):
         """resource_summary has correct per-kind counts."""
@@ -964,7 +964,7 @@ class TestK8sStatus:
         assert result["resource_summary"]["Service"] == 1
         assert result["total_resources"] == 3
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_manifest_detail_shape(self, _mock_kubectl, tmp_path: Path):
         """Each manifest entry has path, resources list, and count."""
@@ -987,7 +987,7 @@ class TestK8sStatus:
         assert r["namespace"] == "prod"
         assert r["apiVersion"] == "apps/v1"
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_manifests_in_manifests_dir(self, _mock_kubectl, tmp_path: Path):
         """Manifests in manifests/ directory → detected."""
@@ -1002,7 +1002,7 @@ class TestK8sStatus:
         assert "manifests" in result["manifest_dirs"]
         assert result["total_resources"] == 1
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_manifests_in_kubernetes_dir(self, _mock_kubectl, tmp_path: Path):
         """Manifests in kubernetes/ directory → detected."""
@@ -1016,7 +1016,7 @@ class TestK8sStatus:
         assert result["has_k8s"] is True
         assert "kubernetes" in result["manifest_dirs"]
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_files_in_venv_skipped(self, _mock_kubectl, tmp_path: Path):
         """YAML files inside .venv/ → not detected."""
@@ -1032,7 +1032,7 @@ class TestK8sStatus:
         assert result["has_k8s"] is False
         assert result["total_resources"] == 0
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_files_in_node_modules_skipped(self, _mock_kubectl, tmp_path: Path):
         """YAML files inside node_modules/ → not detected."""
@@ -1058,7 +1058,7 @@ class TestDeploymentStrategy:
     """k8s_status must detect HOW the project deploys: raw_kubectl, helm,
     kustomize, skaffold, or mixed."""
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_raw_kubectl_only(self, _mock_kubectl, tmp_path: Path):
         """Manifests only, no Helm/Kustomize/Skaffold → strategy 'raw_kubectl'."""
@@ -1077,7 +1077,7 @@ class TestDeploymentStrategy:
         assert isinstance(result["strategies_detected"], list)
         assert result["strategies_detected"] == ["raw_kubectl"]
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_helm_only(self, _mock_kubectl, tmp_path: Path):
         """Helm chart only → strategy 'helm'."""
@@ -1090,7 +1090,7 @@ class TestDeploymentStrategy:
         assert result["deployment_strategy"] == "helm"
         assert result["strategies_detected"] == ["helm"]
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_kustomize_only(self, _mock_kubectl, tmp_path: Path):
         """Kustomize only → strategy 'kustomize'."""
@@ -1101,7 +1101,7 @@ class TestDeploymentStrategy:
         assert result["deployment_strategy"] == "kustomize"
         assert result["strategies_detected"] == ["kustomize"]
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_mixed_helm_and_raw(self, _mock_kubectl, tmp_path: Path):
         """Helm charts + raw manifests → strategy 'mixed'."""
@@ -1120,7 +1120,7 @@ class TestDeploymentStrategy:
         assert isinstance(result["strategies_detected"], list)
         assert set(result["strategies_detected"]) == {"helm", "raw_kubectl"}
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_kustomize_plus_helm(self, _mock_kubectl, tmp_path: Path):
         """Kustomize + Helm sub-charts → strategy 'mixed'."""
@@ -1134,7 +1134,7 @@ class TestDeploymentStrategy:
         assert result["deployment_strategy"] == "mixed"
         assert set(result["strategies_detected"]) == {"kustomize", "helm"}
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_strategies_always_list(self, _mock_kubectl, tmp_path: Path):
         """strategies_detected is always a list, even for single strategy."""
@@ -1149,7 +1149,7 @@ class TestDeploymentStrategy:
         assert isinstance(result["strategies_detected"], list)
         assert len(result["strategies_detected"]) == 1
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_strategy_values_are_known_enums(self, _mock_kubectl, tmp_path: Path):
         """Each strategy value is from {"raw_kubectl", "helm", "kustomize", "skaffold"}."""
@@ -1165,7 +1165,7 @@ class TestDeploymentStrategy:
         for s in result["strategies_detected"]:
             assert s in valid_strategies, f"Unknown strategy: {s}"
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_no_k8s_no_strategy(self, _mock_kubectl, tmp_path: Path):
         """Empty project → no strategy, strategies_detected empty."""
@@ -1185,7 +1185,7 @@ class TestUnifiedEnvironmentMap:
     """k8s_status must roll up environments from all sources into a
     unified list."""
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_envs_from_kustomize_overlays(self, _mock_kubectl, tmp_path: Path):
         """Kustomize overlays → rolled up into environments list."""
@@ -1208,7 +1208,7 @@ class TestUnifiedEnvironmentMap:
             assert "name" in env
             assert "source" in env
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_envs_from_helm_values_files(self, _mock_kubectl, tmp_path: Path):
         """Helm env-specific values files → rolled up into environments list."""
@@ -1228,7 +1228,7 @@ class TestUnifiedEnvironmentMap:
         helm_envs = [e for e in result["environments"] if e["source"] == "helm_values"]
         assert len(helm_envs) >= 2
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_no_environments_empty_list(self, _mock_kubectl, tmp_path: Path):
         """No environments detected → environments: [], not error."""
@@ -1243,7 +1243,7 @@ class TestUnifiedEnvironmentMap:
         assert "environments" in result
         assert result["environments"] == []
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_kustomize_namespace_in_env(self, _mock_kubectl, tmp_path: Path):
         """Kustomize namespace override → included in env's namespace field."""
@@ -1272,7 +1272,7 @@ class TestUnifiedEnvironmentMap:
 class TestReadinessAssessment:
     """k8s_status must assess whether the project is ready to deploy."""
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": True, "version": "v1.29.0"})
     def test_tool_availability_shape(self, _mock_kubectl, tmp_path: Path):
         """tool_availability includes kubectl, helm, kustomize, skaffold."""
@@ -1291,7 +1291,7 @@ class TestReadinessAssessment:
         assert isinstance(ta["kubectl"], dict)
         assert "available" in ta["kubectl"]
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_secret_safety_with_raw_secrets(self, _mock_kubectl, tmp_path: Path):
         """Raw kind: Secret manifests → secret_safety.has_raw_secrets=True."""
@@ -1309,7 +1309,7 @@ class TestReadinessAssessment:
         assert isinstance(ss, dict)
         assert ss["has_raw_secrets"] is True
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_not_configured_readiness(self, _mock_kubectl, tmp_path: Path):
         """No K8s files → deployment_readiness = 'not_configured'."""
@@ -1318,7 +1318,7 @@ class TestReadinessAssessment:
         assert "deployment_readiness" in result, "Missing 'deployment_readiness' key"
         assert result["deployment_readiness"] == "not_configured"
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": True, "version": "v1.29.0"})
     def test_ready_when_tools_available(self, _mock_kubectl, tmp_path: Path):
         """Simple manifests + kubectl available → deployment_readiness = 'ready'."""
@@ -1332,7 +1332,7 @@ class TestReadinessAssessment:
 
         assert result["deployment_readiness"] in ("ready", "needs_config", "needs_tools")
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_needs_tools_when_kubectl_missing(self, _mock_kubectl, tmp_path: Path):
         """Manifests present but kubectl not available → 'needs_tools'."""
@@ -1650,7 +1650,7 @@ class TestInfraServiceDetection:
 
     # ── Integration: k8s_status passes infra through ──────────────
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_k8s_status_ingress_integration(self, _mock_kubectl, tmp_path: Path):
         """k8s_status with Ingress YAML → infra_services includes ingress-controller."""
@@ -1668,7 +1668,7 @@ class TestInfraServiceDetection:
         names = {s["name"] for s in result["infra_services"]}
         assert "ingress-controller" in names
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_k8s_status_helm_infra_integration(self, _mock_kubectl, tmp_path: Path):
         """k8s_status with infra Helm chart → infra_services includes it."""
@@ -1684,7 +1684,7 @@ class TestInfraServiceDetection:
         names = {s["name"] for s in result["infra_services"]}
         assert "ingress-nginx" in names
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_k8s_status_no_infra_integration(self, _mock_kubectl, tmp_path: Path):
         """k8s_status with plain Deployment → infra_services: []."""
@@ -1712,7 +1712,7 @@ class TestCloudCLIDetection:
     each with {available: bool, version: str|None}.
     """
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": True, "version": "v1.35.1"})
     def test_tool_availability_includes_cloud_clis(self, _mock_kubectl, tmp_path: Path):
         """tool_availability includes az, aws, gcloud with version."""
@@ -1732,7 +1732,7 @@ class TestCloudCLIDetection:
             assert isinstance(ta[cli]["available"], bool)
             assert "version" in ta[cli], f"Missing 'version' in {cli}"
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": True, "version": "v1.35.1"})
     def test_tool_availability_includes_local_k8s_tools(self, _mock_kubectl, tmp_path: Path):
         """tool_availability includes minikube, kind, helm, kustomize, skaffold with version."""
@@ -1752,7 +1752,7 @@ class TestCloudCLIDetection:
             assert isinstance(ta[tool]["available"], bool)
             assert "version" in ta[tool], f"Missing 'version' in {tool}"
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": True, "version": "v1.35.1"})
     def test_each_tool_has_consistent_shape(self, _mock_kubectl, tmp_path: Path):
         """Every tool entry has {available: bool, version: str|None}.
@@ -1770,9 +1770,9 @@ class TestCloudCLIDetection:
         def _run(args, **_kwargs):
             return subprocess.CompletedProcess(args, 0, outputs[args[0]], "")
 
-        with patch("src.core.services.k8s.detect.shutil.which",
+        with patch("devops_control_plane.core.services.k8s.detect.shutil.which",
                    side_effect=lambda n: f"/usr/bin/{n}" if n in outputs else None), \
-             patch("src.core.services.k8s.detect.subprocess.run", side_effect=_run):
+             patch("devops_control_plane.core.services.k8s.detect.subprocess.run", side_effect=_run):
             result = k8s_status(tmp_path)
         ta = result["tool_availability"]
         assert {n for n, i in ta.items() if i["available"]} == {"kubectl", *outputs}
@@ -1791,7 +1791,7 @@ class TestCloudCLIDetection:
                     f"{tool_name} is unavailable but version is not None: {tool_info['version']}"
                 )
 
-    @patch("src.core.services.k8s.detect._kubectl_available",
+    @patch("devops_control_plane.core.services.k8s.detect._kubectl_available",
            return_value={"available": False, "version": None})
     def test_no_k8s_still_has_tool_availability(self, _mock_kubectl, tmp_path: Path):
         """Empty project, no tools → tool_availability still present with all keys."""

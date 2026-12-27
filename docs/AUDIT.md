@@ -232,7 +232,7 @@ The audit system integrates with the tool-install system:
 ## Architecture
 
 ```
-src/core/services/audit/
+devops_control_plane/core/services/audit/
 ├── __init__.py                # Public API
 ├── models.py                  # TypedDict models (L0Result, L1DepsResult, etc.)
 ├── catalog.py                 # Audit dimension catalog

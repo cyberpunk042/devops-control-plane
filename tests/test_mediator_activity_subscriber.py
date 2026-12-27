@@ -12,13 +12,13 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.core.services.mediator.core import QueryMediator
-from src.core.services.mediator.subscribers.activity import (
+from devops_control_plane.core.services.mediator.core import QueryMediator
+from devops_control_plane.core.services.mediator.subscribers.activity import (
     _on_computed,
     _path_to_card_key,
     register_activity_subscriber,
 )
-from src.core.services.mediator.tree import DataTree, TreeRegistration
+from devops_control_plane.core.services.mediator.tree import DataTree, TreeRegistration
 
 # ── Path mapping tests ─────────────────────────────────────────────
 
@@ -64,7 +64,7 @@ class TestOnComputed:
     def test_ignores_non_computed_events(self):
         """Events that are not 'computed' are ignored."""
         with patch(
-            "src.core.services.devops.activity.record_scan_activity"
+            "devops_control_plane.core.services.devops.activity.record_scan_activity"
         ) as mock_record:
             _on_computed({"type": "write", "paths": ["devops.docker"]})
             mock_record.assert_not_called()
@@ -72,7 +72,7 @@ class TestOnComputed:
     def test_ignores_events_without_compute_meta(self):
         """Events without compute_meta are ignored."""
         with patch(
-            "src.core.services.devops.activity.record_scan_activity"
+            "devops_control_plane.core.services.devops.activity.record_scan_activity"
         ) as mock_record:
             _on_computed({"type": "computed", "paths": ["devops.docker"]})
             mock_record.assert_not_called()
@@ -105,7 +105,7 @@ class TestActivitySubscriberIntegration:
         m, root = setup
         activity_path = root / ".state" / "audit_activity.json"
 
-        with patch("src.core.services.event_bus.bus", MagicMock()):
+        with patch("devops_control_plane.core.services.event_bus.bus", MagicMock()):
             m.get("devops.docker")
 
         assert activity_path.exists(), "Activity log file should be created"
@@ -123,7 +123,7 @@ class TestActivitySubscriberIntegration:
         m, root = setup
         pending_path = root / ".state" / "pending_audits.json"
 
-        with patch("src.core.services.event_bus.bus", MagicMock()):
+        with patch("devops_control_plane.core.services.event_bus.bus", MagicMock()):
             m.get("devops.docker")
 
         assert pending_path.exists(), "Pending audits file should be created"
@@ -139,7 +139,7 @@ class TestActivitySubscriberIntegration:
         m, root = setup
         activity_path = root / ".state" / "audit_activity.json"
 
-        with patch("src.core.services.event_bus.bus", MagicMock()):
+        with patch("devops_control_plane.core.services.event_bus.bus", MagicMock()):
             m.get("devops.docker")
 
         count_after_first = len(json.loads(activity_path.read_text()))
@@ -162,7 +162,7 @@ class TestActivitySubscriberIntegration:
         m = QueryMediator(tree, tmp_path)
         register_activity_subscriber(m)
 
-        with patch("src.core.services.event_bus.bus", MagicMock()):
+        with patch("devops_control_plane.core.services.event_bus.bus", MagicMock()):
             m.get("devops.broken")
 
         activity_path = tmp_path / ".state" / "audit_activity.json"

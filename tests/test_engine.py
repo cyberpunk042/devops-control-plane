@@ -7,20 +7,20 @@ from pathlib import Path
 
 from click.testing import CliRunner
 
-from src.adapters.mock import MockAdapter
-from src.adapters.registry import AdapterRegistry
-from src.core.engine.executor import (
+from devops_control_plane.adapters.mock import MockAdapter
+from devops_control_plane.adapters.registry import AdapterRegistry
+from devops_control_plane.core.engine.executor import (
     ExecutionReport,
     build_actions,
     execute_plan,
     generate_operation_id,
     write_audit_entries,
 )
-from src.core.models.action import Receipt
-from src.core.models.module import Module
-from src.core.models.stack import DetectionRule, Stack, StackCapability
-from src.core.persistence.audit import AuditWriter
-from src.main import cli
+from devops_control_plane.core.models.action import Receipt
+from devops_control_plane.core.models.module import Module
+from devops_control_plane.core.models.stack import DetectionRule, Stack, StackCapability
+from devops_control_plane.core.persistence.audit import AuditWriter
+from devops_control_plane.main import cli
 
 # ── Action Planning Tests ────────────────────────────────────────────
 

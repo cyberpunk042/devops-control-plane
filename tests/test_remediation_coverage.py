@@ -31,28 +31,28 @@ from __future__ import annotations
 import shutil
 import sys
 
-from src.core.services.dev_scenarios import (
+from devops_control_plane.core.services.dev_scenarios import (
     SYSTEM_PRESETS,
     generate_all_scenarios,
 )
-from src.core.services.tool_install.data.recipe_schema import (
+from devops_control_plane.core.services.tool_install.data.recipe_schema import (
     _validate_handler_list,
     validate_all_recipes,
 )
-from src.core.services.tool_install.data.recipes import TOOL_RECIPES
-from src.core.services.tool_install.data.remediation_handlers import (
+from devops_control_plane.core.services.tool_install.data.recipes import TOOL_RECIPES
+from devops_control_plane.core.services.tool_install.data.remediation_handlers import (
     BOOTSTRAP_HANDLERS,
     INFRA_HANDLERS,
     METHOD_FAMILY_HANDLERS,
 )
-from src.core.services.tool_install.data.tool_failure_handlers import (
+from devops_control_plane.core.services.tool_install.data.tool_failure_handlers import (
     TOOL_FAILURE_HANDLERS,
 )
-from src.core.services.tool_install.domain.remediation_planning import (
+from devops_control_plane.core.services.tool_install.domain.remediation_planning import (
     _check_dep_availability,
     build_remediation_response,
 )
-from src.core.services.tool_install.resolver.dynamic_dep_resolver import (
+from devops_control_plane.core.services.tool_install.resolver.dynamic_dep_resolver import (
     PACKAGE_GROUPS,
     resolve_package_group,
 )
