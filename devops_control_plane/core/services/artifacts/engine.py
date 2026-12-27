@@ -21,6 +21,7 @@ from pathlib import Path
 import yaml
 
 from devops_control_plane.core.config.loader import ConfigError
+from devops_control_plane.core.services.yaml_edit import save_yaml
 
 # ── Data Models ─────────────────────────────────────────────────────
 
@@ -67,10 +68,8 @@ def _load_project_yml(project_root: Path) -> dict:
 
 
 def _save_project_yml(project_root: Path, data: dict) -> None:
-    """Write back to project.yml."""
-    yml_path = project_root / "project.yml"
-    with open(yml_path, "w") as f:
-        yaml.dump(data, f, default_flow_style=False, sort_keys=False)
+    """Write back to project.yml, keeping its comments."""
+    save_yaml(project_root / "project.yml", data)
 
 
 def _get_artifacts_config(project_root: Path) -> dict:

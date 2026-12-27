@@ -18,6 +18,7 @@ from typing import Any
 from flask import Blueprint, current_app, jsonify, request
 
 from devops_control_plane.core.services.events.tracked import tracked
+from devops_control_plane.core.services.yaml_edit import save_yaml
 
 posture_bp = Blueprint("posture", __name__)
 
@@ -926,10 +927,7 @@ def posture_module_defer():  # type: ignore[no-untyped-def]
         if not found:
             return jsonify({"error": f"module '{module_name}' not found"}), 404
 
-        config_path.write_text(
-            yaml.dump(data, default_flow_style=False, allow_unicode=True, sort_keys=False),
-            encoding="utf-8",
-        )
+        save_yaml(config_path, data)
 
         from devops_control_plane.core.services.mediator import get_mediator
         get_mediator().put("posture.modules", cascade=True)
@@ -977,10 +975,7 @@ def posture_module_clear_defer():  # type: ignore[no-untyped-def]
         if not found:
             return jsonify({"error": f"module '{module_name}' not found"}), 404
 
-        config_path.write_text(
-            yaml.dump(data, default_flow_style=False, allow_unicode=True, sort_keys=False),
-            encoding="utf-8",
-        )
+        save_yaml(config_path, data)
 
         from devops_control_plane.core.services.mediator import get_mediator
         get_mediator().put("posture.modules", cascade=True)
@@ -1049,10 +1044,7 @@ def posture_module_plan():  # type: ignore[no-untyped-def]
         if not found:
             return jsonify({"error": f"module '{module_name}' not found"}), 404
 
-        config_path.write_text(
-            yaml.dump(data, default_flow_style=False, allow_unicode=True, sort_keys=False),
-            encoding="utf-8",
-        )
+        save_yaml(config_path, data)
 
         from devops_control_plane.core.services.mediator import get_mediator
         m = get_mediator()
@@ -1205,10 +1197,7 @@ def posture_module_plan_progress():  # type: ignore[no-untyped-def]
         if not found:
             return jsonify({"error": f"module '{module_name}' not found"}), 404
 
-        config_path.write_text(
-            yaml.dump(data, default_flow_style=False, allow_unicode=True, sort_keys=False),
-            encoding="utf-8",
-        )
+        save_yaml(config_path, data)
 
         from devops_control_plane.core.services.mediator import get_mediator
         get_mediator().put("posture.modules", cascade=True)
@@ -1268,10 +1257,7 @@ def posture_module_plan_add_step():  # type: ignore[no-untyped-def]
         if not found:
             return jsonify({"error": f"module '{module_name}' not found"}), 404
 
-        config_path.write_text(
-            yaml.dump(data, default_flow_style=False, allow_unicode=True, sort_keys=False),
-            encoding="utf-8",
-        )
+        save_yaml(config_path, data)
 
         from devops_control_plane.core.services.mediator import get_mediator
         get_mediator().put("posture.modules", cascade=True)
@@ -1327,10 +1313,7 @@ def posture_module_plan_remove_step():  # type: ignore[no-untyped-def]
         if not found:
             return jsonify({"error": f"module '{module_name}' not found"}), 404
 
-        config_path.write_text(
-            yaml.dump(data, default_flow_style=False, allow_unicode=True, sort_keys=False),
-            encoding="utf-8",
-        )
+        save_yaml(config_path, data)
 
         from devops_control_plane.core.services.mediator import get_mediator
         get_mediator().put("posture.modules", cascade=True)
@@ -2114,10 +2097,7 @@ def posture_module_note():  # type: ignore[no-untyped-def]
             return jsonify({"error": f"module '{module_name}' not found in project.yml"}), 404
 
         # Write back
-        config_path.write_text(
-            yaml.dump(data, default_flow_style=False, allow_unicode=True, sort_keys=False),
-            encoding="utf-8",
-        )
+        save_yaml(config_path, data)
 
         # Invalidate posture caches
         from devops_control_plane.core.services.mediator import get_mediator

@@ -23,6 +23,7 @@ from devops_control_plane.core.services.audit_helpers import make_auditor
 from devops_control_plane.core.services.detection import match_stack
 from devops_control_plane.core.services.text_file import read_text, replace_text
 from devops_control_plane.core.services.vault.env_ops import read_active_env
+from devops_control_plane.core.services.yaml_edit import content_end
 
 _audit = make_auditor("config")
 
@@ -49,16 +50,6 @@ def _find(text: str, key: str) -> yaml.SequenceNode | None:
     return node if isinstance(node, yaml.SequenceNode) else None
 
 
-def _content_end(text: str, node: yaml.Node) -> int:
-    """Where the last line of a value ends, without the blank lines and comments after it."""
-    last = node
-    while isinstance(last, yaml.CollectionNode) and not last.flow_style and last.value:
-        last = last.value[-1][1] if isinstance(last, yaml.MappingNode) else last.value[-1]
-    end = len(text[:last.end_mark.index].rstrip())
-    line_end = text.find("\n", end)
-    return len(text) if line_end == -1 else line_end
-
-
 def _dump_item(item: dict[str, Any], indent: int) -> str:
     body = yaml.dump([item], sort_keys=False, allow_unicode=True, width=10_000).rstrip("\n")
     return "\n".join(" " * indent + line for line in body.split("\n"))
@@ -76,7 +67,7 @@ def _add_item(text: str, key: str, item: dict[str, Any]) -> str:
         section, _, name = key.rpartition(".")
         parent = _node(text, section) if section else None
         if isinstance(parent, yaml.MappingNode) and parent.value and not parent.flow_style:
-            end, indent = _content_end(text, parent), parent.start_mark.column
+            end, indent = content_end(text, parent), parent.start_mark.column
             new = f"{' ' * indent}{name}:\n{_dump_item(item, indent + 2)}"
             return f"{text[:end]}\n{new}{text[end:]}"
         head = f"{section}:\n  {name}:" if section else f"{name}:"
@@ -88,7 +79,7 @@ def _add_item(text: str, key: str, item: dict[str, Any]) -> str:
     if items.flow_style:
         end = items.value[-1].end_mark.index
         return f"{text[:end]}, {_flow(item)}{text[end:]}"
-    end = _content_end(text, items)
+    end = content_end(text, items)
     return f"{text[:end]}\n{_dump_item(item, items.start_mark.column)}{text[end:]}"
 
 
@@ -100,7 +91,7 @@ def _remove_item(text: str, key: str, index: int) -> str:
             start, end = items.start_mark.index, items.end_mark.index
             return f"{text[:start]}[]{text[end:]}"
         start = text.rindex(":", 0, items.start_mark.index) + 1
-        return f"{text[:start]} []{text[_content_end(text, items):]}"
+        return f"{text[:start]} []{text[content_end(text, items):]}"
     node = items.value[index]
     if items.flow_style:
         if index:
@@ -110,7 +101,7 @@ def _remove_item(text: str, key: str, index: int) -> str:
         return text[:start] + text[end:]
     dash = text.rindex("-", 0, node.start_mark.index)
     start = text.rfind("\n", 0, dash) + 1
-    return text[:start] + text[_content_end(text, node) + 1:]
+    return text[:start] + text[content_end(text, node) + 1:]
 
 
 def _set_value(text: str, key: str, index: int, name: str, value: str) -> str:
