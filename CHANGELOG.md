@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0b5] - 2026-12-27
+
+### Security
+- **A Markdown file, such as the README of a project you didn't write, could run scripts in the dashboard
+  and read your secrets.** So could a file with a crafted name, once clicked. Neither runs any more. All
+  earlier versions are affected
+- HTML and SVG files opened from the **Content** tab no longer run as a part of the dashboard
+- The dashboard's requests to check an `.env` file or to run a test only accept files of the project
+- `marked` now comes with the package, and the libraries still downloaded are checked against a checksum
+- `.env.<name>`, `.env.active`, backups and `.state/` are kept out of git as they are written. In a project
+  that only ignored `.env`, the next `controlplane git commit` included them. If you use environments,
+  check with `git ls-files '.env*' .state .backup` that none was committed
+- Changing the value of a key marked `# local-only` removed the mark, so the key could then be sent to
+  GitHub. The mark, and other comments at the end of the line, now stay
+- Sending keys to a GitHub environment used the values of the active environment instead of its own
+- Secrets are no longer passed to `gh` as arguments, which other users of the computer could see
+- `vault keys` and `infra env` hide values shorter than 12 characters entirely
+
 ### Added
 - `controlplane init` creates `project.yml` from the modules it finds, without the dashboard. `--dry-run`
   shows what it would write, `--yes` doesn't ask, and an existing file is never replaced
@@ -34,21 +52,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Commands started by `run` receive the chosen environment as `DCP_ENV`
 - A folder of plain Markdown files is recognized as documentation. `run build` and `run serve` use MkDocs
   when there is a `mkdocs.yml`, and `run lint` works on Markdown
-
-### Security
-- A Markdown file, such as the README of a project you didn't write, could run scripts in the dashboard and
-  read your secrets. So could a file with a crafted name, once clicked. Both are now shown as plain content
-- HTML and SVG files opened from the **Content** tab no longer run as a part of the dashboard
-- The dashboard's requests to check an `.env` file or to run a test only accept files of the project
-- `marked` now comes with the package, and the libraries still downloaded are checked against a checksum
-- `.env.<name>`, `.env.active`, backups and `.state/` are kept out of git as they are written. In a project
-  that only ignored `.env`, the next `controlplane git commit` included them. If you use environments,
-  check with `git ls-files '.env*' .state .backup` that none was committed
-- Changing the value of a key marked `# local-only` removed the mark, so the key could then be sent to
-  GitHub. The mark, and other comments at the end of the line, now stay
-- Sending keys to a GitHub environment used the values of the active environment instead of its own
-- Secrets are no longer passed to `gh` as arguments, which other users of the computer could see
-- `vault keys` and `infra env` hide values shorter than 12 characters entirely
 
 ### Fixed
 - An audit waiting to be saved was lost when git couldn't save it, for example without a name and an email,
