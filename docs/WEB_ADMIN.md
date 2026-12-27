@@ -1,271 +1,123 @@
-# Web Admin Dashboard
+# Web dashboard
 
-> The web admin is a Flask-based single-page application for managing your
-> project through a browser.
-
----
-
-## Starting the Dashboard
+A local web page to see and operate your project.
 
 ```bash
-# Normal mode
-./manage.sh web
-
-# Mock mode (no real execution)
-./manage.sh web --mock
-
-# Custom port
-./manage.sh web --port 9000
+controlplane web                # http://127.0.0.1:8000
+controlplane web --port 9000
+controlplane web --mock         # simulate actions
 ```
 
-The dashboard opens at [http://127.0.0.1:8000](http://127.0.0.1:8000).
+If the port is taken, the server uses the next free one from its list and prints it. Press **Ctrl+C**
+to stop. If a vault passphrase is in memory, the vault is locked first.
 
-Press **SPACE** in the terminal to live-reload the server after code changes.
-Press **Ctrl+C** or **q** to shut down gracefully (vault auto-locks on exit).
+In a checkout of this repository, `./manage.sh web --auto` also restarts the server when you press
+**Space**, and stops it with **q**.
 
----
+> The dashboard has no login, and anyone who can reach it can run commands on your machine. Keep it
+> on `127.0.0.1`.
 
-## Tabs
+## Dashboard
 
-### 📊 Dashboard
+![Dashboard tab: project summary, integration status and toolchain status](images/dashboard.png)
 
-Project overview:
-- Status cards (project name, modules detected, last operation)
-- Module list with stack assignments
-- Activity feed from the audit ledger
-- Adapter health summary
+What is ready, what is missing and what needs attention: modules, dependencies, integrations,
+installed tools and a project grade.
 
-### 🧙 Setup Wizard
+## Setup
 
-Guided multi-step onboarding:
-1. **Welcome** — project name, description
-2. **Modules** — scan and confirm detected modules
-3. **Stacks** — assign stack types
-4. **Environments** — configure dev/staging/prod
-5. **Secrets** — set up vault passphrase
-6. **Content** — configure content folders
-7. **Review** — summary + generate `project.yml`
+![Setup wizard with its six steps](images/setup.png)
 
-### 🔐 Secrets
+Six steps create or change `project.yml`: Welcome, Modules, Secrets, Content, Integrations and
+Review. Nothing is saved before **Finish**. A project without `project.yml` opens here.
 
-`.env` file management with AES-256-GCM encryption:
+## Secrets
 
-- **Vault controls** — lock/unlock/quick-lock with passphrase
-- **Auto-lock** — configurable inactivity timer
-- **Secrets editor** — view keys (masked values), add/edit/delete
-- **Sync** — push/pull secrets between environments
-- **Export/Import** — portable encrypted vault file
+![Secrets tab](images/secrets.png)
 
-The vault status (🔒/🔓) is always visible in the nav bar.
+Variables of each environment, encryption, and GitHub secrets. See [VAULT.md](VAULT.md).
 
-See [VAULT.md](VAULT.md) for encryption details.
+## Content
 
-### ⚡ Commands
+![Content tab](images/content.png)
 
-Execute capabilities across modules:
-- Select capability (test, lint, build, deploy)
-- Target modules or run against all
-- Mock mode and dry-run support
-- Live output streaming
-- Result history
+Documents, media, archives and chat, with editing and encryption. See [CONTENT.md](CONTENT.md).
 
-### 📁 Content
+## Integrations
 
-File browser for project content with encryption support:
+![Integrations tab](images/integrations.png)
 
-- **Browse** — navigate docs, media, archive directories
-- **Preview** — inline preview for images, video, audio, markdown
-- **Encrypt/Decrypt** — per-file AES-256-GCM encryption
-- **Optimize** — image compression and video transcoding
-- **Release** — upload large files to GitHub Releases
-- **Archive** — move files to versioned archive
+| Card | What you can do |
+|---|---|
+| Git | Status, commit, pull, push, log, stash, remotes, `.gitignore` |
+| GitHub | Sign in, pull requests, repository settings |
+| CI/CD | Runs and workflows, generate workflows |
+| Docker | Containers, images, Compose, generate Dockerfiles |
+| Kubernetes | Cluster, resources, Helm, generate and apply manifests |
+| Terraform | Init, validate, plan, apply, workspaces, generate |
+| Scripts | Run the project's scripts and keep their results |
+| Pages | Build and publish [documentation sites](PAGES.md) |
+| Artifacts | Build and publish release files |
+| DNS and CDN | Look up records and certificates, generate configuration |
 
-See [CONTENT.md](CONTENT.md) for details.
+A missing tool can be installed from its card. See [TOOL_INSTALL.md](TOOL_INSTALL.md).
 
-### 🔌 Integrations
+## DevOps
 
-External service management:
+![DevOps tab](images/devops.png)
 
-- **Git** — branch status, commit, pull, push, log
-- **GitHub** — repo link, PR count, Actions status
-- **Docker** — container detection, image build, Dockerfile generation
-- **Kubernetes** — manifest detection, cluster ops, wizard-driven generation
-- **Terraform** — config detection, plan, apply, state
-- **Pages** — multi-segment site builder with SSG support
-- **CI/CD** — workflow dispatch, run history, pipeline generation
+The health of the code: security posture, testing, code quality, packages, environments,
+documentation, Kubernetes, Terraform, DNS and CDN. **Card Preferences** chooses which cards load
+by themselves, on demand or not at all.
 
-See [PAGES.md](PAGES.md) for the Pages builder system.
+## Audit
 
-### 🛠 DevOps
+![Audit tab](images/audit.png)
 
-Operational health cards organized by domain:
+Complexity and quality scores, dependencies, structure, code health and risks. See
+[AUDIT.md](AUDIT.md).
 
-- **Security** — vulnerability scanning, dependency audit
-- **Testing** — test generation, coverage tracking
-- **Quality** — linting, formatting, code health
-- **Packages** — dependency management, update suggestions
-- **Documentation** — docs generation, coverage
-- **Kubernetes** — live cluster status, validation
-- **Terraform** — state management, drift detection
-- **DNS & CDN** — DNS record generation, CDN configuration
-- **Environment & IaC** — infrastructure detection, env management
+## Debugging
 
-### 🔍 Audit
+![Debugging tab: history of actions and scans](images/debugging.png)
 
-Deep security and quality analysis:
+| View | Contents |
+|---|---|
+| History | Every action and scan, by date or topic |
+| Audit Log | Entries of `.state/audit.ndjson` |
+| State, Health, Config | What the control plane knows about the project |
+| Commands | Run a capability, such as `test`, across modules |
+| Traces | Recorded sequences of actions |
+| Mediator | Internal cache and refresh activity |
 
-- **L0 System Profile** — OS, hardware, tool detection
-- **L1 Classification** — dependency parsing, structure analysis
-- **L2 Scoring** — code health, repo health, risk assessment
-- Findings with severity, dismiss with comments
-- Drill-down modals for each audit category
+## How it is built
 
-### 🐛 Debugging
+The dashboard is a Flask application with one page. It uses plain JavaScript, with no build step.
 
-Diagnostic tools:
-- Audit log viewer with filters
-- State inspector (view raw JSON)
-- Health detail (circuit breaker states, retry queue)
-- Config dump
-
----
-
-## Template Architecture
-
-The web admin uses a **partial-per-tab** pattern with JS logic organized into
-**domain subdirectories** under `scripts/`. Each directory is a set of raw JS
-files sharing the same `<script>` scope via Jinja2 `{% include %}` directives.
-
-> **File size rule**: No template file over **500 lines** (700 max for justified
-> exceptions like tightly-coupled modal clusters).
-
-```
-templates/
-├── dashboard.html                      # Master layout (includes everything)
-├── partials/                           # HTML structure (one per tab)
-│   ├── _head.html                      #   <head>, CSS, meta
-│   ├── _nav.html                       #   Tab bar + vault toggle
-│   ├── _tab_dashboard.html             #   📊 Dashboard
-│   ├── _tab_wizard.html                #   🧙 Setup
-│   ├── _tab_secrets.html               #   🔐 Secrets
-│   ├── _tab_commands.html              #   ⚡ Commands
-│   ├── _tab_content.html               #   📁 Content (+ _content_modals.html)
-│   ├── _tab_integrations.html          #   🔌 Integrations
-│   ├── _tab_devops.html                #   🛠 DevOps
-│   ├── _tab_audit.html                 #   🔍 Audit
-│   └── _tab_debugging.html             #   🐛 Debugging
-│
-└── scripts/                            # ⚠️ RAW JAVASCRIPT (not HTML pages)
-    ├── globals/                        # Shared utilities
-    │   ├── _api.html                   #   api() function, base URL
-    │   ├── _cache.html                 #   Session/memory caching
-    │   ├── _modal.html                 #   Modal show/hide
-    │   ├── _card_builders.html         #   DevOps card rendering
-    │   ├── _auth_modal.html            #   SSH passphrase auth
-    │   ├── _missing_tools.html         #   Tool availability checks
-    │   └── _ops_modal.html             #   Operations modal
-    │
-    ├── content/                        # 📁 Content tab — 17 files
-    │   ├── _init.html                  #   Global variables, state
-    │   ├── _content.html               #   Tab entry point
-    │   ├── _nav.html                   #   Folder bar, mode switch, hash nav
-    │   ├── _browser.html               #   File listing, search, gallery
-    │   ├── _preview.html               #   File preview + edit
-    │   ├── _preview_enc.html           #   Encrypted file preview
-    │   ├── _glossary.html              #   Glossary/outline panel
-    │   ├── _smart_folders.html         #   Smart folder virtual tree
-    │   ├── _upload.html                #   Upload, drag-drop
-    │   ├── _actions.html               #   File CRUD, encrypt, release
-    │   ├── _chat.html                  #   Chat interface
-    │   ├── _chat_refs.html             #   Chat reference resolution
-    │   ├── _archive.html               #   Archive browser
-    │   ├── _archive_actions.html       #   Archive operations
-    │   ├── _archive_modals.html        #   Archive modal handlers
-    │   └── _modal_preview.html         #   Modal file preview
-    │
-    ├── secrets/                        # 🔐 Secrets tab
-    │   ├── _init.html, _render.html, _form.html
-    │   ├── _sync.html, _keys.html, _vault.html
-    │
-    ├── integrations/                   # 🔌 Integrations tab — 15 files
-    │   ├── _init.html                  #   State + card metadata
-    │   ├── _git.html, _github.html     #   Git, GitHub cards
-    │   ├── _cicd.html, _docker.html    #   CI/CD, Docker cards
-    │   ├── _k8s.html, _terraform.html  #   K8s, Terraform cards
-    │   ├── _pages.html, _pages_config.html, _pages_sse.html
-    │   └── ... (+ dns, changelog, artifacts)
-    │
-    ├── devops/                         # 🛠 DevOps tab — 13 files
-    │   ├── _init.html                  #   State + card metadata
-    │   ├── _security.html, _testing.html, _quality.html
-    │   ├── _packages.html, _docs.html, _env.html
-    │   ├── _k8s.html, _terraform.html, _dns.html
-    │   └── ...
-    │
-    ├── wizard/                         # 🧙 Setup wizard — 10 files
-    ├── audit/                          # 🔍 Audit tab — 7 files
-    ├── assistant/                      # Assistant panel — 7 files
-    ├── k8s_wizard/                     # K8s sub-wizard — 9 files
-    ├── docker_wizard/                  # Docker sub-wizard — 3 files
-    ├── auth/                           # Auth modules — 3 files
-    │
-    ├── _dashboard.html                 # Dashboard tab JS
-    ├── _commands.html                  # Commands tab JS
-    ├── _debugging.html                 # Debugging tab JS
-    ├── _settings.html                  # Settings JS
-    ├── _tabs.html                      # Tab switching, hash-based deep linking
-    ├── _theme.html                     # Dark/light toggle
-    ├── _lang.html                      # i18n / Google Translate
-    ├── _monaco.html                    # Monaco editor integration
-    ├── _event_stream.html              # Server-sent events
-    ├── _stage_debugger.html            # Stage debugger
-    ├── _dev_mode.html                  # Dev mode toggle
-    └── _boot.html                      # Init on DOMContentLoaded
+```text
+devops_control_plane/ui/web/
+├── server.py              application and registration of routes
+├── routes/<domain>/       API of each domain, under /api
+├── static/css/admin.css   styles
+└── templates/
+    ├── dashboard.html     the page, which includes the rest
+    ├── partials/          HTML of each tab
+    └── scripts/<domain>/  JavaScript of each tab
 ```
 
-**Iron rule**: No business logic in templates. All actions call API endpoints.
-Templates are purely for rendering.
+Three rules keep it maintainable:
 
----
+1. **No business logic in templates or routes.** They call `core/services/`, like the command line.
+2. **One package of routes per domain.**
+3. **Files in `scripts/` share one scope.** They are JavaScript with an `.html` extension, included
+   in the page by Jinja2. Prefix names with their domain, and aim for less than 700 lines in new files.
 
-## API Structure
+The page receives updates from the server through one event stream, `GET /api/events`.
 
-All API endpoints are Flask Blueprints organized in `routes/` sub-packages:
+[web/README.md](../devops_control_plane/ui/web/README.md) and the README of each folder give the
+details.
 
-| Blueprint Package | Prefix | Purpose |
-|-------------------|--------|---------|
-| `routes/api/` | `/api/` | Core: status, run, detect, health |
-| `routes/vault/` | `/api/vault/` | Lock, unlock, status, export, import |
-| `routes/secrets/` | `/api/secrets/` | List, set, delete, push, pull |
-| `routes/content/` | `/api/content/` | Browse, preview, encrypt, upload, glossary, peek |
-| `routes/chat/` | `/api/chat/` | Chat threads, messages, sync |
-| `routes/audit/` | `/api/audit/` | Security audit scan, findings, dismiss |
-| `routes/devops/` | `/api/devops/` | DevOps card operations, prefs |
-| `routes/integrations/` | `/api/git/`, `/api/gh/` | Git and GitHub operations |
-| `routes/k8s/` | `/api/k8s/` | Kubernetes cluster, wizard, helm |
-| `routes/docker/` | `/api/docker/` | Docker operations |
-| `routes/terraform/` | `/api/terraform/` | Terraform operations |
-| `routes/pages/` | `/api/pages/` | Segments, builders, build, deploy |
-| `routes/backup/` | `/api/backup/` | Backup, restore, archive |
-| `routes/smart_folders/` | `/api/smart-folders/` | Smart folder tree, file access |
-| `routes/config/` | `/api/config/` | Configuration management |
-| + 16 more | various | CI, DNS, events, git_auth, metrics, etc. |
+## See also
 
----
-
-## Design Principles
-
-1. **Dark mode by default** — premium dark theme with CSS custom properties
-2. **Single-page app** — server-side Jinja2 rendering with client-side tab switching
-3. **Polling-based reactivity** — no WebSocket complexity; simple fetch intervals
-4. **Blueprint-per-domain** — each feature area is a separate Flask blueprint
-5. **No frontend build step** — vanilla JS, no npm/webpack/bundler
-
----
-
-## See Also
-
-- [ARCHITECTURE.md](ARCHITECTURE.md) — System architecture
-- [PAGES.md](PAGES.md) — Pages builder system
-- [VAULT.md](VAULT.md) — Vault & encryption
-- [CONTENT.md](CONTENT.md) — Content management
+- [ARCHITECTURE.md](ARCHITECTURE.md): where the dashboard fits
+- [CONFIGURATION.md](CONFIGURATION.md#dashboard-server): port, host and log file

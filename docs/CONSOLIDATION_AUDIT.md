@@ -1,5 +1,8 @@
 # Architecture Consolidation Audit
 
+> **Historical document.** Written during early development, and kept to explain past choices. It
+> doesn't describe the current code: see the [documentation index](README.md) for up-to-date guides.
+
 > ✅ **COMPLETED** — All 9 extraction phases done. 324 tests pass, zero regressions.
 > Post-extraction cleanup (dead imports, orphaned helpers) also complete.
 >

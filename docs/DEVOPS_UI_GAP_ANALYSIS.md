@@ -1,5 +1,8 @@
 # DevOps UI — Complete Gap Analysis
 
+> **Historical document.** Written during early development, and kept to explain past choices. It
+> doesn't describe the current code: see the [documentation index](README.md) for up-to-date guides.
+
 **Date:** 2026-02-12  
 **Last Updated:** 2026-02-12 13:03  
 **Status:** 🟡 IN PROGRESS — Phase 1, 2 & 3 complete, Phase 4-5 remaining  

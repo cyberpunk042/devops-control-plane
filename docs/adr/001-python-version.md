@@ -3,6 +3,9 @@
 **Status:** Accepted  
 **Date:** 2026-02-10
 
+> **Update:** the package now supports Python 3.11 and later, and CI tests 3.11 and 3.12. Any way of
+> installing Python works. The text below is the original decision.
+
 ## Context
 
 The system Python on this machine is 3.8.10. The control plane requires

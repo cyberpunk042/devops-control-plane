@@ -1,120 +1,128 @@
-# Quick Start Guide
+# Quick start
 
-> From `git clone` to running automations in 5 minutes.
+From installation to a first command across your project.
 
----
+## 1. Install
 
-## 1. Clone & Install
-
-```bash
-git clone https://github.com/cyberpunk042/devops-control-plane.git
-cd devops-control-plane
-
-# Create virtual environment
-python3 -m venv .venv
-source .venv/bin/activate
-
-# Install with dev dependencies
-pip install -e ".[dev]"
-```
-
-## 2. Verify Installation
+You need Python 3.11 or later on Linux, macOS or WSL.
 
 ```bash
-# Check CLI is working
-./manage.sh --help
-
-# Run the test suite
-make check
+uv tool install "devops-control-plane[web]"
 ```
 
-You should see all tests pass and the CLI help menu.
-
-## 3. Check Project Status
+Without [uv](https://docs.astral.sh/uv/), use pip in a separate environment:
 
 ```bash
-./manage.sh status
+python3 -m venv ~/.venvs/controlplane
+~/.venvs/controlplane/bin/pip install "devops-control-plane[web]"
 ```
 
-This shows:
-- Project name and description
-- Detected modules with their stacks
-- Available environments
-- Last operation result
-
-## 4. Detect Modules
+Check it:
 
 ```bash
-./manage.sh detect
+controlplane --version
 ```
 
-Scans the project for modules matching stack definitions. Each module gets
-tagged with its stack (e.g., `python`, `node`, `docker-compose`).
+## 2. Set up your project
 
-## 5. Run an Automation
+In your project's folder:
 
 ```bash
-# Mock mode (no real execution — safe to try)
-./manage.sh run test --mock
-
-# Dry run (shows plan without executing)
-./manage.sh run lint --dry-run
-
-# Target a specific module
-./manage.sh run test --mock -m core
+controlplane web
 ```
 
-## 6. Check Health
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000). Without a `project.yml`, the dashboard starts on **Setup**:
+
+![Setup wizard, first step: name, description, repository, domains and environments](images/setup.png)
+
+1. **Welcome**: name the project and list its environments.
+2. **Modules**: select **Auto-Detect Modules**, and add the ones you want to manage.
+3. **Secrets, Content, Integrations**: optional, you can come back later.
+4. **Review**: select **Finish** to write `project.yml`.
+
+Nothing is saved before **Finish**.
+
+<details>
+<summary>Without the dashboard</summary>
+
+Write `project.yml` yourself. This is enough to start:
+
+```yaml
+name: my-project
+modules:
+  - name: api
+    path: services/api
+```
+
+[CONFIGURATION.md](CONFIGURATION.md) describes every setting. Check the file with
+`controlplane config check`.
+
+</details>
+
+Add the working folder to your `.gitignore`:
+
+```gitignore
+.state/
+```
+
+## 3. See what was recognised
+
+```console
+$ controlplane detect
+
+🔍 Detection: acme-shop
+   Stacks loaded: 47
+   Modules: 5/5 detected
+
+   ✓ api [python-flask] v1.4.0 (python)  → services/api
+   ✓ worker [go] v1.22 (go)  → services/worker
+   ✓ web [node-react] v2.1.0 (javascript)  → web
+   ✓ deploy [kubernetes] (yaml)  → infra/k8s
+   ✓ docs [markdown]  → docs
+```
+
+The name in brackets is the module's [stack](STACKS.md). It decides which commands the module can run.
+
+## 4. Run something
 
 ```bash
-./manage.sh health
+controlplane run test --dry-run      # show the plan
+controlplane run test                # run it in every module that has tests
+controlplane run lint -m api -m web  # only in these modules
 ```
 
-Shows system health including circuit breaker states and retry queue status.
+`--mock` simulates success without running anything:
 
-## 7. Launch the Web Dashboard
+```console
+$ controlplane run test --mock
+
+⚡ [mock] test — acme-shop
+   Modules: 5 | Actions: 3
+
+   ✓ api
+   ✓ worker
+   ✓ web
+
+   Result: 3/3 succeeded
+```
+
+Three of the five modules have a `test` action, so three actions run.
+
+## 5. Look closer
 
 ```bash
-./manage.sh web
+controlplane status            # modules, environments, last operation
+controlplane security scan     # secrets written in the code
+controlplane testing status    # test frameworks and files
+controlplane docker status     # Docker files and containers
 ```
 
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000) to see the admin dashboard.
+Most commands accept `--json` after the command: `controlplane status --json`.
 
-The dashboard has 9 tabs:
+## Next
 
-| Tab | What it does |
-|-----|-------------|
-| 📊 Dashboard | Project overview, modules, activity feed |
-| 🧙 Setup | Guided project configuration wizard |
-| 🔐 Secrets | Vault encryption, secrets editor |
-| ⚡ Commands | Run capabilities on modules |
-| 📁 Content | File browser, encryption, media optimization |
-| 🔌 Integrations | Git, GitHub, Docker, K8s, Terraform, Pages, CI/CD |
-| 🛠 DevOps | Security, testing, quality, packages, docs, IaC |
-| 🔍 Audit | Deep security and quality analysis |
-| 🐛 Debugging | Audit logs, state inspector, health details |
-
-Press **SPACE** to live-reload the server. Press **Ctrl+C** or **q** to quit.
-
-## 8. JSON Output
-
-All commands support `--json` for machine-readable output:
-
-```bash
-./manage.sh status --json
-./manage.sh detect --json
-./manage.sh run test --mock --json
-./manage.sh health --json
-```
-
----
-
-## What's Next?
-
-- Create custom stacks → [STACKS.md](STACKS.md)
-- Write custom adapters → [ADAPTERS.md](ADAPTERS.md)
-- Explore the web admin → [WEB_ADMIN.md](WEB_ADMIN.md)
-- Build documentation sites → [PAGES.md](PAGES.md)
-- Set up secrets encryption → [VAULT.md](VAULT.md)
-- Understand the architecture → [ARCHITECTURE.md](ARCHITECTURE.md)
-- Start developing → [DEVELOPMENT.md](DEVELOPMENT.md)
+- [Web dashboard](WEB_ADMIN.md): what each tab does
+- [project.yml](CONFIGURATION.md): all the settings
+- [Vault and secrets](VAULT.md): protect your `.env` files
+- [Documentation sites](PAGES.md): publish your docs
+- [Development](DEVELOPMENT.md): work on the control plane itself

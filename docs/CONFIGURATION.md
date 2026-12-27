@@ -1,0 +1,157 @@
+# project.yml
+
+`project.yml` describes your project. It sits in the project's main folder, and commands find it from
+any subfolder. The dashboard's **Setup** tab writes it, and you can edit it by hand.
+
+```bash
+controlplane config check
+```
+
+## Example
+
+```yaml
+version: 1
+name: acme-shop
+description: Example online shop
+repository: github.com/acme/acme-shop
+
+domains: [service, ops, docs]
+
+modules:
+  - name: api
+    path: services/api
+    domain: service
+    stack: python-flask
+    description: Orders and catalogue API
+  - name: web
+    path: web
+    stack: node-react
+  - name: deploy
+    path: infra/k8s
+    domain: ops
+    stack: kubernetes
+
+environments:
+  - name: development
+    default: true
+  - name: staging
+  - name: production
+
+content_folders: [docs, media]
+```
+
+Only `name` is required.
+
+## Project
+
+| Key | Default | Meaning |
+|---|---|---|
+| `version` | `1` | Version of the file format |
+| `name` | required | Project name |
+| `description` | empty | One line shown in the dashboard |
+| `repository` | empty | For example `github.com/acme/acme-shop` |
+| `domains` | `[service]` | Names used to group modules, as a list of words |
+
+## Modules
+
+A module is a folder with its own technology.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `name` | required | Used by `controlplane run -m <name>` |
+| `path` | required | Folder, relative to `project.yml` |
+| `stack` | detected | A name from the [stack list](STACKS.md). Declare it when files can't tell, for example for a library |
+| `domain` | `service` | One of your `domains` |
+| `description` | empty | Free text |
+
+The dashboard can add version decisions to a module: `version_strategy` (`latest` or
+`compatibility`), `version_note`, `version_plan` and `deferral`.
+
+## Environments
+
+| Key | Default | Meaning |
+|---|---|---|
+| `name` | required | For example `staging` |
+| `description` | empty | Free text |
+| `default` | `false` | The environment used when none is chosen |
+
+With two or more environments, the Secrets tab works with one file each: `.env.staging`,
+`.env.production`. See [VAULT.md](VAULT.md#environments).
+
+## Dashboard server
+
+```yaml
+web:
+  port: 8000
+  fallback_ports: [8001, 8002, 8080, 8888, 9000]
+  host: 127.0.0.1
+  log_file: .state/web.log
+```
+
+These are the defaults. If the port is taken, the server tries the fallback ports in order.
+`controlplane web --port` and `--host` override them.
+
+> Keep `host` on `127.0.0.1`. The dashboard has no login and can run commands.
+
+## Content
+
+```yaml
+content_folders: [docs, media]
+
+smart_folders:
+  - name: code-docs
+    label: Code documentation
+    target: code-docs
+    sources:
+      - path: services/
+        pattern: "**/README.md"
+```
+
+- `content_folders`: folders shown in the Content tab. By default, those that exist among `docs`,
+  `content`, `media`, `assets` and `archive`.
+- `smart_folders`: a virtual folder that gathers matching files from several places. See
+  [CONTENT.md](CONTENT.md#smart-folders).
+
+## Documentation sites
+
+```yaml
+pages:
+  base_url: /acme-shop
+  deploy_branch: gh-pages
+  segments:
+    - name: docs
+      source: docs
+      builder: mkdocs
+      path: /docs
+      config:
+        theme: material
+```
+
+See [PAGES.md](PAGES.md).
+
+## Links
+
+```yaml
+external:
+  ci: github-actions
+  registry: ghcr.io/acme
+  monitoring: https://status.example.com
+  extra:
+    wiki: https://wiki.example.com
+```
+
+For information only.
+
+## Files the control plane creates
+
+| Path | Contents | Commit it? |
+|---|---|---|
+| `project.yml` | This configuration | Yes |
+| `.state/` | Last results, audit log, caches | No |
+| `.ledger/` | Working copy of the shared history branch | No |
+| `.pages/` | Site builds | No |
+| `*.vault` | Encrypted secret files | Your choice: unreadable without the passphrase |
+| `.env.active` | Name of the active environment | No |
+
+Some actions in the dashboard rewrite `project.yml`, for example when you edit a site segment.
+Comments you added are then lost.

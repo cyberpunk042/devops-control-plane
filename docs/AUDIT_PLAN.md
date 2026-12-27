@@ -1,5 +1,8 @@
 # 🔬 Project Audit — Analysis & Implementation Plan
 
+> **Historical document.** Written during early development, and kept to explain past choices. It
+> doesn't describe the current code: see the [documentation index](README.md) for up-to-date guides.
+
 > **Status:** Analysis document — for discussion.
 > **Goal:** Define what we're building, what we already have, what's missing, and how to execute.
 

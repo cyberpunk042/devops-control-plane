@@ -1,5 +1,8 @@
 # Solution Control Plane — Future Development Analysis
 
+> **Historical document.** Written during early development, and kept to explain past choices. It
+> doesn't describe the current code: see the [documentation index](README.md) for up-to-date guides.
+
 > **Purpose:** Break down the path from current state to final product vision
 > into analyzable, plannable work.
 >

@@ -1,139 +1,109 @@
-# Vault & Secrets
+# Vault and secrets
 
-> AES-256-GCM encryption for `.env` files and project secrets.
+Encrypt your `.env` files, switch between environments and send secrets to GitHub.
 
----
+![Locking encrypts .env into .env.vault, unlocking restores it](images/vault.svg)
 
-## Overview
+## In the dashboard
 
-The vault encrypts sensitive files (`.env`, credentials, tokens) so they can be
-safely committed to version control. The encrypted file (`.env.vault`) replaces
-the plaintext original.
+Open the **Secrets** tab.
 
-## How It Works
+![Secrets tab: vault bar, environments, then the variables grouped by section](images/secrets.png)
 
+| Action | What happens |
+|---|---|
+| **Lock** | Asks for a passphrase of your choice, writes `.env.vault`, then erases `.env` |
+| **Unlock** | Restores `.env` with the same passphrase |
+| Edit a value | Changes the `.env` file. The values of secrets are masked until you show them |
+| Environment names | Choose which environment's file you see. To make one active, use **DevOps → Environment** |
+
+The server keeps the passphrase in memory after you lock or unlock. The vault then locks by itself
+after 30 minutes without activity, and when the server stops.
+
+> There is no way to recover a lost passphrase. Keep it in a password manager.
+
+## On the command line
+
+```bash
+controlplane vault detect                # find secret files in the project
+controlplane vault keys                  # list the variables, with masked values
+controlplane vault add-key NAME VALUE    # add a variable to .env
+controlplane vault lock .env             # encrypt it, asks for the passphrase
 ```
-.env (plaintext)
-    │
-    ▼  Lock (passphrase)
-.env.vault (AES-256-GCM encrypted)
-    │
-    ▼  Unlock (passphrase)
-.env (plaintext restored)
+
+> **Unlock from the dashboard.** In this version, `controlplane vault unlock` doesn't find the
+> encrypted file.
+
+To back up your secrets or move them to another machine, copy `.env.vault`: it is encrypted, and
+opens with the same passphrase. `controlplane vault export` only prints a copy on the screen.
+
+## Environments
+
+With several `environments` in `project.yml`, each one has its own file:
+
+| File | Role |
+|---|---|
+| `.env` | The active environment, the file your applications read |
+| `.env.<name>` | The values of one environment, such as `.env.staging` |
+| `.env.active` | The name of the active environment |
+
+Switching saves `.env` under the name of the active environment, then copies the new one over it.
+
+> **Before the first switch, copy `.env` yourself.** Until an environment has been activated once,
+> the control plane doesn't know the name to save `.env` under, and replaces it without a copy.
+
+```bash
+cp .env .env.development
+controlplane vault activate development
+controlplane vault activate staging
 ```
 
-### Encryption Specs
+## GitHub secrets
+
+These need the [GitHub CLI](https://cli.github.com), signed in with `gh auth login`.
+
+```bash
+controlplane secrets status
+controlplane secrets set API_TOKEN "value" --target both      # .env and GitHub
+controlplane secrets set API_TOKEN "value" -t github -e staging
+controlplane secrets list
+controlplane secrets generate --type password -l 32
+```
+
+GitHub never returns the value of a secret, so values go from your machine to GitHub only.
+
+## Security
 
 | Property | Value |
-|----------|-------|
-| Algorithm | AES-256-GCM |
-| Key derivation | PBKDF2-SHA256 |
-| KDF iterations | 100,000 (standard), 600,000 (portable exports) |
-| Salt | 16 bytes random |
-| IV | 12 bytes random |
-| Auth tag | 16 bytes (GCM) |
-| Secure delete | 3-pass random overwrite before unlink |
+|---|---|
+| Encryption | AES-256-GCM, which also detects changes to the file |
+| Key | PBKDF2-SHA256 from your passphrase: 100,000 iterations, 600,000 for exports |
+| Random values | 16-byte salt and 12-byte IV, new for each lock |
+| Erasing | The original is overwritten 3 times, then deleted |
+| Passphrase | In the server's memory only, never written to disk |
+| Wrong passphrases | 3 failures wait 30 seconds, 6 wait 5 minutes, 10 wait 15 minutes |
 
----
+On SSDs and on file systems that copy on write, overwriting can't guarantee that the old data is
+gone. If a secret has leaked, change it.
 
-## Vault Operations
+## API
 
-### Lock
+All paths start with `/api/vault`.
 
-Encrypts `.env` → `.env.vault` and securely deletes the plaintext.
+| Request | Purpose |
+|---|---|
+| `GET /api/vault/status` | Locked or not, and the auto-lock delay |
+| `POST /api/vault/lock`, `POST /api/vault/unlock` | Body: `{"passphrase": "..."}` |
+| `POST /api/vault/register` | Give the passphrase without locking, to allow auto-lock |
+| `POST /api/vault/auto-lock` | Change the delay. `0` disables it |
+| `GET /api/vault/keys` | Variables with masked values |
+| `POST /api/vault/add-keys`, `POST /api/vault/update-key`, `POST /api/vault/delete-key` | Edit variables |
+| `GET /api/vault/active-env`, `POST /api/vault/activate-env` | Environments |
+| `POST /api/vault/export`, `POST /api/vault/import` | Portable copies |
 
-```
-POST /api/vault/lock
-Body: { "passphrase": "..." }
-```
+Add `?env=<name>` to work on `.env.<name>`.
 
-### Unlock
+## See also
 
-Decrypts `.env.vault` → `.env` using the passphrase.
-
-```
-POST /api/vault/unlock
-Body: { "passphrase": "..." }
-```
-
-### Quick-Lock
-
-Re-encrypts using the in-memory passphrase (no re-entry needed). Only
-available when the passphrase is registered in the current session.
-
-```
-POST /api/vault/lock
-```
-
-### Auto-Lock
-
-The vault automatically re-locks after a configurable period of inactivity.
-The timer resets on any vault operation. Default: 15 minutes.
-
-### Register
-
-Store the passphrase in memory without locking/unlocking. Enables quick-lock
-and auto-lock without requiring passphrase re-entry.
-
-```
-POST /api/vault/register
-Body: { "passphrase": "..." }
-```
-
-### Export
-
-Creates a portable encrypted backup with higher KDF iterations (600,000).
-Suitable for sharing or backup storage.
-
-```
-POST /api/vault/export
-```
-
-### Import
-
-Restores from an exported vault file. Shows a diff preview before applying.
-
-```
-POST /api/vault/import
-```
-
----
-
-## Secrets Management
-
-The Secrets tab provides a UI for managing individual keys in `.env`:
-
-- **List keys** — shows all keys with masked values
-- **Add/Edit** — set or update a key-value pair
-- **Delete** — remove a key
-- **Push/Pull** — synchronize secrets between environments
-
-The secrets editor works on the plaintext `.env` file. If the vault is locked,
-it must be unlocked first.
-
----
-
-## Security Measures
-
-1. **Rate limiting** — failed passphrase attempts are throttled
-2. **Session passphrase** — stored in memory only (never persisted)
-3. **Threading lock** — vault operations are serialized
-4. **Secure delete** — 3-pass random overwrite of plaintext files
-5. **Graceful shutdown** — vault auto-locks when the server shuts down
-
----
-
-## Web Admin Integration
-
-The vault status (🔒 locked / 🔓 unlocked) is always visible in the navigation
-bar. Clicking it toggles the vault state.
-
-Tabs that require plaintext access (Secrets, Content) show a lock overlay
-when the vault is locked, prompting for the passphrase.
-
----
-
-## See Also
-
-- [CONTENT.md](CONTENT.md) — Content file encryption (different format)
-- [WEB_ADMIN.md](WEB_ADMIN.md) — Web dashboard guide
+- [CONTENT.md](CONTENT.md): encrypt documents and media, in another format
+- [CONFIGURATION.md](CONFIGURATION.md#environments): declare environments

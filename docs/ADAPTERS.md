@@ -1,19 +1,15 @@
-# Adapters Guide
+# Adapters
 
-> How to use and create adapters for the DevOps Control Plane.
+An **adapter** runs actions with one kind of tool. When you use `controlplane run`, the engine sends
+each `Action` to the `AdapterRegistry`, which passes it to the right adapter and collects a
+`Receipt`.
 
----
+![Load, detect, plan, execute through an adapter, then record the receipts](images/run-flow.svg)
 
-## What is an Adapter?
-
-An **adapter** is a pluggable component that executes actions against external
-tools. The engine never talks to tools directly — it dispatches `Action` objects
-through the `AdapterRegistry`, which routes them to the right adapter and
-collects `Receipt` results.
+Adapters are for `controlplane run`. The other features, such as Docker or Kubernetes, call their
+tools from `core/services/`.
 
 Adapters **never raise exceptions**. All failures are captured in the `Receipt`.
-
----
 
 ## Built-in Adapters
 
@@ -26,16 +22,16 @@ Adapters **never raise exceptions**. All failures are captured in the `Receipt`.
 | `python` | `devops_control_plane.adapters.languages.python` | `python3` | Python toolchain (version, run, venv, pip install) |
 | `node` | `devops_control_plane.adapters.languages.node` | `node` | Node.js toolchain (version, run, install, npm scripts) with auto-detect for npm/yarn/pnpm |
 
-All adapters are registered automatically when the engine starts. Each adapter's
-`is_available()` method checks if the underlying CLI tool exists on the system.
-
----
+They are registered in `devops_control_plane/core/use_cases/run.py`. The `is_available()` method of
+each adapter checks that its tool is installed.
 
 ## The Adapter Protocol
 
 Every adapter extends the `Adapter` ABC from `devops_control_plane/adapters/base.py`:
 
 ```python
+import shutil
+
 from devops_control_plane.adapters.base import Adapter, ExecutionContext
 from devops_control_plane.core.models.action import Receipt
 
@@ -84,8 +80,6 @@ class MyAdapter(Adapter):
 | `validate(context)` | Pre-flight validation, returns `(ok, error_message)` |
 | `execute(context)` | Run the action, return a `Receipt` |
 
----
-
 ## ExecutionContext
 
 The context object passed to `validate()` and `execute()`:
@@ -99,8 +93,6 @@ The context object passed to `validate()` and `execute()`:
 | `dry_run` | `bool` | If True, validate but don't execute |
 | `params` | `dict` | Same as `action.params` (convenience shortcut) |
 | `working_dir` | `str` (property) | Resolved `project_root/module_path` |
-
----
 
 ## Receipt
 
@@ -120,8 +112,6 @@ Receipt.skip(adapter="git", action_id="...", reason="dry run")
 Receipt fields: `status` ("ok" | "failed" | "skipped"), `output`, `error`,
 `duration_ms`, `metadata`, `started_at`, `ended_at`.
 
----
-
 ## Registering an Adapter
 
 Register your adapter with the `AdapterRegistry`:
@@ -135,8 +125,7 @@ registry.register(MyAdapter())
 # The adapter is selected when action.adapter == "my-adapter"
 ```
 
-All built-in adapters are auto-registered in `devops_control_plane/core/use_cases/run.py`.
-To add a new adapter to the default set, add it there.
+To make it available to `controlplane run`, add it in `devops_control_plane/core/use_cases/run.py`.
 
 In a stack definition, reference your adapter by name:
 
@@ -147,8 +136,6 @@ capabilities:
     command: "deploy --env $ENV"
 ```
 
----
-
 ## Stack Capability Compatibility
 
 All built-in adapters support a **raw command fallback**: if the action's
@@ -157,15 +144,13 @@ will execute that command string directly via `subprocess`. This means you
 can reference any adapter in a stack capability without needing structured
 `operation` params — the adapter handles both patterns.
 
----
-
 ## Circuit Breaker Integration
 
-The `AdapterRegistry` integrates with the circuit breaker system. If an
-adapter fails repeatedly, its circuit breaker opens and subsequent requests
-are short-circuited with a failure receipt until the breaker recovers.
+An `AdapterRegistry` created with `circuit_breakers=CircuitBreakerRegistry()` stops calling an adapter
+after 5 failures in a row, and tries again after 30 seconds. In between, it returns a failed receipt.
 
----
+`controlplane run` doesn't use one: each run is a new process, and a failure in one module doesn't
+stop the others.
 
 ## Testing Adapters
 

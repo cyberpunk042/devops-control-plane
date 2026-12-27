@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 330" width="1000" height="330" role="img" aria-labelledby="t d" font-family="Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<title id="t">Locking and unlocking a secret file</title><desc id="d">Locking encrypts .env into .env.vault and wipes the original. Unlocking restores it. The vault locks again after 30 idle minutes or when the dashboard stops.</desc>
+<defs><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4aa3ff"/></marker><marker id="a-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a78bfa"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#34d27b"/></marker><marker id="a-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f7b13c"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f26d6d"/></marker><marker id="a-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7c869b"/></marker></defs>
+<rect width="1000" height="330" rx="14" fill="#0f1219"/>
+<rect x="40" y="110" width="230" height="96" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="41" y="120" width="4" height="76" rx="2" fill="#f7b13c"/>
+<text x="155.0" y="144.0" font-size="18" fill="#eef1f6" font-weight="600" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">.env</text>
+<text x="155.0" y="164.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">readable</text>
+<text x="155.0" y="183.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">your apps use it</text>
+<rect x="730" y="110" width="230" height="96" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="731" y="120" width="4" height="76" rx="2" fill="#34d27b"/>
+<text x="845.0" y="144.0" font-size="18" fill="#eef1f6" font-weight="600" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">.env.vault</text>
+<text x="845.0" y="164.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">AES-256-GCM</text>
+<text x="845.0" y="183.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">unreadable without passphrase</text>
+<rect x="350" y="40" width="300" height="86" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="351" y="50" width="4" height="66" rx="2" fill="#4aa3ff"/>
+<text x="500.0" y="69.0" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle">Lock</text>
+<text x="500.0" y="89.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">PBKDF2 key from your passphrase</text>
+<text x="500.0" y="108.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">original overwritten 3 times, then deleted</text>
+<rect x="350" y="190" width="300" height="86" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="351" y="200" width="4" height="66" rx="2" fill="#a78bfa"/>
+<text x="500.0" y="219.0" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle">Unlock</text>
+<text x="500.0" y="239.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">same passphrase</text>
+<text x="500.0" y="258.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">repeated failures are slowed down</text>
+<path d="M155 110 L155 83 L348 83" fill="none" stroke="#4aa3ff" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-blue)"/>
+<path d="M650 83 L845 83 L845 108" fill="none" stroke="#4aa3ff" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-blue)"/>
+<path d="M845 206 L845 233 L652 233" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-violet)"/>
+<path d="M350 233 L155 233 L155 208" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-violet)"/>
+<text x="500" y="308" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">Locks by itself after 30 idle minutes, and when the dashboard stops, if it knows the passphrase</text>
+</svg>
