@@ -453,6 +453,11 @@ def ssl_check(domain: str) -> dict:
 # ═══════════════════════════════════════════════════════════════════
 
 
+MAIL_PROVIDERS = ("google", "protonmail")
+
+_DOMAIN = re.compile(r"(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))+")
+
+
 def generate_dns_records(
     domain: str,
     *,
@@ -465,8 +470,18 @@ def generate_dns_records(
     """Generate DNS records for a domain.
 
     Returns:
-        {"ok": True, "records": [{type, name, value, ttl}, ...], "zone_file": str}
+        {"ok": True, "records": [{type, name, value, ttl}, ...], "zone_file": str},
+        or {"error": "..."} when the domain or the mail provider isn't valid
     """
+    domain = domain.strip().rstrip(".").lower()
+    if not _DOMAIN.fullmatch(domain):
+        return {"error": f"Not a domain name: {domain or '(empty)'}"}
+    if mail_provider not in MAIL_PROVIDERS and mail_provider:
+        return {
+            "error": f"Unknown mail provider: {mail_provider}. "
+            f"Available: {', '.join(MAIL_PROVIDERS)}",
+        }
+
     records: list[dict] = []
 
     # A record
