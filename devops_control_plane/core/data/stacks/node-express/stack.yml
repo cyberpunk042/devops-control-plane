@@ -23,3 +23,4 @@ capabilities:
     adapter: shell
     command: "node index.js"
     description: "Run Express server"
+    interactive: true

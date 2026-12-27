@@ -61,6 +61,7 @@ class StackCapability(BaseModel):
     adapter: str = ""     # which adapter handles this
     command: str = ""     # default command pattern
     description: str = ""
+    interactive: bool = False  # keeps running or reads the keyboard: needs a terminal
 
 
 class Stack(BaseModel):

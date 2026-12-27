@@ -2,6 +2,8 @@
     // ── Commands tab logic ──────────────────────────────────────────────
 
     let capabilitiesLoaded = false;
+    let _runInProgress = false;
+    const RUN_IS_MOCK = {{ config.MOCK_MODE | tojson }};
 
     async function loadCapabilities() {
         try {
@@ -91,7 +93,7 @@
 
         emptyEl.style.display = 'none';
         detailEl.style.display = 'block';
-        runBtn.disabled = false;
+        runBtn.disabled = _runInProgress;
 
         let targets = cap.modules;
         if (moduleName) {
@@ -107,9 +109,16 @@
             return;
         }
 
+        // A server or a console needs a terminal: there is none here
+        const needsTerminal = !RUN_IS_MOCK && targets.some(t => t.interactive);
+        if (needsTerminal) runBtn.disabled = true;
+
         let html = `
         <div class="context-header">
-            When you click <strong>Execute</strong>, here's what happens:
+            ${needsTerminal
+                ? `This keeps running or reads the keyboard, so it needs a terminal:
+                   <code class="notranslate" translate="no">controlplane run ${esc(capName)} -m ${esc(targets[0].module)}</code>`
+                : `When you click <strong>Execute</strong>, here's what happens:`}
         </div>
         <div class="context-actions">
     `;
@@ -146,6 +155,7 @@
                     <div class="results-title">${esc(title)}</div>
                     <div class="results-subtitle">
                         ${isDryRun ? '🔍 Preview only — no commands were executed' : ''}
+                        ${!isDryRun && RUN_IS_MOCK ? '🛡️ Simulated — ' : ''}
                         ${!isDryRun ? `${report.succeeded}/${report.total} modules succeeded` : `${report.total} actions planned`}
                         ${report.failed > 0 ? ` · <span style="color:var(--error)">${report.failed} failed</span>` : ''}
                         ${report.skipped > 0 ? ` · ${report.skipped} skipped` : ''}
@@ -167,14 +177,15 @@
                 const rIcon = r.status === 'ok' ? '✓' : r.status === 'failed' ? '✗' : '⊘';
                 const moduleName = r.module_name || r.action_id || '?';
                 const adapter = r.adapter || '';
-                const output = r.output || '';
+                const output = r.output || (r.details || []).join('\n');
+                const seconds = r.duration_ms ? `${(r.duration_ms / 1000).toFixed(1)}s` : '';
 
                 html += `
                 <div class="receipt-item ${rClass}">
                     <div class="receipt-header">
                         <span class="receipt-icon">${rIcon}</span>
                         <span class="receipt-module">${esc(moduleName)}</span>
-                        <span class="receipt-adapter">${esc(adapter)}</span>
+                        <span class="receipt-adapter">${esc(adapter)}${seconds ? ` · ${seconds}` : ''}</span>
                         <span class="status-badge ${rClass}" style="font-size:0.65rem;padding:1px 6px;">${esc(r.status)}</span>
                     </div>
                     ${output ? `<pre class="receipt-output notranslate" translate="no">${esc(output)}</pre>` : ''}
@@ -205,23 +216,35 @@
         const env = document.getElementById('run-env').value;
         const btn = document.getElementById('run-btn');
 
+        if (_runInProgress) return false;
+        if (!RUN_IS_MOCK) {
+            const targets = (capabilityData[capability]?.modules || [])
+                .filter(t => !module || t.module === module);
+            const commands = targets.map(t => `${t.module}: ${t.command}`).join('\n');
+            if (!confirm(`Run "${capability}" on your system?\n\n${commands}`)) return false;
+        }
+
+        _runInProgress = true;
         btn.disabled = true;
         btn.innerHTML = '<span class="spinner"></span> Executing...';
 
         try {
-            const body = { capability, environment: env, mock: true };
+            const body = { capability, environment: env };
             if (module) body.modules = [module];
 
-            const data = await api('/run', { method: 'POST', body: JSON.stringify(body) });
+            // Commands have their own time limit: tests and builds are slower than other requests
+            const data = await api('/run', { method: 'POST', body: JSON.stringify(body), timeout: 6 * 3600 * 1000 });
             const report = data.report || {};
             const target = module ? module : 'all modules';
             showResults(`${capability} → ${target}`, report, false);
-            toast(`${capability}: ${report.succeeded}/${report.total} succeeded`, 'success');
+            toast(`${capability}: ${report.succeeded}/${report.total} succeeded`, report.failed ? 'error' : 'success');
         } catch (e) {
             toast(e.message, 'error');
         } finally {
-            btn.disabled = false;
+            _runInProgress = false;
             btn.innerHTML = '⚡ Execute';
+            onSelectionChange();
+            cardInvalidate('dash-status');  // shows the last operation
         }
         return false;
     }

@@ -25,10 +25,12 @@ capabilities:
     adapter: shell
     command: "bundle exec rails server"
     description: "Run Rails dev server"
+    interactive: true
   - name: console
     adapter: shell
     command: "bundle exec rails console"
     description: "Open Rails console"
+    interactive: true
   - name: migrate
     adapter: shell
     command: "bundle exec rails db:migrate"

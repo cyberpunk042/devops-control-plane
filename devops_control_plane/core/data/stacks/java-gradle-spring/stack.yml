@@ -22,6 +22,7 @@ capabilities:
     adapter: shell
     command: "./gradlew bootRun"
     description: "Run Spring Boot app"
+    interactive: true
   - name: test
     adapter: shell
     command: "./gradlew test"

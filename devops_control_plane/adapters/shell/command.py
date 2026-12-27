@@ -7,8 +7,11 @@ their output. Most other adapters are built on top of this pattern.
 
 from __future__ import annotations
 
+import contextlib
 import logging
+import os
 import shutil
+import signal
 import subprocess
 import time
 from pathlib import Path
@@ -20,6 +23,42 @@ from devops_control_plane.core.services.dependency_mgr.venv_info import tool_pat
 logger = logging.getLogger(__name__)
 
 
+def _run_captured(
+    args: str | list[str], shell: bool, cwd: str, env: dict[str, str], timeout: float,
+) -> subprocess.CompletedProcess[str]:
+    """Run a command and keep its output.
+
+    It gets a session of its own, so that everything it started can be stopped
+    with it: ending only the shell would leave a server or a test running.
+    """
+    with subprocess.Popen(
+        args, shell=shell, cwd=cwd, env=env, text=True, start_new_session=True,
+        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+    ) as process:
+        try:
+            stdout, stderr = process.communicate(timeout=timeout)
+        except BaseException:  # time out, or Ctrl+C, which only reaches this process
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(process.pid, signal.SIGKILL)
+            raise
+    return subprocess.CompletedProcess(args, process.returncode, stdout, stderr)
+
+
+def _run_in_terminal(args: str | list[str], shell: bool, cwd: str, env: dict[str, str]) -> int:
+    """Run a command that uses the terminal itself. Returns its exit code.
+
+    Ctrl+C is the way to stop a server: it reaches the command, and isn't a failure.
+    """
+    with subprocess.Popen(args, shell=shell, cwd=cwd, env=env) as process:
+        stopped = False
+        while True:
+            try:
+                code = process.wait()
+                return 0 if stopped else code
+            except KeyboardInterrupt:
+                stopped = True
+
+
 class ShellCommandAdapter(Adapter):
     """Execute shell commands and capture output.
 
@@ -28,6 +67,8 @@ class ShellCommandAdapter(Adapter):
         shell (bool): Whether to run through shell (default: True).
         timeout (int): Timeout in seconds (default: 300).
         cwd (str): Override working directory (default: context.working_dir).
+        interactive (bool): Give the terminal to the command, which can then
+            show its output, read the keyboard and run until it's stopped.
     """
 
     @property
@@ -58,17 +99,15 @@ class ShellCommandAdapter(Adapter):
 
         logger.debug("Executing: %s (cwd=%s)", command, cwd)
         start = time.monotonic()
+        args = command if use_shell else command.split()
+        env = {**context.command_env, "PATH": tool_path(Path(context.project_root))}
 
         try:
-            result = subprocess.run(
-                command if use_shell else command.split(),
-                shell=use_shell,
-                cwd=cwd,
-                capture_output=True,
-                text=True,
-                timeout=timeout,
-                env={**context.command_env, "PATH": tool_path(Path(context.project_root))},
-            )
+            if context.action.params.get("interactive"):
+                code = _run_in_terminal(args, use_shell, cwd, env)
+                result = subprocess.CompletedProcess(args, code, "", "")
+            else:
+                result = _run_captured(args, use_shell, cwd, env, timeout)
 
             elapsed_ms = int((time.monotonic() - start) * 1000)
             output = result.stdout.strip()

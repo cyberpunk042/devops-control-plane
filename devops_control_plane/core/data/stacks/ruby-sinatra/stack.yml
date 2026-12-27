@@ -22,3 +22,4 @@ capabilities:
     adapter: shell
     command: "bundle exec ruby app.rb"
     description: "Run Sinatra server"
+    interactive: true

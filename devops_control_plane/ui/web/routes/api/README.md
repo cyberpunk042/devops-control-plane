@@ -144,7 +144,7 @@ active integrations, platform info — and persists it for later use.
 data = request.get_json(silent=True) or {}
 capability = data.get("capability", "")     # e.g. "docker:generate"
 modules = data.get("modules")               # optional: limit scope
-environment = data.get("environment", "dev") # dev/staging/prod
+environment = data.get("environment") or None  # None: the project's default
 dry_run = data.get("dry_run", False)
 mock_mode = data.get("mock", current_app.config.get("MOCK_MODE", False))
 
@@ -503,6 +503,9 @@ mock_mode = data.get("mock", current_app.config.get("MOCK_MODE", False))
 The request body `mock` flag overrides the server-level `MOCK_MODE`.
 This allows individual operations to run in mock mode without
 restarting the server — used for testing and demos.
+
+Without either, commands really run: one request at a time (409 while
+another runs), and not those that need a terminal, such as `serve` (400).
 
 ### 4. Card Discovery for Filter UI
 

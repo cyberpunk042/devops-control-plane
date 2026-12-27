@@ -21,3 +21,4 @@ capabilities:
     adapter: shell
     command: "dotnet watch run"
     description: "Run Blazor with hot-reload"
+    interactive: true

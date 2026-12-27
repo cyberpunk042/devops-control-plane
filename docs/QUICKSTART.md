@@ -84,6 +84,8 @@ controlplane run test                # run it in every module that has tests
 controlplane run lint -m api -m web  # only in these modules
 ```
 
+`run serve` starts the development server of one module, and runs until you press Ctrl+C.
+
 `--mock` simulates success without running anything:
 
 ```console

@@ -41,3 +41,4 @@ capabilities:
     adapter: shell
     command: "php -S localhost:8080 -t public"
     description: "Run built-in dev server"
+    interactive: true

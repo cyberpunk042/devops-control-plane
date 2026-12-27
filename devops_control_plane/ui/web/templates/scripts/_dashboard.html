@@ -110,6 +110,7 @@
         if (!sel) return;
         const current = sel.value;
         sel.innerHTML = '';
+        if (!envs.length) sel.innerHTML = '<option value="">Default</option>';
         envs.forEach(e => {
             sel.innerHTML += `<option value="${esc(e.name)}"${e.default ? ' selected' : ''}>${esc(e.name)}</option>`;
         });

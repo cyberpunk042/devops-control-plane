@@ -86,9 +86,13 @@ Complexity and quality scores, dependencies, structure, code health and risks. S
 | History | Every action and scan, by date or topic |
 | Audit Log | Entries of `.state/audit.ndjson` |
 | State, Health, Config | What the control plane knows about the project |
-| Commands | See what a capability, such as `test`, would run in each module, or simulate it |
+| Commands | Run a capability, such as `test`, in your modules. It shows the commands first, and asks |
 | Traces | Recorded sequences of actions |
 | Mediator | Internal cache and refresh activity |
+
+**Commands** runs one thing at a time, and stops a command after 5 minutes, like `controlplane run`.
+Servers and consoles, such as `serve`, need a terminal: the card gives the command to type there.
+`controlplane web --mock` starts a dashboard that only simulates.
 
 ## How it is built
 

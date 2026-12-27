@@ -86,7 +86,15 @@ class ExecutionReport:
             "succeeded": self.succeeded,
             "failed": self.failed,
             "skipped": self.skipped,
-            "receipts": [r.model_dump(mode="json") for r in self.receipts],
+            "receipts": [
+                {
+                    **receipt.model_dump(mode="json"),
+                    "module_name": module_name,
+                    "details": receipt.explain(None) if receipt.failed else [],
+                }
+                for module_name, receipts in self.module_receipts.items()
+                for receipt in receipts
+            ],
         }
 
 
@@ -166,6 +174,7 @@ def build_actions(
                 "_stack": stack_name,
                 "_module_path": module.path,
                 "_description": capability.description,
+                "interactive": capability.interactive,
             },
         )
         plan.actions.append(action)

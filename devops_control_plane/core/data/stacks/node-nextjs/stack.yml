@@ -30,7 +30,9 @@ capabilities:
     adapter: shell
     command: "npx next dev"
     description: "Run Next.js dev server"
+    interactive: true
   - name: serve
     adapter: shell
     command: "npx next start"
     description: "Run production server"
+    interactive: true

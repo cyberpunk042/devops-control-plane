@@ -376,11 +376,12 @@ def run(
         environment=environment,
         dry_run=dry_run,
         mock_mode=mock,
+        has_terminal=not as_json,
     )
 
     if as_json:
         click.echo(json.dumps(result.to_dict(), indent=2))
-        if result.report and result.report.failed > 0:
+        if result.error or (result.report and result.report.failed > 0):
             sys.exit(1)
         return
 
