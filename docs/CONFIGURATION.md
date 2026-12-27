@@ -93,6 +93,15 @@ These are the defaults. If the port is taken, the server tries the fallback port
 
 > Keep `host` on `127.0.0.1`. The dashboard has no login and can run commands.
 
+The dashboard refuses requests that come from another website. It answers to `localhost`, to IP
+addresses and to the name in `host`. To open it under another name, such as behind a reverse proxy or
+as a service in Kubernetes, allow that name and restart:
+
+```yaml
+web:
+  allowed_hosts: [dashboard.example.internal]
+```
+
 ## Content
 
 ```yaml

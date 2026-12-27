@@ -99,6 +99,8 @@ class WebSettings(BaseModel):
         default_factory=lambda: [8001, 8002, 8080, 8888, 9000],
     )
     host: str = "127.0.0.1"
+    # Names the dashboard can be opened under, besides this computer's and IP addresses
+    allowed_hosts: list[str] = Field(default_factory=list)
     log_file: str = ".state/web.log"
 
 
