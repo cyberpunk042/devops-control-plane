@@ -1,5 +1,5 @@
 """
-Add and remove modules and environments in project.yml.
+Add and remove modules, environments and artifact targets in project.yml.
 
 People edit this file, so only the lines concerned change: comments, order and
 layout stay. PyYAML gives the position of each value, and the result is read
@@ -32,15 +32,20 @@ _RESERVED_ENVS = {"active", "vault", "example", "sample", "template", "backup", 
 # ── Text of the file ────────────────────────────────────────────────
 
 
+def _node(text: str, key: str) -> yaml.Node | None:
+    """The value of a key. ``a.b`` is the key b of the section a."""
+    node: yaml.Node | None = yaml.compose(text, Loader=yaml.SafeLoader)
+    for part in key.split("."):
+        if not isinstance(node, yaml.MappingNode):
+            return None
+        node = next((value for name, value in node.value if name.value == part), None)
+    return node
+
+
 def _find(text: str, key: str) -> yaml.SequenceNode | None:
-    """The list under a key at the top of the file."""
-    root = yaml.compose(text, Loader=yaml.SafeLoader)
-    if not isinstance(root, yaml.MappingNode):
-        raise ConfigError("project.yml has no settings")
-    for name, value in root.value:
-        if name.value == key and isinstance(value, yaml.SequenceNode):
-            return value
-    return None
+    """The list under a key."""
+    node = _node(text, key)
+    return node if isinstance(node, yaml.SequenceNode) else None
 
 
 def _content_end(text: str, node: yaml.Node) -> int:
@@ -67,10 +72,18 @@ def _flow(item: dict[str, Any]) -> str:
 def _add_item(text: str, key: str, item: dict[str, Any]) -> str:
     items = _find(text, key)
     if items is None:
-        return f"{text.rstrip()}\n\n{key}:\n{_dump_item(item, 2)}\n"
+        section, _, name = key.rpartition(".")
+        parent = _node(text, section) if section else None
+        if isinstance(parent, yaml.MappingNode) and parent.value and not parent.flow_style:
+            end, indent = _content_end(text, parent), parent.start_mark.column
+            new = f"{' ' * indent}{name}:\n{_dump_item(item, indent + 2)}"
+            return f"{text[:end]}\n{new}{text[end:]}"
+        head = f"{section}:\n  {name}:" if section else f"{name}:"
+        return f"{text.rstrip()}\n\n{head}\n{_dump_item(item, 4 if section else 2)}\n"
     if not items.value:  # "modules: []"
         start = text.rindex(":", 0, items.start_mark.index) + 1
-        return f"{text[:start]}\n{_dump_item(item, 2)}{text[items.end_mark.index:]}"
+        indent = 2 * len(key.split("."))
+        return f"{text[:start]}\n{_dump_item(item, indent)}{text[items.end_mark.index:]}"
     if items.flow_style:
         end = items.value[-1].end_mark.index
         return f"{text[:end]}, {_flow(item)}{text[end:]}"
@@ -144,30 +157,56 @@ def _write(config_path: Path, before: str, after: str, expected: dict[str, Any])
         temporary.unlink(missing_ok=True)
 
 
+def _items(data: dict[str, Any], key: str) -> list[dict[str, Any]]:
+    """The list under a key of the file's data, created if it isn't there.
+
+    Lists are copied: with an anchor, YAML gives the same one to several keys.
+    """
+    *sections, name = key.split(".")
+    for section in sections:
+        data[section] = dict(data.get(section) or {})
+        data = data[section]
+    data[name] = list(data.get(name) or [])
+    items: list[dict[str, Any]] = data[name]
+    return items
+
+
 def _add(config_path: Path, key: str, item: dict[str, Any]) -> None:
     before, data, _ = _read(config_path)
     after = before
     # Only one environment can be the default one
+    items = _items(data, key)
     if item.get("default"):
-        for index, other in enumerate(data.get(key) or []):
+        for index, other in enumerate(items):
             if other.get("default"):
                 after = _set_value(after, key, index, "default", "false")
                 other["default"] = False
     after = _add_item(after, key, item)
-    data[key] = [*(data.get(key) or []), item]
+    items.append(item)
     _write(config_path, before, after, data)
 
 
 def _remove(config_path: Path, key: str, name: str) -> dict[str, Any]:
     before, data, _ = _read(config_path)
-    index = next(i for i, item in enumerate(data[key]) if str(item["name"]) == name)
-    removed: dict[str, Any] = data[key].pop(index)
+    items = _items(data, key)
+    index = next(i for i, item in enumerate(items) if str(item["name"]) == name)
+    removed = items.pop(index)
     _write(config_path, before, _remove_item(before, key, index), data)
     return removed
 
 
 def _clean(item: dict[str, Any]) -> dict[str, Any]:
     return {key: value for key, value in item.items() if value}
+
+
+def add_artifact_target(config_path: Path, target: dict[str, Any]) -> None:
+    """Add an artifact target. Raises ConfigError if the file can't be changed."""
+    _add(config_path, "artifacts.targets", _clean(target))
+
+
+def remove_artifact_target(config_path: Path, name: str) -> None:
+    """Remove an artifact target. Raises ConfigError if the file can't be changed."""
+    _remove(config_path, "artifacts.targets", name)
 
 
 def add_module(

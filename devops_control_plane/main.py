@@ -18,6 +18,7 @@ import click
 
 from devops_control_plane import __version__
 from devops_control_plane.core.observability.logging_config import setup_logging
+from devops_control_plane.ui.cli.artifacts import artifacts
 from devops_control_plane.ui.cli.audit import audit
 from devops_control_plane.ui.cli.backup import backup
 from devops_control_plane.ui.cli.ci import ci
@@ -586,6 +587,7 @@ cli.add_command(content)
 cli.add_command(pages)
 cli.add_command(git)
 cli.add_command(backup)
+cli.add_command(artifacts)
 cli.add_command(secrets)
 cli.add_command(docker)
 cli.add_command(ci)

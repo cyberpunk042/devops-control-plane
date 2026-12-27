@@ -132,8 +132,56 @@
         }
     }
 
-    function addArtifactTargetModal() {
-        toast('Add artifact target — coming soon', 'info');
+    async function addArtifactTargetModal() {
+        let builders;
+        try {
+            builders = (await api('/artifacts/builders')).builders;
+        } catch (e) {
+            toast(`Error: ${e.message}`, 'error');
+            return;
+        }
+        modalOpen({
+            title: '📦 Add an artifact target',
+            body: `<div class="modal-form">
+                ${modalFormField({ name: 'art-name', label: 'Name', required: true, placeholder: 'bundle' })}
+                ${modalFormField({ name: 'art-builder', label: 'Builder', type: 'select', value: 'script',
+                    options: builders.map(b => ({ value: b.name, label: b.label })) })}
+                ${modalFormField({ name: 'art-cmd', label: 'Command', fullWidth: true, placeholder: './bundle.sh',
+                    hint: 'Needed for a shell script. Others have a default.' })}
+                ${modalFormField({ name: 'art-target', label: 'Makefile target', placeholder: 'build' })}
+                ${modalFormField({ name: 'art-output', label: 'Output folder', value: 'dist/' })}
+                ${modalFormField({ name: 'art-desc', label: 'Description', fullWidth: true })}
+            </div>`,
+            footerStatus: 'Full Setup finds targets by itself',
+            footerButtons: [
+                { label: 'Cancel', onclick: 'modalClose()' },
+                { label: 'Add', cls: 'btn-primary', onclick: 'saveArtifactTarget()' },
+            ],
+        });
+    }
+
+    async function saveArtifactTarget() {
+        const name = mfVal('art-name').trim();
+        try {
+            await api('/artifacts/targets', {
+                method: 'POST',
+                body: JSON.stringify({
+                    name,
+                    builder: mfVal('art-builder'),
+                    build_cmd: mfVal('art-cmd').trim(),
+                    build_target: mfVal('art-target').trim(),
+                    output_dir: mfVal('art-output').trim() || 'dist/',
+                    description: mfVal('art-desc').trim(),
+                }),
+            });
+        } catch (e) {
+            toast(e.message, 'error');  // the form stays open, to correct it
+            return;
+        }
+        modalClose();
+        toast(`Added target: ${name}`, 'success');
+        cardInvalidate('artifacts');
+        loadArtifactsCard();
     }
 
     function buildArtifactTarget(name) {
