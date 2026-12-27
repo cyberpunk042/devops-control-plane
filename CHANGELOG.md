@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Switching environment no longer loses values: `.env` is saved on the first switch, and edits made in
+  the dashboard or before locking are kept
+- `vault unlock` and `vault status` work on locked files
+
 ## [0.2.0b1] - Unreleased
 
 First beta meant to be installed with `uv` or `pip`, instead of run from a checkout.

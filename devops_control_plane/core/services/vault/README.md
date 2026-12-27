@@ -495,12 +495,14 @@ JWT_SECRET=abc123
 activate_env(root, "production")
     │
     ├── 1. Read .env.active → "staging" (old)
-    ├── 2. Copy .env → .env.staging (save current)
-    ├── 3. Copy .env.staging.vault → .env.vault (if exists)
-    ├── 4. Copy .env.production → .env (activate new)
-    ├── 5. Copy .env.production.vault → .env.vault
-    └── 6. Write "production" to .env.active
+    ├── 2. Save .env and .env.vault → .env.staging and .env.staging.vault
+    │       keeping the newest version, and backing up the other if both changed
+    ├── 3. Copy .env.production → .env, or .env.production.vault → .env.vault
+    └── 4. Write "production" to .env.active
 ```
+
+Without `.env.active`, `.env` has no known name. It is saved as the default environment of
+`project.yml` if that name is free, otherwise as `.env.backup`.
 
 ### `env_crud.py` — Key CRUD Operations (428 lines)
 

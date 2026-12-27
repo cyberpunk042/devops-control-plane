@@ -111,8 +111,16 @@ activate production:
 1. Save current .env → .env.<old>
 2. Copy .env.production → .env
 3. Write .env.active marker with current env name
-4. Reload vault module state
 ```
+
+A switch never discards a change:
+
+- **First switch**: nothing says which environment `.env` belongs to. It is saved as the default
+  environment of `project.yml` when that name is free, otherwise as `.env.backup`.
+- **Later switches**: `.env` and `.env.<old>` may both have been edited, the second one by the
+  dashboard. The newest is kept. If both changed since the last switch, the other goes to
+  `.env.<old>.backup`.
+- **Locked files**: the readable copy of a file that is now locked is erased.
 
 This allows zero-downtime environment switching for local development.
 
@@ -163,6 +171,8 @@ controlplane vault unlock .env.vault -p mypassphrase
 controlplane vault unlock .env.vault
 # (prompts for passphrase)
 ```
+
+`FILE` can also be the secret file, `.env`.
 
 **Output:** `"✅ Unlocked: .env.vault"` + plaintext path
 
