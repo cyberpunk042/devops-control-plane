@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Switching environment no longer loses values: `.env` is saved on the first switch, and edits made in
   the dashboard or before locking are kept
 - `vault unlock` and `vault status` work on locked files
+- Auto-lock no longer encrypts `.env` with the passphrase of the previous environment after a switch
+- `vault export` saves a file, and `--json` can be redirected
+- `security scan` checks every file instead of the first 500, and names those too large to check.
+  The activity log shows the number of findings instead of always 0
 - Without a `project.yml`, the message suggests `controlplane web` instead of a command that doesn't exist
 - `metrics health` and `metrics report` work on the command line, instead of failing most checks,
   and the health score sees the git remote and `.env` files

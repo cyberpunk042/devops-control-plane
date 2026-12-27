@@ -100,7 +100,7 @@ def card_functions(root: Path) -> dict[str, Callable[[], dict]]:
         posture = security_ops.security_posture(root)
         return {
             "findings": scan.get("findings", []),
-            "finding_count": scan.get("count", 0),
+            "finding_count": len(scan.get("findings", [])),
             "posture": posture,
         }
 

@@ -146,6 +146,22 @@ _SECRET_PATTERNS: list[tuple[str, re.Pattern[str], str, str]] = [
     ),
 ]
 
+# Slow patterns that need a long unbroken value. Most files have none, and
+# looking for one is much faster than the pattern.
+_LONG_VALUE = {
+    "Hex-encoded Secret": re.compile(r"[0-9a-fA-F]{32}"),
+    "Base64-encoded Secret": re.compile(r"[A-Za-z0-9+/]{40}"),
+}
+
+
+def _patterns_in(content: str) -> list[tuple[str, re.Pattern[str], str, str]]:
+    """The secret patterns that may match a line of this text."""
+    return [
+        p for p in _SECRET_PATTERNS
+        if (p[0] not in _LONG_VALUE or _LONG_VALUE[p[0]].search(content))
+        and p[1].search(content)
+    ]
+
 
 # Files / dirs to skip during scanning
 _SKIP_DIRS = frozenset({

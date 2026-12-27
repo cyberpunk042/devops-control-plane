@@ -54,6 +54,8 @@ def security_posture(project_root: Path) -> dict:
         else:
             score = 0.6
             details = f"{total_findings} medium finding(s)"
+        if scan["files_skipped"]:
+            details += f" ({len(scan['files_skipped'])} too large to check)"
 
         recs = []
         if total_findings > 0:

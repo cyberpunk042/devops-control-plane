@@ -90,24 +90,53 @@ def status(ctx: click.Context, file: str) -> None:
 
 
 @vault.command()
-@click.argument("file", type=click.Path(exists=True))
-@click.option("--passphrase", "-p", prompt=True, hide_input=True, help="Export passphrase.")
-@click.option("--json-output", "--json", "as_json", is_flag=True, help="Output as JSON.")
+@click.argument("file", type=click.Path())
+@click.option("--passphrase", "-p", help="Password of the copy, at least 8 characters.")
+@click.option(
+    "--output", "-o", type=click.Path(dir_okay=False),
+    help="File to create. Default: FILE.export.json, next to FILE.",
+)
+@click.option("--json-output", "--json", "as_json", is_flag=True,
+              help="Print the copy instead of saving it.")
 @click.pass_context
-def export(ctx: click.Context, file: str, passphrase: str, as_json: bool) -> None:
-    """Export a vault file as a portable JSON envelope."""
+def export(
+    ctx: click.Context, file: str, passphrase: str | None, output: str | None, as_json: bool,
+) -> None:
+    """Save an encrypted copy of a secret file, with its own password.
+
+    FILE stays as it is.
+    """
     from devops_control_plane.core.services.vault_io import export_vault_file
 
-    secret_path = Path(file).resolve()
+    def fail(message: str) -> None:
+        click.secho(f"❌ {message}", fg="red", err=True)
+        sys.exit(1)
+
+    secret_path = _secret_path(file)
+    locked = secret_path.with_name(f"{secret_path.name}.vault")
+    if locked.exists() and not secret_path.exists():
+        fail(f"{secret_path.name} is locked. Unlock it first, or copy {locked.name}: "
+             "it is already encrypted")
+
+    target = Path(output) if output else secret_path.with_name(f"{secret_path.name}.export.json")
+    if not as_json and target.exists():
+        fail(f"{target.name} already exists. Choose another name with --output")
+
+    if passphrase is None:
+        # On stderr, to keep it out of a redirected --json
+        passphrase = click.prompt(
+            "Password for the copy", hide_input=True, confirmation_prompt=True, err=True,
+        )
 
     try:
-        result = export_vault_file(secret_path, passphrase)
+        envelope = json.dumps(export_vault_file(secret_path, passphrase), indent=2)
         if as_json:
-            click.echo(json.dumps(result, indent=2))
-        else:
-            click.secho(f"✅ Exported: {secret_path.name}", fg="green", bold=True)
-            click.echo(f"   Format: {result.get('format', 'unknown')}")
-            click.echo(f"   Entries: {len(result.get('entries', []))}")
-    except Exception as e:
-        click.secho(f"❌ Export failed: {e}", fg="red")
-        sys.exit(1)
+            click.echo(envelope)
+            return
+        with target.open("x", encoding="utf-8") as f:
+            f.write(envelope + "\n")
+    except (ValueError, OSError) as e:
+        fail(f"Export failed: {e}")
+
+    click.secho(f"✅ Exported: {secret_path.name}", fg="green", bold=True)
+    click.echo(f"   Saved as: {target}")
