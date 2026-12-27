@@ -9,6 +9,7 @@ on push events.
 from __future__ import annotations
 
 from devops_control_plane.core.models.template import GeneratedFile
+from devops_control_plane.core.services.generators.branches import branch_filter
 
 
 def _docker_ci_job(
@@ -126,6 +127,7 @@ def generate_docker_ci(
     docker_services: list[dict],
     *,
     project_name: str = "",
+    branch: str = "main",
     test_job: str = "",
 ) -> GeneratedFile | None:
     """Generate a Docker build/push CI workflow.
@@ -135,6 +137,7 @@ def generate_docker_ci(
             name, image, registry, registry_type, build_args,
             use_buildx, use_cache, dockerfile, context.
         project_name: For the workflow name.
+        branch: Branch that runs it.
         test_job: If provided, include this test job YAML before docker jobs.
 
     Returns:
@@ -151,9 +154,9 @@ name: {wf_name}
 
 on:
   push:
-    branches: [main]
+    branches: {branch_filter(branch)}
   pull_request:
-    branches: [main]
+    branches: {branch_filter(branch)}
 
 permissions:
   contents: read

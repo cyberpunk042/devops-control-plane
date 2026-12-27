@@ -12,6 +12,7 @@ All three share a common ``_kubeconfig_step`` for cluster auth.
 from __future__ import annotations
 
 from devops_control_plane.core.models.template import GeneratedFile
+from devops_control_plane.core.services.generators.branches import branch_filter
 
 
 def _kubeconfig_step() -> str:
@@ -145,6 +146,7 @@ def generate_k8s_deploy_ci(
     deploy_config: dict,
     *,
     project_name: str = "",
+    branch: str = "main",
 ) -> GeneratedFile | None:
     """Generate a K8s deploy CI workflow.
 
@@ -156,6 +158,7 @@ def generate_k8s_deploy_ci(
             release_name, chart_path, values_file (helm)
             needs: list of job names to depend on
         project_name: For workflow naming.
+        branch: Branch that runs it.
 
     Returns:
         GeneratedFile or None.
@@ -196,7 +199,7 @@ name: {wf_name}
 
 on:
   push:
-    branches: [main]
+    branches: {branch_filter(branch)}
 
 permissions:
   contents: read

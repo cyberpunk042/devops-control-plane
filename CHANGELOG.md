@@ -33,6 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `docs links` checks every Markdown file instead of the first 100. It understands links with a title,
   spaces or parentheses, HTML anchors and repeated headings, skips examples in code, and lists links to
   other repositories separately
+- Generated workflows, from the commands and the wizards, run on the project's default branch and check its
+  real source folder, instead of `main` and `src/`
 - Dependencies window: installing or removing packages of another language no longer runs pip
 
 ## [0.2.0b4] - 2026-12-27

@@ -63,6 +63,8 @@ def probe_project(root: Path) -> dict:
 
 def probe_git(root: Path) -> dict:
     """Check Git repository status."""
+    from devops_control_plane.core.services.git.ops import default_branch
+
     git_dir = root / ".git"
     if not git_dir.is_dir():
         return {"status": "missing", "initialized": False, "has_remote": False}
@@ -124,6 +126,7 @@ def probe_git(root: Path) -> dict:
         "has_remote": has_remote,
         "remote": remote_url if has_remote else None,
         "branch": branch,
+        "default_branch": default_branch(root),
         "has_gitignore": gitignore,
         "git_version": git_version,
         "commit_count": commit_count,

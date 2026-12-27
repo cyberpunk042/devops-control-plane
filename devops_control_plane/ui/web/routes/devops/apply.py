@@ -93,6 +93,7 @@ def wizard_compose_ci():  # type: ignore[no-untyped-def]
     try:
         files = compose_ci_workflows(
             state, strategy=strategy, project_name=project_name,
+            project_root=_project_root(),
         )
         return jsonify({
             "ok": True,

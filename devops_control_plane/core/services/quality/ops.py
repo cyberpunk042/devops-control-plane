@@ -15,7 +15,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from devops_control_plane.core.config.source_layout import source_dir
+from devops_control_plane.core.config.source_layout import code_path
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +40,7 @@ _QUALITY_TOOLS: dict[str, dict] = {
         "category": "typecheck",
         "stacks": ["python"],
         "cli": "mypy",
-        "run_args": ["mypy", "{source}/", "--ignore-missing-imports"],
+        "run_args": ["mypy", "{code}", "--ignore-missing-imports"],
         "config_files": ["mypy.ini", ".mypy.ini", "pyproject.toml", "setup.cfg"],
         "install_hint": "pip install mypy",
     },
@@ -324,13 +324,13 @@ def quality_run(
         for tid, spec in _QUALITY_TOOLS.items():
             tools_to_run.append((tid, spec))
 
-    source = source_dir(project_root)
+    code = code_path(project_root)
     for tool_id, spec in tools_to_run:
         if not shutil.which(spec["cli"]):
             continue
 
         args = spec["fix_args"] if fix and spec.get("fix_args") else spec["run_args"]
-        args = [arg.replace("{source}", source) for arg in args]
+        args = [arg.replace("{code}", code) for arg in args]
 
         try:
             r = _run(args, cwd=project_root, timeout=120)

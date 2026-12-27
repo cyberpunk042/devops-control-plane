@@ -1082,7 +1082,7 @@ const _wizSubForms = {
                     If your current workflow includes Docker build, K8s deploy, or other integration steps, they will be lost.
                     Use <strong>🚀 Compose Full Pipeline</strong> below to preserve connected integrations.
                 </div>` : ''}
-                ${_wizField('wiz-ci-branches', 'Trigger Branches', 'main, master', { help: 'Comma-separated' })}
+                ${_wizField('wiz-ci-branches', 'Trigger Branches', (d.status_probes || {}).git?.default_branch || 'main', { help: 'Comma-separated' })}
                 ${_wizField('wiz-ci-langver', langLabel, langVersion, { help: 'Version for CI matrix' })}
                 ${_wizField('wiz-ci-install', 'Install Command', installCmd, { help: 'Install dependencies' })}
                 ${_wizField('wiz-ci-test', 'Test Command', testCmd, { help: 'Run test suite' })}

@@ -71,6 +71,7 @@ def wizard_detect(root: Path) -> dict:
     Returns a dict used by the setup wizard to suggest which
     integrations to enable and which tools to install.
     """
+    from devops_control_plane.core.config.source_layout import code_path
     from devops_control_plane.core.services.devops import cache as devops_cache
     from devops_control_plane.core.services.docker.detect import find_compose_file
     from devops_control_plane.core.services.project_probes import run_all_probes
@@ -356,6 +357,7 @@ def wizard_detect(root: Path) -> dict:
     return {
         "tools": tools,
         "files": files,
+        "code_path": code_path(root),
         "integrations": integrations,
         "devops_cards": devops_cards,
         "current_prefs": devops_cache.load_prefs(root),
