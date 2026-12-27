@@ -23,6 +23,18 @@ def _isolate_process_singletons():
     mediator_pkg.mediator, context._project_root = saved
 
 
+@pytest.fixture(autouse=True)
+def _no_background_index(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep ``create_app()`` from indexing the project in a thread.
+
+    The thread outlives the test, and prints its progress in the output that a
+    later test reads.
+    """
+    from devops_control_plane.core.services.mediator import index_watcher
+
+    monkeypatch.setattr(index_watcher, "start_index_watcher", lambda *_: None)
+
+
 @pytest.fixture
 def project_root() -> Path:
     """Return the project root directory."""
