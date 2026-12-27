@@ -6,7 +6,7 @@ from flask import jsonify, request
 
 from devops_control_plane.core.services.env import ops as env_ops
 from devops_control_plane.core.services.events.tracked import tracked
-from devops_control_plane.ui.web.helpers import project_root as _project_root
+from devops_control_plane.ui.web.helpers import is_in_project, project_root as _project_root
 
 from . import infra_bp
 
@@ -51,6 +51,8 @@ def env_diff():  # type: ignore[no-untyped-def]
 def env_validate():  # type: ignore[no-untyped-def]
     """Validate a .env file."""
     file = request.args.get("file", ".env")
+    if not is_in_project(file):
+        return jsonify({"error": f"Not in the project: {file}"}), 400
     result = env_ops.env_validate(_project_root(), file=file)
 
     if "error" in result:

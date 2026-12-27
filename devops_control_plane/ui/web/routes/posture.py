@@ -157,27 +157,6 @@ def _enrich_posture_actions(posture_dict: dict) -> None:
                 "label": "View in Audit",
             }]
 
-    # ── Runtime — reset actions ────────────────────────────────
-    runtime = pillars.get("runtime", {})
-    for item in runtime.get("items", []):
-        name = item.get("name", "")
-        rank = item.get("rank", "")
-
-        if "circuit_breaker" in name and rank in ("outdated", "deprecated", "dangerous"):
-            breaker_name = name.split(":")[-1] if ":" in name else name
-            item["actions"] = [{
-                "type": "reset",
-                "target": "circuit_breaker",
-                "breaker_id": breaker_name,
-                "label": "Reset Breaker",
-            }]
-        elif "retry_queue" in name and rank in ("outdated", "deprecated", "dangerous"):
-            item["actions"] = [{
-                "type": "clear",
-                "target": "retry_queue",
-                "label": "Clear Exhausted",
-            }]
-
     # ── Modules — full structured display metadata ──────────────
     modules_pillar = pillars.get("modules", {})
     mod_items = modules_pillar.get("items", [])
