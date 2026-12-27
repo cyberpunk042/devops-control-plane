@@ -245,6 +245,27 @@ def save_index_shard(
 _CONSOLIDATED_CACHE = "_consolidated.pkl"
 
 
+def delete_nodes(project_root: Path, node_path: str) -> list[str]:
+    """Delete the saved data of a node, or of a whole domain such as "posture".
+
+    For use without the dashboard: one that is running keeps its data in memory.
+
+    Returns:
+        Paths of the nodes that had saved data.
+    """
+    sdir = _state_dir(project_root)
+    deleted = []
+    with _file_lock:
+        for shard in sorted(sdir.glob("*.json")):
+            if shard.stem == node_path or shard.stem.startswith(f"{node_path}."):
+                shard.unlink()
+                deleted.append(shard.stem)
+        if deleted:
+            # It holds a copy of every node, and is made again from the others
+            (sdir / _CONSOLIDATED_CACHE).unlink(missing_ok=True)
+    return deleted
+
+
 def load_all_nodes(project_root: Path) -> tuple[dict[str, Any], bool]:
     """Load ALL persisted node data from disk.
 

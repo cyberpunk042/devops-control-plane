@@ -119,19 +119,32 @@ def posture_cache(ctx: click.Context) -> None:
     click.echo()
 
 
+_CACHE_KEYS = ["platform", "toolchain", "project", "modules", "full", "summary"]
+
+
 @posture.command("invalidate")
-@click.argument("key", required=False, default=None)
+@click.argument("key", required=False, type=click.Choice(_CACHE_KEYS))
 @click.pass_context
 def posture_invalidate(ctx: click.Context, key: str | None) -> None:
-    """Invalidate posture cache (all or specific key)."""
-    from devops_control_plane.core.services.mediator import get_mediator
+    """Delete the posture results saved for the dashboard (all or one KEY).
 
-    m = get_mediator()
-    path = f"posture.{key}" if key else "posture.full"
-    inv = m.put(path, cascade=True)
-    busted = inv.get("invalidated", [])
+    Scans from the command line don't use them.
+    """
+    from devops_control_plane.core.services.mediator.persistence import delete_nodes
+    from devops_control_plane.core.services.system_posture import cache
+
+    project_root = _resolve_project_root(ctx)
+    # "full" and "summary" are made from the others
+    keys = [key, "full", "summary"] if key else _CACHE_KEYS
+
+    cache.init(project_root)
+    busted = {k for name in keys for k in cache.invalidate(name)}
+    for name in keys:
+        busted.update(p.removeprefix("posture.") for p in delete_nodes(project_root, f"posture.{name}"))
+
     if busted:
-        click.secho(f"  Invalidated: {', '.join(busted)}", fg="green")
+        click.secho(f"  Invalidated: {', '.join(sorted(busted))}", fg="green")
+        click.echo("  If the dashboard is running, restart it: it keeps its own results in memory.")
     else:
         click.secho("  Nothing to invalidate.", fg="yellow")
 

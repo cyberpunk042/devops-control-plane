@@ -33,6 +33,8 @@ def build(ctx: click.Context, name: str, base_url: str | None, as_json: bool) ->
 
         if as_json:
             click.echo(json.dumps(dataclasses.asdict(result), indent=2, default=str))
+            if not result.ok:
+                sys.exit(1)
             return
 
         if result.ok:
@@ -64,6 +66,8 @@ def merge(ctx: click.Context, as_json: bool) -> None:
         result = merge_segments(project_root)
         if as_json:
             click.echo(json.dumps(result, indent=2, default=str))
+            if not result["segments_merged"]:
+                sys.exit(1)
         else:
             if result["segments_merged"]:
                 click.secho("✅ Segments merged", fg="green", bold=True)
@@ -94,6 +98,8 @@ def deploy(ctx: click.Context, as_json: bool) -> None:
         result = deploy_to_ghpages(project_root)
         if as_json:
             click.echo(json.dumps(result, indent=2, default=str))
+            if not result.get("ok"):
+                sys.exit(1)
         else:
             if result.get("ok"):
                 click.secho("✅ Deployed to gh-pages", fg="green", bold=True)
@@ -122,6 +128,8 @@ def generate_ci(ctx: click.Context, as_json: bool) -> None:
         result = generate_ci_workflow(project_root)
         if as_json:
             click.echo(json.dumps(result, indent=2, default=str))
+            if not result.get("ok"):
+                sys.exit(1)
         else:
             if result.get("ok"):
                 click.secho("✅ CI workflow generated", fg="green", bold=True)

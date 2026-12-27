@@ -712,7 +712,7 @@ if target_path.name == ".env":
             action = "unchanged" if new_env[k] == current_env[k] else "changed"
             changes.append({"key": k, "action": action})
         else:
-            changes.append({"key": k, "action": "kept"})
+            changes.append({"key": k, "action": "removed"})
 ```
 
 Returns `{"success": True, "changes": [...], "size": N}` — the UI shows

@@ -77,3 +77,37 @@ def test_findings_are_unchanged_by_the_quick_check(tmp_path: Path) -> None:
         (8, "Hex-encoded Secret"), (9, "Base64-encoded Secret"),
     ]
     assert result["summary"]["suppressed"] == 1
+
+
+@pytest.mark.parametrize("name", [
+    ".github/workflows/deploy.yml", ".vscode/settings.json", ".circleci/config.yml", ".npmrc",
+])
+@pytest.mark.parametrize("dashboard_index", [False, True])
+def test_hidden_files_are_checked(
+    tmp_path: Path, monkeypatch, name: str, dashboard_index: bool,
+) -> None:
+    from devops_control_plane.core.services.mediator.registrations import index
+
+    if dashboard_index:  # it leaves hidden files out
+        monkeypatch.setattr(index, "get_scan_view", lambda: SimpleNamespace(_scan={}))
+    path = tmp_path / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"key: {AWS_KEY}\n")
+    assert [f["file"] for f in scan_secrets(tmp_path)["findings"]] == [name]
+
+
+@pytest.mark.parametrize("folder", [".git", ".venv", ".next", ".state", ".myenv"])
+def test_caches_and_packages_are_not_checked(tmp_path: Path, folder: str) -> None:
+    (tmp_path / folder / "lib").mkdir(parents=True)
+    (tmp_path / folder / "lib" / "a.py").write_text(f'K = "{AWS_KEY}"\n')
+    if folder == ".myenv":
+        (tmp_path / folder / "pyvenv.cfg").write_text("home = /usr\n")
+    assert scan_secrets(tmp_path)["findings"] == []
+
+
+def test_sensitive_files_in_hidden_folders(tmp_path: Path) -> None:
+    from devops_control_plane.core.services.security.scan import detect_sensitive_files
+
+    (tmp_path / ".ssh").mkdir()
+    (tmp_path / ".ssh" / "id_rsa").write_text("x")
+    assert ".ssh/id_rsa" in [f["path"] for f in detect_sensitive_files(tmp_path)["files"]]

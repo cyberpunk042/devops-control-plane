@@ -31,6 +31,14 @@ CASES = [
     (PACKAGE, False),
     ({"setup.py": ""}, False),
 ]
+PIPFILE = {"Pipfile": "[packages]\n"}
+# files → whether pipenv installs them
+PIPFILE_CASES = [
+    (PIPFILE, True),
+    (PIPFILE | TOOL_CONFIG, True),
+    (PIPFILE | REQUIREMENTS, False),
+    (PIPFILE | PACKAGE, False),
+]
 PYTHON_STACKS = sorted(n for n in discover_stacks() if n.split("-")[0] == "python")
 
 
@@ -40,9 +48,10 @@ def run_with_fake_pip(tmp_path: Path):
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     log = tmp_path / "pip.log"
-    for name in ("pip", "python"):
+    for name in ("pip", "python", "pipenv"):
         fake = bin_dir / name
-        fake.write_text(f'#!/bin/sh\necho "$@" >> "{log}"\n')
+        prefix = "pipenv " if name == "pipenv" else ""
+        fake.write_text(f'#!/bin/sh\necho "{prefix}$@" >> "{log}"\n')
         fake.chmod(0o755)
     project = tmp_path / "project"
     project.mkdir()
@@ -109,3 +118,62 @@ def test_package_actions(tmp_path, monkeypatch, action, files, from_requirements
     assert getattr(actions, action)(tmp_path, manager="pip")["ok"]
     target = ["-r", "requirements.txt"] if from_requirements else ["-e", "."]
     assert commands[0][-2:] == target
+
+
+@pytest.mark.parametrize("stack", PYTHON_STACKS)
+@pytest.mark.parametrize(("files", "with_pipenv"), PIPFILE_CASES)
+def test_stack_install_pipfile(run_with_fake_pip, stack, files, with_pipenv):
+    install = discover_stacks()[stack].get_capability("install")
+    assert install is not None
+    calls = run_with_fake_pip(install.command, files)
+    assert (calls == ["pipenv install"]) == with_pipenv
+
+
+@pytest.mark.parametrize("stack", PYTHON_STACKS)
+def test_stack_install_setup_cfg_alone(tmp_path, stack):
+    (tmp_path / "setup.cfg").write_text("[metadata]\nname = x\n")
+    install = discover_stacks()[stack].get_capability("install")
+    assert install is not None
+    result = subprocess.run(
+        ["sh", "-c", install.command], cwd=tmp_path, capture_output=True, text=True, timeout=10,
+    )
+    assert result.returncode == 1
+    assert "Add a pyproject.toml" in result.stderr
+
+
+def test_generated_workflow_installs_a_pipfile(run_with_fake_pip, tmp_path):
+    result = generate_ci(tmp_path, ["python"])
+    assert result is not None
+    steps = yaml.safe_load(result.content)["jobs"]["python"]["steps"]
+    [command] = [s["run"] for s in steps if s.get("name") == "Install dependencies"]
+    assert "pipenv install --system --dev" in run_with_fake_pip(command, PIPFILE)
+    # Without a file to look at, setup-python fails before the install
+    [cache] = [s["with"]["cache-dependency-path"] for s in steps if "cache" in s.get("with", {})]
+    assert "**/Pipfile*" in cache.split()
+
+
+@pytest.mark.parametrize(("action", "command"), [
+    ("package_install", ["pipenv", "install"]), ("package_update", ["pipenv", "update"]),
+])
+def test_package_actions_pipfile(tmp_path, monkeypatch, action, command):
+    (tmp_path / "Pipfile").write_text("[packages]\n")
+    commands: list[list[str]] = []
+
+    def fake_run(cmd, **_kwargs):
+        commands.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(actions, "_run", fake_run)
+    monkeypatch.setattr(actions.shutil, "which", lambda name: name)
+    assert getattr(actions, action)(tmp_path, manager="pip")["ok"]
+    assert commands == [command]
+
+    monkeypatch.setattr(actions.shutil, "which", lambda name: None if name == "pipenv" else name)
+    assert "install pipenv" in getattr(actions, action)(tmp_path, manager="pip")["error"]
+
+
+@pytest.mark.parametrize("action", ["package_install", "package_update"])
+def test_package_actions_setup_cfg_alone(tmp_path, monkeypatch, action):
+    (tmp_path / "setup.cfg").write_text("[metadata]\nname = x\n")
+    monkeypatch.setattr(actions.shutil, "which", lambda name: name)
+    assert "Add a pyproject.toml" in getattr(actions, action)(tmp_path, manager="pip")["error"]

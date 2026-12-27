@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 import subprocess
 from pathlib import Path
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -85,6 +86,15 @@ def _kubectl_available() -> dict:
     return {"available": False, "version": None}
 
 
+def _without_nulls(value: Any) -> Any:
+    """Drop empty fields, such as a bare ``metadata:``. Kubernetes ignores them too."""
+    if isinstance(value, dict):
+        return {k: _without_nulls(v) for k, v in value.items() if v is not None}
+    if isinstance(value, list):
+        return [_without_nulls(v) for v in value if v is not None]
+    return value
+
+
 def _parse_k8s_yaml(path: Path) -> list[dict]:
     """Parse a YAML file and return K8s resource dicts."""
     try:
@@ -100,7 +110,12 @@ def _parse_k8s_yaml(path: Path) -> list[dict]:
     resources: list[dict] = []
     try:
         for doc in yaml.safe_load_all(content):
-            if doc and isinstance(doc, dict) and "kind" in doc and "apiVersion" in doc:
+            doc = _without_nulls(doc)
+            if isinstance(doc, dict) and doc.get("kind") and doc.get("apiVersion"):
+                # Reported as missing, rather than failing on every use
+                for field in ("metadata", "spec"):
+                    if not isinstance(doc.get(field, {}), dict):
+                        del doc[field]
                 resources.append(doc)
     except yaml.YAMLError:
         pass

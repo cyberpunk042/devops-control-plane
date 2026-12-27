@@ -407,8 +407,8 @@ class TestExportImport:
         assert actions.get("DATABASE_URL") == "added"
         # DEBUG exists in both → changed (value differs)
         assert actions.get("DEBUG") == "changed"
-        # NEW_KEY exists in current but not export → kept
-        assert actions.get("NEW_KEY") == "kept"
+        # NEW_KEY exists in current but not export → removed, the file is replaced
+        assert actions.get("NEW_KEY") == "removed"
 
 
 # ═══════════════════════════════════════════════════════════════════════

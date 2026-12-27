@@ -1,4 +1,4 @@
-"""Vault crypto — lock, unlock, status, export."""
+"""Vault crypto — lock, unlock, status, export, import."""
 
 from __future__ import annotations
 
@@ -140,3 +140,61 @@ def export(
 
     click.secho(f"✅ Exported: {secret_path.name}", fg="green", bold=True)
     click.echo(f"   Saved as: {target}")
+
+
+@vault.command("import")
+@click.argument("file", type=click.Path(exists=True, dir_okay=False))
+@click.option("--passphrase", "-p", help="Password chosen for the copy when it was exported.")
+@click.option(
+    "--output", "-o", type=click.Path(dir_okay=False),
+    help="File to restore. Default: the original name, in the current folder.",
+)
+@click.option("--dry-run", is_flag=True, help="Check the copy and show the changes only.")
+@click.option("--force", is_flag=True, help="Replace the file without asking.")
+def import_(
+    file: str, passphrase: str | None, output: str | None, dry_run: bool, force: bool,
+) -> None:
+    """Restore a secret file from a copy made with "vault export".
+
+    A file that already exists is replaced as a whole, after confirmation.
+    """
+    from devops_control_plane.core.services.vault_io import import_vault_file
+
+    def fail(message: str) -> None:
+        click.secho(f"❌ {message}", fg="red", err=True)
+        sys.exit(1)
+
+    try:
+        envelope = json.loads(Path(file).read_text(encoding="utf-8"))
+        if not isinstance(envelope, dict) or "ciphertext" not in envelope:
+            raise ValueError
+    except (ValueError, OSError):
+        fail(f'{Path(file).name} isn\'t a copy made with "vault export"')
+
+    # The name comes from the copy: never let it choose another folder
+    name = Path(str(envelope.get("original_name", ""))).name
+    if not output and not name:
+        fail("The copy doesn't have the name of its file. Choose one with --output")
+    target = Path(output or name)
+    locked = target.with_name(f"{target.name}.vault")
+    if locked.exists() and not target.exists():
+        fail(f"{target.name} is locked. Unlock it first, or choose another name with --output")
+
+    if passphrase is None:
+        passphrase = click.prompt("Password of the copy", hide_input=True, err=True)
+
+    try:
+        preview = import_vault_file(envelope, target, passphrase, dry_run=True)
+        for change in preview["changes"]:
+            if change["action"] != "unchanged":
+                click.echo(f"   {change['action']:<8} {change['key']}")
+        if dry_run:
+            click.echo(f"Nothing written. The copy would be restored as: {target}")
+            return
+        if target.exists() and not force:
+            click.confirm(f"{target} already exists. Replace it?", abort=True, err=True)
+        import_vault_file(envelope, target, passphrase)
+    except (ValueError, OSError) as e:
+        fail(f"Import failed: {e}")
+
+    click.secho(f"✅ Restored: {target}", fg="green", bold=True)

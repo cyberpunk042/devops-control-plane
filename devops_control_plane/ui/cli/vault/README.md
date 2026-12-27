@@ -24,8 +24,8 @@
 │  └────────────┘  │ unlock FILE -p     │  │ templates              ││
 │                   │ status FILE        │  │ create [--env] [-t]    ││
 │                   │ export FILE -p     │  │ add-key KEY [VAL]      ││
-│                   └────────────────────┘  │ update-key KEY VAL     ││
-│                                            │ delete-key KEY         ││
+│                   │ import FILE -p     │  │ update-key KEY VAL     ││
+│                   └────────────────────┘  │ delete-key KEY         ││
 │                                            │ activate NAME          ││
 │                                            └────────────────────────┘│
 └──────────┬──────────────────────┬──────────────────┬───────────────┘
@@ -226,6 +226,29 @@ controlplane vault export .env --json > backup.json # questions go to stderr
 
 ---
 
+### `controlplane vault import FILE`
+
+Restore a secret file from such a copy. It is written in the current folder, under its original
+name. A file that already exists is replaced as a whole, after confirmation: variables that aren't in
+the copy are removed.
+
+```bash
+controlplane vault import .env.export.json              # .env
+controlplane vault import ~/backup.json -o .env.staging
+controlplane vault import .env.export.json --dry-run    # show the changes only
+```
+
+**Output:**
+
+```
+   changed  API_KEY
+   removed  OLD_KEY
+/project/.env already exists. Replace it? [y/N]: y
+✅ Restored: .env
+```
+
+---
+
 ### `controlplane vault keys`
 
 List .env keys with masked values.
@@ -366,7 +389,7 @@ cli/vault/
 ├── __init__.py     43 lines — group definition, _resolve_project_root,
 │                              _env_path helper, sub-module imports
 ├── detect.py       39 lines — detect command (secret file scanning)
-├── crypto.py      102 lines — lock, unlock, status, export commands
+├── crypto.py      102 lines — lock, unlock, status, export, import commands
 ├── env_mgmt.py    220 lines — keys, templates, create, add/update/delete,
 │                              activate commands
 └── README.md               — this file
@@ -419,6 +442,7 @@ both formats.
 | `unlock(ctx, file, passphrase)` | command | Decrypt `.vault` → plaintext |
 | `status(ctx, file)` | command | Check lock/unlock state |
 | `export(ctx, file, passphrase, as_json)` | command | Export as portable JSON |
+| `import_(file, passphrase, output, dry_run, force)` | command | Restore an exported file |
 
 **Core service imports (all lazy):**
 
@@ -428,6 +452,7 @@ both formats.
 | `unlock_vault` | `vault` | File decryption |
 | `vault_status` | `vault` | State checking |
 | `export_vault_file` | `vault_io` | Portable JSON export |
+| `import_vault_file` | `vault_io` | Restore from an export |
 
 **Passphrase handling:** Both `lock` and `unlock` use Click's
 `prompt=True, hide_input=True` for interactive passphrase entry.
