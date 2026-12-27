@@ -24,6 +24,7 @@ except Exception:  # pragma: no cover — bus may not be available in all contex
 
 
 from devops_control_plane.core.services.ledger.worktree import (
+    LedgerError,
     create_run_tag,
     current_head_sha,
     ensure_worktree,
@@ -79,6 +80,9 @@ def save_audit_snapshot(
 
     Returns:
         The snapshot_id.
+
+    Raises:
+        LedgerError: It isn't saved.
     """
     wt = ensure_ledger(project_root)
 
@@ -93,11 +97,12 @@ def save_audit_snapshot(
     logger.debug("Wrote %s", audit_path)
 
     # Commit to ledger branch
-    ledger_add_and_commit(
+    if not ledger_add_and_commit(
         project_root,
         paths=[f"audits/{snapshot_id}.json"],
         message=f"audit: {snapshot_data.get('card_key', '?')} {snapshot_id}",
-    )
+    ):
+        raise LedgerError(f"Git refused to commit the audit {snapshot_id}: see the log")
 
     # Create annotated tag pointing to HEAD on main
     head_sha = current_head_sha(project_root)

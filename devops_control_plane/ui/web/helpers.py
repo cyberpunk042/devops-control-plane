@@ -42,6 +42,11 @@ def resolve_safe_path(relative: str) -> Path | None:
         return None
 
 
+def is_in_project(relative: str) -> bool:
+    """Whether a path sent by the browser stays in the project."""
+    return resolve_safe_path(relative) is not None
+
+
 def get_enc_key() -> str:
     """Read ``CONTENT_VAULT_ENC_KEY`` from the project's ``.env``."""
     from devops_control_plane.core.services.secrets_ops import fresh_env as svc_fresh_env

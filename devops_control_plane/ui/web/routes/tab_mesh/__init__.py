@@ -89,6 +89,23 @@ def kill_chrome():
         return jsonify({"killed": False, "message": str(exc)}), 500
 
 
+@tab_mesh_bp.route("/tab-mesh/close-browser", methods=["POST"])
+def close_browser():
+    """Close one browser that this dashboard opened. Body: ``{"port": 9222}``."""
+    from devops_control_plane.core.services.chrome.launcher import get_launcher
+
+    port = (request.get_json(silent=True) or {}).get("port")
+    if not isinstance(port, int):
+        return jsonify({"error": "Missing 'port'"}), 400
+    launcher = get_launcher()
+    instance = launcher.get_instance(port)
+    if instance is None:
+        return jsonify({"error": f"No browser opened by this dashboard on port {port}"}), 404
+    if not launcher.kill_instance(instance):
+        return jsonify({"error": f"Can't close the browser on port {port}"}), 500
+    return jsonify({"ok": True})
+
+
 @tab_mesh_bp.route("/tab-mesh/chrome-status")
 def chrome_status():
     """Check Chrome availability and create a notification if missing.

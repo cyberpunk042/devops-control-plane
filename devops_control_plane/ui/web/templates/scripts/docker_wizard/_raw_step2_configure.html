@@ -402,7 +402,7 @@
                             // Add one default row
                             h += _dkPortRowHtml(svcId, 0, defaultPort, defaultPort, 'tcp');
                             h += `</div>
-                                <button type="button" onclick="window._dkAddPort('${svcId}')"
+                                <button type="button" onclick="window._dkAddPort('${escJs(svcId)}')"
                                     style="margin-top:0.25rem;font-size:0.78rem;padding:0.2rem 0.7rem;border:1px dashed var(--border-subtle);border-radius:4px;background:none;color:var(--accent);cursor:pointer">
                                     + Add port
                                 </button>
@@ -415,7 +415,7 @@
                             return `<div style="margin-top:0.5rem">
                                 ${_lbl('Volume Mappings', 'source : mount')}
                                 <div id="dk-vol-list-${svcId}" style="display:flex;flex-direction:column"></div>
-                                <button type="button" onclick="window._dkAddVolume('${svcId}')"
+                                <button type="button" onclick="window._dkAddVolume('${escJs(svcId)}')"
                                     style="margin-top:0.25rem;font-size:0.78rem;padding:0.2rem 0.7rem;border:1px dashed var(--border-subtle);border-radius:4px;background:none;color:var(--accent);cursor:pointer">
                                     + Add volume
                                 </button>
@@ -667,7 +667,7 @@
                                     p += _dkEnvRowHtml('infra-' + k, j, ef.key, ef.default || '', injType, '');
                                 });
                                 p += `</div>`;
-                                p += `<button type="button" onclick="window._dkAddEnvVar('infra-${k}')"
+                                p += `<button type="button" onclick="window._dkAddEnvVar('infra-${escJs(k)}')"
                                     style="margin-top:0.25rem;font-size:0.78rem;padding:0.2rem 0.7rem;border:1px dashed var(--border-subtle);border-radius:4px;background:none;color:var(--accent);cursor:pointer">
                                     + Add variable
                                 </button>`;

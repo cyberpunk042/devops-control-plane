@@ -25,7 +25,7 @@
      * Uses event.stopPropagation() so it doesn't toggle the parent row.
      */
     function _debugFileLink(filePath) {
-        const escapedPath = filePath.replace(/'/g, "\\'");
+        const escapedPath = escJs(filePath);
         return `<a href="#" class="audit-file-link" onclick="event.stopPropagation();openFileInEditor('${escapedPath}','preview');return false" title="Preview file" style="font-family:var(--font-mono);font-size:0.7rem;color:var(--accent);text-decoration:underline dotted;cursor:pointer;word-break:break-all">${esc(filePath)}</a>`;
     }
 
@@ -1002,11 +1002,11 @@
             ? `<span style="font-size:0.58rem;padding:1px 5px;border-radius:3px;background:rgba(52,211,153,0.12);color:var(--success)" title="Shared — committed to git">🌐 Shared</span>`
             : `<span style="font-size:0.58rem;padding:1px 5px;border-radius:3px;background:rgba(245,158,11,0.12);color:var(--warning)" title="Local only — not in git">🔒 Local</span>`;
         const shareBtn = trace.shared
-            ? `<button class="btn btn-sm btn-ghost" style="font-size:0.62rem;margin-left:4px" onclick="event.stopPropagation();_traceUnshare('${esc(trace.trace_id)}')" title="Mark as local-only">🔓 Unshare</button>`
-            : `<button class="btn btn-sm btn-ghost" style="font-size:0.62rem;margin-left:4px" onclick="event.stopPropagation();_traceShare('${esc(trace.trace_id)}')" title="Share this trace (commit to git)">📤 Share</button>`;
+            ? `<button class="btn btn-sm btn-ghost" style="font-size:0.62rem;margin-left:4px" onclick="event.stopPropagation();_traceUnshare('${escJs(trace.trace_id)}')" title="Mark as local-only">🔓 Unshare</button>`
+            : `<button class="btn btn-sm btn-ghost" style="font-size:0.62rem;margin-left:4px" onclick="event.stopPropagation();_traceShare('${escJs(trace.trace_id)}')" title="Share this trace (commit to git)">📤 Share</button>`;
 
         return `<div style="padding:10px 14px;margin-bottom:5px;border-radius:var(--radius-sm);background:var(--bg-secondary);border-left:3px solid var(--accent);display:flex;flex-direction:column;gap:3px">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer" onclick="_traceToggleDetail('${esc(trace.trace_id)}', ${idx})">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer" onclick="_traceToggleDetail('${escJs(trace.trace_id)}', ${idx})">
                 <span style="font-size:0.88rem">${icon}</span>
                 <strong style="font-size:0.8rem">${esc(name)}</strong>
                 ${classBadge}
@@ -1014,8 +1014,8 @@
                 <span style="font-size:0.66rem;color:var(--text-muted)">🕐 ${duration}</span>
                 <span style="font-size:0.66rem;color:var(--text-muted)">📊 ${events} events</span>
                 ${shareBtn}
-                <button class="btn btn-sm btn-ghost" style="font-size:0.62rem" onclick="event.stopPropagation();_traceRename('${esc(trace.trace_id)}')" title="Rename trace">✏️</button>
-                <button class="btn btn-sm btn-ghost" style="font-size:0.62rem;color:var(--error)" onclick="event.stopPropagation();_traceDelete('${esc(trace.trace_id)}')" title="Delete local copy (ledger copy stays)">🗑️</button>
+                <button class="btn btn-sm btn-ghost" style="font-size:0.62rem" onclick="event.stopPropagation();_traceRename('${escJs(trace.trace_id)}')" title="Rename trace">✏️</button>
+                <button class="btn btn-sm btn-ghost" style="font-size:0.62rem;color:var(--error)" onclick="event.stopPropagation();_traceDelete('${escJs(trace.trace_id)}')" title="Delete local copy (ledger copy stays)">🗑️</button>
                 <span style="font-size:0.64rem;color:var(--text-muted);margin-left:auto">${started}</span>
             </div>
             ${trace.auto_summary ? `<div style="font-size:0.72rem;color:var(--text-secondary);padding-left:26px">${esc(trace.auto_summary)}</div>` : ''}
@@ -1203,7 +1203,7 @@
                     const detailJson = hasDetail ? JSON.stringify(evt.detail, null, 2) : '';
                     const evtUid = 'tevt_' + Math.random().toString(36).slice(2, 8);
                     html += `<div style="padding:3px 0;border-bottom:1px solid var(--border-subtle)">
-                        <div style="display:flex;align-items:center;gap:6px;font-size:0.68rem;cursor:${hasDetail ? 'pointer' : 'default'}" ${hasDetail ? `onclick="var d=document.getElementById('${evtUid}');d.style.display=d.style.display==='none'?'':'none'"` : ''}>
+                        <div style="display:flex;align-items:center;gap:6px;font-size:0.68rem;cursor:${hasDetail ? 'pointer' : 'default'}" ${hasDetail ? `onclick="var d=document.getElementById('${escJs(evtUid)}');d.style.display=d.style.display==='none'?'':'none'"` : ''}>
                             <span style="color:var(--text-muted);font-family:var(--font-mono);min-width:20px">#${evt.seq}</span>
                             <span>${resultIcon}</span>
                             <span style="font-family:var(--font-mono);color:var(--accent)">${esc(evt.type)}</span>

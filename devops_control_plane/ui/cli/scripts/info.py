@@ -29,6 +29,9 @@ def script_info(ctx: click.Context, script_id: str, as_json: bool) -> None:
     meta = get_script(project_root, script_id)
 
     if meta is None:
+        if as_json:
+            click.echo(json.dumps({"error": f"Script '{script_id}' not found"}, indent=2))
+            sys.exit(1)
         click.secho(f"❌ Script '{script_id}' not found.", fg="red")
         click.echo("   Use 'controlplane scripts list' to see available scripts.")
         sys.exit(1)

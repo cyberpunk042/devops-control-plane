@@ -255,13 +255,13 @@ function _tlRenderEntry(entry, idx) {
 
   const chainBadge = entry.chain_id
     ? `<span class="tl-chain-badge" title="Part of a chain"
-             onclick="event.stopPropagation();_tlNavSelectChain('${_tlEsc(entry.chain_id)}')">🔗</span>`
+             onclick="event.stopPropagation();_tlNavSelectChain('${escJs(entry.chain_id)}')">🔗</span>`
     : '';
 
   const chainFooter = entry.chain_role === 'terminal' && entry.chain_id ? `
     <div class="tl-chain-footer">
       ↳ chain: <em>${_tlEsc(_tlChainLabel(entry.chain_id))}</em>
-      <button onclick="event.stopPropagation();_tlNavSelectChain('${_tlEsc(entry.chain_id)}')"
+      <button onclick="event.stopPropagation();_tlNavSelectChain('${escJs(entry.chain_id)}')"
               class="tl-chain-view-btn">view chain</button>
     </div>` : '';
 
@@ -773,7 +773,7 @@ function _tlBuildSourceMenu(domains) {
     const count = domains[s] || '';
     return `<label><input type="checkbox" value="${_tlEsc(s)}"
       ${_tlState.sources.includes(s) ? 'checked' : ''}
-      onchange="_tlApplyCheckFilter('source','${_tlEsc(s)}',this.checked)">
+      onchange="_tlApplyCheckFilter('source','${escJs(s)}',this.checked)">
       ${_tlEsc(s.toUpperCase())} <span style="color:var(--text-muted);font-size:0.64rem">(${count})</span>
     </label>`;
   }).join('');
@@ -793,7 +793,7 @@ function _tlBuildStatusMenu(byStatus) {
     if (count === 0) return '';
     return `<label><input type="checkbox" value="${s.value}"
       ${_tlState.statuses.includes(s.value) ? 'checked' : ''}
-      onchange="_tlApplyCheckFilter('status','${s.value}',this.checked)">
+      onchange="_tlApplyCheckFilter('status','${escJs(s.value)}',this.checked)">
       ${s.icon} ${_tlEsc(s.label)} <span style="color:var(--text-muted);font-size:0.64rem">(${count})</span>
     </label>`;
   }).join('');
@@ -814,7 +814,7 @@ function _tlBuildSeverityMenu(bySeverity) {
     if (count === 0) return '';
     return `<label><input type="checkbox" value="${s.value}"
       ${_tlState.severities.includes(s.value) ? 'checked' : ''}
-      onchange="_tlApplyCheckFilter('severity','${s.value}',this.checked)">
+      onchange="_tlApplyCheckFilter('severity','${escJs(s.value)}',this.checked)">
       ${s.icon} ${_tlEsc(s.label)} <span style="color:var(--text-muted);font-size:0.64rem">(${count})</span>
     </label>`;
   }).join('');
@@ -920,7 +920,7 @@ function _tlNavRenderChains() {
 
     return `
 <div class="tl-nav-chain" style="cursor:pointer"
-     onclick="_tlNavToggleChain('${_tlEsc(c.chain_id)}')">
+     onclick="_tlNavToggleChain('${escJs(c.chain_id)}')">
   <div class="tl-nav-chain-header" style="user-select:none">
     <span style="font-size:0.6rem;color:var(--text-muted);width:10px">${chevron}</span>
     <span style="flex:1;display:flex;align-items:center;gap:4px;overflow:hidden">
@@ -928,7 +928,7 @@ function _tlNavRenderChains() {
       <span class="tl-nav-chain-label" title="${_tlEsc(c.chain_id)}">${_tlEsc(label)}</span>
     </span>
     <span class="tl-nav-chain-count">${c.entry_count}</span>
-    <span onclick="event.stopPropagation();_tlNavSelectChain('${_tlEsc(c.chain_id)}')"
+    <span onclick="event.stopPropagation();_tlNavSelectChain('${escJs(c.chain_id)}')"
           title="Filter timeline to this chain"
           style="cursor:pointer;font-size:0.58rem;color:var(--text-muted);padding:0 4px">🔍</span>
   </div>
@@ -1000,7 +1000,7 @@ function _tlRenderChainFlat(members, chainId) {
     const lCol  = m.locality === 'shared' ? 'var(--accent)' : 'var(--text-muted)';
     const sub   = m.subtype === 'merge' ? '<span style="font-size:0.52rem;color:var(--accent)">MERGE</span> ' : '';
     return `<div class="tl-nav-member" style="cursor:pointer"
-                 onclick="event.stopPropagation();_tlScrollToEntry('${_tlEsc(m.id)}')">
+                 onclick="event.stopPropagation();_tlScrollToEntry('${escJs(m.id)}')">
       <span style="color:${sCol}">${sIcon}</span>
       <span style="color:${lCol};font-size:0.58rem">${lIcon}</span>
       <span class="tl-source-badge tl-source-${_tlEsc((m.source||'').toLowerCase())}"
@@ -1012,7 +1012,7 @@ function _tlRenderChainFlat(members, chainId) {
   if (members.length > MAX_SHOW) {
     const remaining = members.length - MAX_SHOW;
     html += `<div style="padding:4px 8px">
-      <button onclick="_tlChainLoadMore('${_tlEsc(chainId)}')"
+      <button onclick="_tlChainLoadMore('${escJs(chainId)}')"
               class="btn btn-sm btn-ghost"
               style="font-size:0.58rem;padding:2px 8px;width:100%;text-align:center">
         Load more (${remaining} remaining)
@@ -1062,7 +1062,7 @@ function _tlRenderChainTree(members, chainId) {
     const indent = depth * 16;
 
     let html = `<div class="tl-nav-member" style="padding-left:${indent}px;cursor:pointer"
-                     onclick="event.stopPropagation();_tlScrollToEntry('${_tlEsc(m.id)}')">
+                     onclick="event.stopPropagation();_tlScrollToEntry('${escJs(m.id)}')">
       <span style="font-size:0.58rem;color:var(--text-muted);font-family:monospace">${connector}</span>
       <span style="color:${sCol}">${sIcon}</span>
       <span style="color:${lCol};font-size:0.58rem">${lIcon}</span>
@@ -1127,7 +1127,7 @@ function _tlNavRenderDomains() {
                 attention:'var(--warning)', failed:'var(--error)' }[e.status] ?? 'var(--text-muted)';
               return `<div class="tl-nav-chain tl-domain-leaf" style="padding:1px 0;cursor:pointer"
                            data-domain-entry="${_tlEsc(e.id)}"
-                           onclick="event.stopPropagation();_tlScrollToEntry('${_tlEsc(e.id)}')"
+                           onclick="event.stopPropagation();_tlScrollToEntry('${escJs(e.id)}')"
                            title="${_tlEsc(e.id)}">
                 <div class="tl-nav-chain-header" style="padding:2px 8px">
                   <span style="color:${statusColor};font-size:0.58rem">${statusIcon}</span>
@@ -1145,9 +1145,9 @@ function _tlNavRenderDomains() {
           <div class="tl-nav-chain">
             <div class="tl-nav-chain-header" style="user-select:none">
               <span style="font-size:0.6rem;color:var(--text-muted);width:10px;cursor:pointer"
-                    onclick="event.stopPropagation();_tlDomainToggle('${_tlEsc(subKey)}')">${subExp ? '▾' : '▸'}</span>
+                    onclick="event.stopPropagation();_tlDomainToggle('${escJs(subKey)}')">${subExp ? '▾' : '▸'}</span>
               <span class="tl-nav-chain-label" style="flex:1;font-size:0.64rem;cursor:pointer"
-                    onclick="_tlDomainToggle('${_tlEsc(subKey)}')">${_tlEsc(subLabel)}</span>
+                    onclick="_tlDomainToggle('${escJs(subKey)}')">${_tlEsc(subLabel)}</span>
               <span class="tl-nav-chain-count">${subCount}</span>
             </div>
           </div>
@@ -1158,7 +1158,7 @@ function _tlNavRenderDomains() {
 
     return `<div class="tl-nav-chain">
       <div class="tl-nav-chain-header" style="user-select:none;cursor:pointer"
-           onclick="_tlDomainToggle('${_tlEsc(adapter)}')">
+           onclick="_tlDomainToggle('${escJs(adapter)}')">
         <span style="font-size:0.6rem;color:var(--text-muted);width:10px">${adapterExp ? '▾' : '▸'}</span>
         <span style="font-weight:600;font-size:0.66rem;flex:1">${_tlEsc(_tlAdapterLabel(adapter))}</span>
         <span class="tl-nav-chain-count">${adapterCount}</span>
@@ -1310,7 +1310,7 @@ function _tlNavRenderCalendar() {
               (_tlState.dateTo - _tlState.dateFrom) < 86401;
             return `<div class="tl-cal-row ${dayActive ? 'tl-nav-chain--active' : ''}"
                          data-cal-date="${_tlEsc(d.date)}"
-                         onclick="_tlJumpToDate('${_tlEsc(d.date)}')"
+                         onclick="_tlJumpToDate('${escJs(d.date)}')"
                          title="${_tlEsc(d.date)} — ${d.count} entries">
               <span class="tl-cal-dot" style="background:${dotColor}"></span>
               <span class="tl-cal-day">${dayNum}</span>
@@ -1324,10 +1324,10 @@ function _tlNavRenderCalendar() {
           <div class="tl-nav-chain ${monthActive ? 'tl-nav-chain--active' : ''}" style="user-select:none">
             <div class="tl-nav-chain-header">
               <span style="font-size:0.6rem;color:var(--text-muted);width:10px;cursor:pointer"
-                    onclick="event.stopPropagation();_tlCalToggle('${_tlEsc(mk)}')">${monthExp ? '▾' : '▸'}</span>
+                    onclick="event.stopPropagation();_tlCalToggle('${escJs(mk)}')">${monthExp ? '▾' : '▸'}</span>
               <span class="tl-cal-dot" style="background:${monthDot};flex-shrink:0"></span>
               <span class="tl-nav-chain-label" style="flex:1;cursor:pointer"
-                    onclick="_tlJumpToMonth('${_tlEsc(year)}','${_tlEsc(month)}')">${_tlEsc(monthLabel)}</span>
+                    onclick="_tlJumpToMonth('${escJs(year)}','${escJs(month)}')">${_tlEsc(monthLabel)}</span>
               <span class="tl-nav-chain-count">${monthCount}</span>
             </div>
           </div>
@@ -1340,10 +1340,10 @@ function _tlNavRenderCalendar() {
     return `<div class="tl-nav-chain ${yearActive ? 'tl-nav-chain--active' : ''}">
       <div class="tl-nav-chain-header" style="user-select:none">
         <span style="font-size:0.6rem;color:var(--text-muted);width:10px;cursor:pointer"
-              onclick="event.stopPropagation();_tlCalToggle('${_tlEsc(year)}')">${yearExp ? '▾' : '▸'}</span>
+              onclick="event.stopPropagation();_tlCalToggle('${escJs(year)}')">${yearExp ? '▾' : '▸'}</span>
         <span class="tl-cal-dot" style="background:${yearDot};flex-shrink:0"></span>
         <span style="font-weight:600;font-size:0.68rem;flex:1;cursor:pointer"
-              onclick="_tlJumpToYear('${_tlEsc(year)}')">${_tlEsc(year)}</span>
+              onclick="_tlJumpToYear('${escJs(year)}')">${_tlEsc(year)}</span>
         <span class="tl-nav-chain-count">${yearCount}</span>
       </div>
       ${monthsHtml}

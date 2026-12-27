@@ -23,7 +23,7 @@
         return `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem">
             <span style="font-size:0.78rem;color:${ageColor}">Last scan: ${_formatAge(ageSec)}</span>
             <button type="button" class="btn btn-secondary" style="font-size:0.76rem;padding:0.2rem 0.6rem"
-                onclick="wizInvalidate('${key}'); wizInvalidate('detect'); window._wizForceRescan = true; _wizModalRender();">🔄 Re-scan</button>
+                onclick="wizInvalidate('${escJs(key)}'); wizInvalidate('detect'); window._wizForceRescan = true; _wizModalRender();">🔄 Re-scan</button>
         </div>`;
     }
 

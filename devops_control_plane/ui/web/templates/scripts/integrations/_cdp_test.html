@@ -60,13 +60,13 @@
         // Initialize data slot
         _gitLedgerData[id] = { kind: kind, items: [] };
         return `<span id="${id}"
-            onclick="_gitLedgerOpenModal('${id}')"
+            onclick="_gitLedgerOpenModal('${escJs(id)}')"
             style="cursor:pointer;font-size:0.72rem;padding:2px 8px;border-radius:10px;
                    background:rgba(100,100,100,0.2);color:var(--text-muted);font-weight:600;
                    display:inline-flex;align-items:center;gap:4px;line-height:1;
                    transition:background 0.2s,color 0.2s"
             title="Git ledger status — click to inspect">⚪ Ledger</span><button id="${id}-sync"
-            onclick="_gitLedgerSyncNow('${id}')"
+            onclick="_gitLedgerSyncNow('${escJs(id)}')"
             style="display:none;font-size:0.65rem;padding:2px 8px;border-radius:10px;
                    border:1px solid rgba(99,102,241,0.4);background:rgba(99,102,241,0.1);
                    color:var(--accent,#6366f1);font-weight:600;cursor:pointer;
@@ -707,13 +707,13 @@
             // Git action button
             let gitBtn = '';
             if (!s.in_git) {
-                gitBtn = `<button class="btn btn-xs btn-secondary" onclick="_cdpTestAddToGit('${esc(s.id)}')" title="Add to Git" style="font-size:0.6rem">📁+</button>`;
+                gitBtn = `<button class="btn btn-xs btn-secondary" onclick="_cdpTestAddToGit('${escJs(s.id)}')" title="Add to Git" style="font-size:0.6rem">📁+</button>`;
             } else if (s.git_dirty) {
-                gitBtn = `<button class="btn btn-xs btn-secondary" onclick="_cdpTestSyncToGit('${esc(s.id)}')" title="Sync to Git" style="font-size:0.6rem;color:#f0a030">🔄</button>`;
+                gitBtn = `<button class="btn btn-xs btn-secondary" onclick="_cdpTestSyncToGit('${escJs(s.id)}')" title="Sync to Git" style="font-size:0.6rem;color:#f0a030">🔄</button>`;
             }
 
             html += `<div class="card-detect-row" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:0.5rem"
-                onclick="_cdpTestOpenSuite('${esc(s.id)}')">
+                onclick="_cdpTestOpenSuite('${escJs(s.id)}')">
                 <div style="display:flex;align-items:center;gap:0.5rem;flex:1;min-width:0">
                     <span class="card-detect-icon">🧪</span>
                     <div style="min-width:0">
@@ -731,12 +731,12 @@
                     </div>
                     <div style="display:flex;gap:0.25rem" onclick="event.stopPropagation()">
                         ${gitBtn}
-                        <button class="btn btn-xs btn-secondary" onclick="_cdpTestReplaySuite('${esc(s.id)}')" title="Replay" ${_cdpTestReplayActive ? 'disabled style="opacity:0.4;cursor:not-allowed"' : ''}>▶</button>
-                        <button class="btn btn-xs btn-secondary" onclick="_cdpTestDuplicateSuite('${esc(s.id)}')" title="Duplicate">📋</button>
+                        <button class="btn btn-xs btn-secondary" onclick="_cdpTestReplaySuite('${escJs(s.id)}')" title="Replay" ${_cdpTestReplayActive ? 'disabled style="opacity:0.4;cursor:not-allowed"' : ''}>▶</button>
+                        <button class="btn btn-xs btn-secondary" onclick="_cdpTestDuplicateSuite('${escJs(s.id)}')" title="Duplicate">📋</button>
                         ${s.in_git
-                            ? `<button class="btn btn-xs btn-secondary" onclick="_cdpTestRemoveFromGit('${esc(s.id)}')" title="Remove from Git" style="font-size:0.6rem">📁✕</button>`
+                            ? `<button class="btn btn-xs btn-secondary" onclick="_cdpTestRemoveFromGit('${escJs(s.id)}')" title="Remove from Git" style="font-size:0.6rem">📁✕</button>`
                             : ''}
-                        <button class="btn btn-xs btn-secondary" onclick="_cdpTestDeleteSuite('${esc(s.id)}')" title="Delete" style="color:var(--error)">✕</button>
+                        <button class="btn btn-xs btn-secondary" onclick="_cdpTestDeleteSuite('${escJs(s.id)}')" title="Delete" style="color:var(--error)">✕</button>
                     </div>
                 </div>
             </div>`;
@@ -810,7 +810,7 @@
                 </div>`;
                 for (const t of targets) {
                     picker += `<div class="card-detect-row" style="cursor:pointer;font-size:0.78rem"
-                        onclick="document.getElementById('mf-cdp-target-url').value='${esc(t.url)}'">
+                        onclick="document.getElementById('mf-cdp-target-url').value='${escJs(t.url)}'">
                         <span class="card-detect-icon">🌐</span>
                         <span class="card-detect-value" style="color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
                             ${esc(t.title || t.url)}
@@ -904,7 +904,7 @@
         } else {
             body += `<div style="text-align:center;padding:2rem 1rem;color:var(--text-muted);font-size:0.78rem" id="cdp-rec-empty">
                 <div style="margin-bottom:1rem">Interact with the page — steps will appear here live</div>
-                <button class="btn btn-sm btn-secondary" onclick="_cdpTestFocusTarget('${session.target_id}')"
+                <button class="btn btn-sm btn-secondary" onclick="_cdpTestFocusTarget('${escJs(session.target_id)}')"
                         style="font-size:0.82rem;padding:0.4rem 1.2rem">
                     🔍 Focus Target Tab
                 </button>
@@ -1016,7 +1016,7 @@
                 <div style="font-size:0.65rem;color:#f59e0b;font-weight:600;margin-bottom:4px">📸 screenshot</div>
                 <img src="${imgUrl}" alt="screenshot"
                     style="max-width:240px;max-height:140px;border-radius:4px;border:1px solid var(--border-subtle);cursor:pointer"
-                    onclick="(function(src){var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;cursor:pointer';o.onclick=function(){o.remove()};var i=document.createElement('img');i.src=src;i.style.cssText='max-width:90vw;max-height:90vh;border-radius:8px;box-shadow:0 8px 32px rgba(0,0,0,0.5)';o.appendChild(i);document.body.appendChild(o)})('${imgUrl}')"
+                    onclick="(function(src){var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;cursor:pointer';o.onclick=function(){o.remove()};var i=document.createElement('img');i.src=src;i.style.cssText='max-width:90vw;max-height:90vh;border-radius:8px;box-shadow:0 8px 32px rgba(0,0,0,0.5)';o.appendChild(i);document.body.appendChild(o)})('${escJs(imgUrl)}')"
                     onerror="this.outerHTML='<span style=\\'color:var(--error);font-size:0.65rem\\'>⚠ screenshot not found</span>'" />
             </div>`;
         }
@@ -1038,7 +1038,7 @@
             }
             if (count > 20) logLines += `<div style="font-size:0.62rem;color:var(--text-muted)">… and ${count - 20} more</div>`;
             consoleHtml = `<div style="margin-top:4px;padding:3px 8px;background:var(--bg-tertiary);border-radius:4px;border-left:3px solid #06b6d4">
-                <div onclick="var el=document.getElementById('${uid}');el.style.display=el.style.display==='none'?'block':'none'" style="cursor:pointer;color:#06b6d4;font-weight:600;font-size:0.65rem">
+                <div onclick="var el=document.getElementById('${escJs(uid)}');el.style.display=el.style.display==='none'?'block':'none'" style="cursor:pointer;color:#06b6d4;font-weight:600;font-size:0.65rem">
                     🖥️ console (${count}) ▸
                 </div>
                 <div id="${uid}" style="display:none;margin-top:4px;max-height:150px;overflow-y:auto">${logLines}</div>
@@ -1055,7 +1055,7 @@
             ocrHtml = '<div style="margin-top:4px;padding:4px 8px;background:var(--bg-tertiary);border-radius:4px;border-left:3px solid #22c55e">'
                 + '<div style="font-size:0.62rem;color:#22c55e;font-weight:600;margin-bottom:2px">🔍 OCR text extracted</div>'
                 + '<code style="font-size:0.60rem;padding:1px 4px;background:var(--bg-secondary);border-radius:2px;word-break:break-all">' + ocrPreview + (isLong ? '…' : '') + '</code>'
-                + (isLong ? '<div onclick="var el=document.getElementById(\'' + ocrUid + '\');el.style.display=el.style.display===\'none\'?\'block\':\'none\'" style="cursor:pointer;font-size:0.58rem;color:var(--text-muted);margin-top:2px">▸ show full OCR text</div>'
+                + (isLong ? '<div onclick="var el=document.getElementById(\'' + escJs(ocrUid) + '\');el.style.display=el.style.display===\'none\'?\'block\':\'none\'" style="cursor:pointer;font-size:0.58rem;color:var(--text-muted);margin-top:2px">▸ show full OCR text</div>'
                     + '<pre id="' + ocrUid + '" style="display:none;margin-top:4px;padding:4px;font-size:0.58rem;background:var(--bg-secondary);border-radius:4px;max-height:150px;overflow-y:auto;white-space:pre-wrap;word-break:break-all">' + ocrFull + '</pre>' : '')
                 + '</div>';
         } else if (step.ocr_status === 'missing_deps') {
@@ -2850,7 +2850,7 @@
                 html += '<td style="padding:3px 6px;color:var(--text-muted)">' + (iIsStale ? '<span style="color:var(--error);font-size:0.62rem">stale</span>' : iSource) + '</td>';
                 html += '<td style="padding:3px 6px;text-align:center" title="' + iStatusTitle + '">';
                 if (iIsStale) {
-                    html += '<button class="btn btn-xs" style="font-size:0.55rem;color:var(--error);padding:0 4px;line-height:1.2" onclick="event.stopPropagation(); _cdpTestRemoveStaleInput(\'' + esc(iName).replace(/'/g, "\\'") + '\')" title="Remove stale input">✕</button>';
+                    html += '<button class="btn btn-xs" style="font-size:0.55rem;color:var(--error);padding:0 4px;line-height:1.2" onclick="event.stopPropagation(); _cdpTestRemoveStaleInput(\'' + escJs(iName).replace(/'/g, "\\'") + '\')" title="Remove stale input">✕</button>';
                 } else {
                     html += iStatus;
                 }
@@ -2915,7 +2915,7 @@
                 html += '<td style="padding:3px 6px;color:var(--text-muted)">' + (isStale ? '<span style="color:var(--error);font-size:0.62rem">stale</span>' : oStepNum) + '</td>';
                 html += '<td style="padding:3px 6px;text-align:center" title="' + oStatusTitle + '">';
                 if (isStale) {
-                    html += '<button class="btn btn-xs" style="font-size:0.55rem;color:var(--error);padding:0 4px;line-height:1.2" onclick="event.stopPropagation(); _cdpTestRemoveStaleOutput(\'' + esc(oName).replace(/'/g, "\\'") + '\')" title="Remove stale output">✕</button>';
+                    html += '<button class="btn btn-xs" style="font-size:0.55rem;color:var(--error);padding:0 4px;line-height:1.2" onclick="event.stopPropagation(); _cdpTestRemoveStaleOutput(\'' + escJs(oName).replace(/'/g, "\\'") + '\')" title="Remove stale output">✕</button>';
                 } else {
                     html += oStatus;
                 }
@@ -4602,7 +4602,7 @@
             const errUid = 'cdp-err-' + Math.random().toString(36).slice(2, 8);
             errMsg = `<div style="font-size:0.65rem;color:var(--error);margin-top:2px;word-break:break-all">`
                 + `<span>${errShort}${errLong ? '…' : ''}</span>`
-                + (errLong ? `<span onclick="var el=document.getElementById('${errUid}');el.style.display=el.style.display==='none'?'block':'none'" style="cursor:pointer;color:var(--text-muted);font-size:0.58rem;margin-left:4px">▸ full</span><pre id="${errUid}" style="display:none;margin-top:4px;white-space:pre-wrap;word-break:break-all;font-size:0.60rem;padding:4px;background:var(--bg-secondary);border-radius:4px;max-height:200px;overflow-y:auto">${errFull}</pre>` : '')
+                + (errLong ? `<span onclick="var el=document.getElementById('${escJs(errUid)}');el.style.display=el.style.display==='none'?'block':'none'" style="cursor:pointer;color:var(--text-muted);font-size:0.58rem;margin-left:4px">▸ full</span><pre id="${errUid}" style="display:none;margin-top:4px;white-space:pre-wrap;word-break:break-all;font-size:0.60rem;padding:4px;background:var(--bg-secondary);border-radius:4px;max-height:200px;overflow-y:auto">${errFull}</pre>` : '')
                 + `</div>`;
         }
 
@@ -4620,7 +4620,7 @@
             assertDetail = `<div style="font-size:0.65rem;margin-top:3px;padding:4px 8px;background:var(--bg-tertiary);border-radius:4px;border-left:3px solid ${passColor}">
                 <div style="color:var(--text-secondary)"><strong>${check}</strong></div>
                 ${expected ? `<div>Expected: <code style="font-size:0.62rem;padding:1px 4px;background:var(--bg-secondary);border-radius:2px">${expected}</code></div>` : ''}
-                ${actualRaw ? `<div>Actual: <code style="font-size:0.62rem;padding:1px 4px;background:var(--bg-secondary);border-radius:2px">${actualShort}${actualLong ? '…' : ''}</code>${actualLong ? `<span onclick="var el=document.getElementById('${actualUid}');el.style.display=el.style.display==='none'?'block':'none'" style="cursor:pointer;color:var(--text-muted);font-size:0.58rem;margin-left:4px">▸ full</span><pre id="${actualUid}" style="display:none;margin-top:4px;white-space:pre-wrap;word-break:break-all;font-size:0.60rem;padding:4px;background:var(--bg-secondary);border-radius:4px;max-height:200px;overflow-y:auto">${actualFull}</pre>` : ''}</div>` : ''}
+                ${actualRaw ? `<div>Actual: <code style="font-size:0.62rem;padding:1px 4px;background:var(--bg-secondary);border-radius:2px">${actualShort}${actualLong ? '…' : ''}</code>${actualLong ? `<span onclick="var el=document.getElementById('${escJs(actualUid)}');el.style.display=el.style.display==='none'?'block':'none'" style="cursor:pointer;color:var(--text-muted);font-size:0.58rem;margin-left:4px">▸ full</span><pre id="${actualUid}" style="display:none;margin-top:4px;white-space:pre-wrap;word-break:break-all;font-size:0.60rem;padding:4px;background:var(--bg-secondary);border-radius:4px;max-height:200px;overflow-y:auto">${actualFull}</pre>` : ''}</div>` : ''}
             </div>`;
         }
 
@@ -4634,7 +4634,7 @@
             const capUid = 'cdp-cap-' + Math.random().toString(36).slice(2, 8);
             captureDetail = `<div style="font-size:0.65rem;margin-top:3px;padding:3px 8px;background:var(--bg-tertiary);border-radius:4px;border-left:3px solid #8b5cf6">
                 <span style="color:#8b5cf6;font-weight:600">captured:</span>
-                <code style="font-size:0.62rem;padding:1px 4px;background:var(--bg-secondary);border-radius:2px">${capShort}${capLong ? '…' : ''}</code>${capLong ? `<span onclick="var el=document.getElementById('${capUid}');el.style.display=el.style.display==='none'?'block':'none'" style="cursor:pointer;color:var(--text-muted);font-size:0.58rem;margin-left:4px">▸ full</span><pre id="${capUid}" style="display:none;margin-top:4px;white-space:pre-wrap;word-break:break-all;font-size:0.60rem;padding:4px;background:var(--bg-secondary);border-radius:4px;max-height:200px;overflow-y:auto">${capFull}</pre>` : ''}
+                <code style="font-size:0.62rem;padding:1px 4px;background:var(--bg-secondary);border-radius:2px">${capShort}${capLong ? '…' : ''}</code>${capLong ? `<span onclick="var el=document.getElementById('${escJs(capUid)}');el.style.display=el.style.display==='none'?'block':'none'" style="cursor:pointer;color:var(--text-muted);font-size:0.58rem;margin-left:4px">▸ full</span><pre id="${capUid}" style="display:none;margin-top:4px;white-space:pre-wrap;word-break:break-all;font-size:0.60rem;padding:4px;background:var(--bg-secondary);border-radius:4px;max-height:200px;overflow-y:auto">${capFull}</pre>` : ''}
             </div>`;
         }
 
@@ -4647,7 +4647,7 @@
                 <div style="color:#f59e0b;font-weight:600;margin-bottom:4px">📸 screenshot</div>
                 <img src="${imgUrl}" alt="screenshot"
                     style="max-width:280px;max-height:160px;border-radius:4px;border:1px solid var(--border-subtle);cursor:pointer"
-                    onclick="(function(src){var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;cursor:pointer';o.onclick=function(){o.remove()};var i=document.createElement('img');i.src=src;i.style.cssText='max-width:90vw;max-height:90vh;border-radius:8px;box-shadow:0 8px 32px rgba(0,0,0,0.5)';o.appendChild(i);document.body.appendChild(o)})('${imgUrl}')"
+                    onclick="(function(src){var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;cursor:pointer';o.onclick=function(){o.remove()};var i=document.createElement('img');i.src=src;i.style.cssText='max-width:90vw;max-height:90vh;border-radius:8px;box-shadow:0 8px 32px rgba(0,0,0,0.5)';o.appendChild(i);document.body.appendChild(o)})('${escJs(imgUrl)}')"
                     onerror="this.outerHTML='<span style=\\'color:var(--error)\\'>⚠ screenshot not found</span>'" />
             </div>`;
         }
@@ -4671,7 +4671,7 @@
             }
             if (count > 20) logLines += `<div style="font-size:0.62rem;color:var(--text-muted)">… and ${count - 20} more</div>`;
             consoleDetail = `<div style="font-size:0.65rem;margin-top:3px;padding:3px 8px;background:var(--bg-tertiary);border-radius:4px;border-left:3px solid #06b6d4">
-                <div onclick="var el=document.getElementById('${uid}');el.style.display=el.style.display==='none'?'block':'none'" style="cursor:pointer;color:#06b6d4;font-weight:600">
+                <div onclick="var el=document.getElementById('${escJs(uid)}');el.style.display=el.style.display==='none'?'block':'none'" style="cursor:pointer;color:#06b6d4;font-weight:600">
                     🖥️ console (${count}) ▸
                 </div>
                 <div id="${uid}" style="display:none;margin-top:4px;max-height:150px;overflow-y:auto">${logLines}</div>
@@ -4945,7 +4945,7 @@
             const replaySuiteId = document.getElementById('cdp-replay-suite-id')?.value || '';
             let controlsHtml = `
                 <span style="font-size:0.75rem;color:var(--text-muted)">${duration}</span>
-                ${replaySuiteId ? `<button class="btn btn-sm btn-primary" onclick="_cdpTestShowReplayConfig('${replaySuiteId}', _cdpTestLastOverrides)">🔄 Replay Again</button>` : ''}
+                ${replaySuiteId ? `<button class="btn btn-sm btn-primary" onclick="_cdpTestShowReplayConfig('${escJs(replaySuiteId)}', _cdpTestLastOverrides)">🔄 Replay Again</button>` : ''}
                 <button class="btn btn-sm btn-secondary" onclick="_cdpTestRenderHome()">← Back</button>
             `;
             // If a separate browser was launched, offer cleanup

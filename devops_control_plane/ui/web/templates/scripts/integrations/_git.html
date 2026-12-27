@@ -776,9 +776,9 @@
                 html += `<div class="git-file-row" data-conflict-path="${esc(filePath)}" id="conflict-${esc(filePath.replace(/[^a-zA-Z0-9]/g, '-'))}">
                     <span class="git-file-status" style="color:var(--warning)">⚠️</span>
                     <span class="git-file-path" title="${esc(filePath)}">${esc(filePath)}</span>
-                    <button class="btn btn-sm btn-secondary" onclick="_gitResolveFile('${esc(filePath)}', 'ours')" style="font-size:0.68rem">Accept Ours</button>
-                    <button class="btn btn-sm btn-secondary" onclick="_gitResolveFile('${esc(filePath)}', 'theirs')" style="font-size:0.68rem">Accept Theirs</button>
-                    <button class="btn btn-sm btn-ghost" onclick="_gitViewConflictDiff('${esc(filePath)}')" style="font-size:0.68rem">View</button>
+                    <button class="btn btn-sm btn-secondary" onclick="_gitResolveFile('${escJs(filePath)}', 'ours')" style="font-size:0.68rem">Accept Ours</button>
+                    <button class="btn btn-sm btn-secondary" onclick="_gitResolveFile('${escJs(filePath)}', 'theirs')" style="font-size:0.68rem">Accept Theirs</button>
+                    <button class="btn btn-sm btn-ghost" onclick="_gitViewConflictDiff('${escJs(filePath)}')" style="font-size:0.68rem">View</button>
                 </div>`;
             }
             html += '</div>';
@@ -1303,7 +1303,7 @@
                         panel.style.display = '';
                         panel.innerHTML = `<div style="padding:var(--space-md);text-align:center">
                             <p style="margin-bottom:var(--space-sm);color:var(--warning)">⚠ git-filter-repo is not installed</p>
-                            <button class="btn btn-primary" onclick="installToolFromCard('git-filter-repo', this)">📦 Install git-filter-repo</button>
+                            <button class="btn btn-primary" onclick="installWithPlan('git-filter-repo', 'git-filter-repo')">📦 Install git-filter-repo</button>
                         </div>`;
                     }
                     if (btn) { btn.disabled = false; btn.textContent = '🔍 Scrub Paths'; }
@@ -1319,7 +1319,7 @@
                         panel.style.display = '';
                         panel.innerHTML = `<div style="padding:var(--space-md);text-align:center">
                             <p style="margin-bottom:var(--space-sm);color:var(--warning)">⚠ git-filter-repo is not installed</p>
-                            <button class="btn btn-primary" onclick="installToolFromCard('git-filter-repo', this)">📦 Install git-filter-repo</button>
+                            <button class="btn btn-primary" onclick="installWithPlan('git-filter-repo', 'git-filter-repo')">📦 Install git-filter-repo</button>
                         </div>`;
                     }
                     if (btn) { btn.disabled = false; btn.textContent = '🔍 Scrub Paths'; }

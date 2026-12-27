@@ -517,7 +517,7 @@
 
         // Compat v2 deep analyze button
         h += `<div class="mp-divider"></div>`;
-        h += `<button class="btn btn-sm btn-ghost" style="width:100%" onclick="_moduleHidePeek();moduleCompatAnalyze('${esc(item._moduleName)}')">🔍 Deep Analyze (AST-based)</button>`;
+        h += `<button class="btn btn-sm btn-ghost" style="width:100%" onclick="_moduleHidePeek();moduleCompatAnalyze('${escJs(item._moduleName)}')">🔍 Deep Analyze (AST-based)</button>`;
 
         return h;
     }
@@ -618,8 +618,8 @@
             const directCount = summary.direct || 0;
             if (autoFixable > 0 && directCount > 0) {
                 html += `<div style="margin-top:0.75rem;display:flex;gap:0.5rem;flex-wrap:wrap">`;
-                html += `<button class="btn btn-sm btn-primary" onclick="moduleCompatFixAll('${esc(moduleName)}','${esc(targetVersion)}')">🔧 Fix All Auto (${autoFixable} direct)</button>`;
-                html += `<button class="btn btn-sm btn-ghost" onclick="moduleCompatAnalyze('${esc(moduleName)}')">🔄 Re-analyze</button>`;
+                html += `<button class="btn btn-sm btn-primary" onclick="moduleCompatFixAll('${escJs(moduleName)}','${escJs(targetVersion)}')">🔧 Fix All Auto (${autoFixable} direct)</button>`;
+                html += `<button class="btn btn-sm btn-ghost" onclick="moduleCompatAnalyze('${escJs(moduleName)}')">🔄 Re-analyze</button>`;
                 html += `</div>`;
             }
 
@@ -682,7 +682,7 @@
                 }
 
                 html += `<div style="margin-top:0.75rem">`;
-                html += `<button class="btn btn-sm btn-ghost" onclick="moduleCompatAnalyze('${esc(moduleName)}')">🔄 Re-analyze</button>`;
+                html += `<button class="btn btn-sm btn-ghost" onclick="moduleCompatAnalyze('${escJs(moduleName)}')">🔄 Re-analyze</button>`;
                 html += `</div>`;
 
                 modalOpen({
@@ -881,8 +881,8 @@
             }
 
             h += '<div class="mp-actions">';
-            h += `<button class="posture-btn posture-btn-update" onclick="_moduleHidePeek();moduleRemediate('${esc(name)}')">🔧 What can I do?</button>`;
-            h += `<button class="posture-btn" onclick="_moduleHidePeek();moduleViewReport('${esc(name)}')">📋 Full report</button>`;
+            h += `<button class="posture-btn posture-btn-update" onclick="_moduleHidePeek();moduleRemediate('${escJs(name)}')">🔧 What can I do?</button>`;
+            h += `<button class="posture-btn" onclick="_moduleHidePeek();moduleViewReport('${escJs(name)}')">📋 Full report</button>`;
             h += '</div>';
         } else if (verdict === 'could_lower') {
             h += '<div class="mp-title">ℹ️ Floor could be lower</div>';
@@ -890,7 +890,7 @@
             h += '<div class="mp-muted">This module could support a wider range of Python versions if you lower the declared floor. This is informational — no action is required.</div>';
 
             h += '<div class="mp-actions">';
-            h += `<button class="posture-btn posture-btn-update" onclick="_moduleHidePeek();moduleRemediate('${esc(name)}')">🔧 Options</button>`;
+            h += `<button class="posture-btn posture-btn-update" onclick="_moduleHidePeek();moduleRemediate('${escJs(name)}')">🔧 Options</button>`;
             h += '</div>';
         } else {
             h += '<div class="mp-title">— No analysis available</div>';
@@ -915,7 +915,7 @@
             }
             if (ts.status !== 'own') {
                 const mn = item._moduleName || name;
-                h += `<div class="mp-actions"><button class="posture-btn posture-btn-update" onclick="_moduleHidePeek();moduleScaffoldTests('${esc(mn)}')">🧪 Scaffold tests</button></div>`;
+                h += `<div class="mp-actions"><button class="posture-btn posture-btn-update" onclick="_moduleHidePeek();moduleScaffoldTests('${escJs(mn)}')">🧪 Scaffold tests</button></div>`;
             }
         }
 
@@ -1276,8 +1276,8 @@
             optA += _adm('tip', 'This is reversible',
                 `You can delete the created <code>pyproject.toml</code> to revert to the stack baseline. The platform will re-detect on next scan.`);
             optA += `<div style="display:flex;gap:0.5rem;margin-top:0.5rem">`;
-            optA += `<button class="btn btn-sm btn-primary" onclick="_remConfirmRaiseFloor('${esc(n)}','${esc(targetFloor)}')">Apply this fix</button>`;
-            optA += `<button class="btn btn-sm btn-ghost" onclick="modulePreviewFloorFix('${esc(n)}','${esc(targetFloor)}')">Preview only</button>`;
+            optA += `<button class="btn btn-sm btn-primary" onclick="_remConfirmRaiseFloor('${escJs(n)}','${escJs(targetFloor)}')">Apply this fix</button>`;
+            optA += `<button class="btn btn-sm btn-ghost" onclick="modulePreviewFloorFix('${escJs(n)}','${escJs(targetFloor)}')">Preview only</button>`;
             optA += `</div>`;
             h += _remOption('raise', '🔧 Raise the declared floor to ≥' + esc(targetFloor), optA,
                 { recommended: true, badge: 'recommended', badgeLabel: 'Recommended' });
@@ -1295,7 +1295,7 @@
                 optB += _adm('warning', 'Downgrade risks',
                     `Older versions may have:<br>• Known security vulnerabilities (unpatched CVEs)<br>• Missing features your code depends on<br>• Incompatibilities with other packages in your project`);
                 for (const d of deps) {
-                    optB += `<button class="btn btn-sm btn-ghost" style="margin:0.2rem" onclick="moduleFindAlternatives('${esc(d.package)}','${esc(declared)}',this)">Find alternatives for ${esc(d.package)}</button>`;
+                    optB += `<button class="btn btn-sm btn-ghost" style="margin:0.2rem" onclick="moduleFindAlternatives('${escJs(d.package)}','${escJs(declared)}',this)">Find alternatives for ${esc(d.package)}</button>`;
                 }
             }
             if (features.length) {
@@ -1403,7 +1403,7 @@
             : '<textarea id="mf-rem_note" style="width:100%;min-height:60px" placeholder="Your note..."></textarea>';
         noteContent += _adm('note', 'After saving',
             `The posture card shows 📝 next to the module. The warning is NOT suppressed — the data stays visible, but marked as acknowledged. Anyone reading the posture will see your explanation alongside the finding.`);
-        noteContent += `<button class="btn btn-sm btn-primary" style="margin-top:0.5rem" onclick="_remConfirmNote('${esc(n)}')">💾 Save note</button>`;
+        noteContent += `<button class="btn btn-sm btn-primary" style="margin-top:0.5rem" onclick="_remConfirmNote('${escJs(n)}')">💾 Save note</button>`;
         h += _remOption('note', '📝 Accept with a note', noteContent);
 
         // ── Defer until date ─────────────────────────────────
@@ -1425,7 +1425,7 @@
             `The warning re-surfaces with: <em>"Deferral expired — was deferred because: [your reason]"</em>. You'll need to address it or defer again. The underlying issue hasn't changed.`);
         deferContent += _adm('note', 'Where this is stored',
             `Deferrals are saved to <code>project.yml</code> on the module's <code>deferral</code> field. This is version-controlled — your team sees it.`);
-        deferContent += `<button class="btn btn-sm btn-primary" style="margin-top:0.5rem" onclick="_remConfirmDefer('${esc(n)}')">📅 Defer</button>`;
+        deferContent += `<button class="btn btn-sm btn-primary" style="margin-top:0.5rem" onclick="_remConfirmDefer('${escJs(n)}')">📅 Defer</button>`;
         h += _remOption('defer', '📅 Defer until a date', deferContent);
 
         // ── Set strategy ─────────────────────────────────────
@@ -1438,7 +1438,7 @@
                 `Your module tracks the current Python version. The platform will warn you when your floor falls behind, recommend updates when new versions release, and treat narrow compatibility as normal.`)
             + _adm('info', 'After setting this',
                 `• Strategy badge: → <strong>latest</strong> (no more ✱ deduced marker)<br>• Warnings focus on "how far behind current" instead of floor health<br>• Compatibility range shown as "how up-to-date you are"`)
-            + `<button class="btn btn-sm btn-primary" style="margin-top:0.5rem" onclick="_remConfirmStrategy('${esc(n)}','latest')">Set to Latest</button>`
+            + `<button class="btn btn-sm btn-primary" style="margin-top:0.5rem" onclick="_remConfirmStrategy('${escJs(n)}','latest')">Set to Latest</button>`
         );
 
         // Compatibility option
@@ -1447,14 +1447,14 @@
                 `Your module deliberately supports a wide range. The platform will treat breadth as a strength, won't warn about being behind, and only alert you about EOL versions and CVEs at the floor.`)
             + _adm('info', 'After setting this',
                 `• Strategy badge: → <strong>compat.</strong> (no more ✱ deduced marker)<br>• Warnings focus on floor health (EOL, CVEs) not version gap<br>• Compatibility bar shown as a strength indicator`)
-            + `<button class="btn btn-sm btn-primary" style="margin-top:0.5rem" onclick="_remConfirmStrategy('${esc(n)}','compatibility')">Set to Compatibility</button>`
+            + `<button class="btn btn-sm btn-primary" style="margin-top:0.5rem" onclick="_remConfirmStrategy('${escJs(n)}','compatibility')">Set to Compatibility</button>`
         );
 
         // Auto option
         stratContent += _remOption('strat-auto', '🔄 Auto-detect — let the platform decide',
             _adm('info', 'How auto-detection works',
                 `The platform infers your strategy from the constraint gap:<br>• Gap ≤ 2 versions → treated as "latest"<br>• Gap ≥ 4 versions → treated as "compatibility"<br>• Gap = 3 → ambiguous, shown with ✱ marker<br>This is the default. Set explicitly to remove the ✱.`)
-            + `<button class="btn btn-sm btn-ghost" style="margin-top:0.5rem" onclick="_remConfirmStrategy('${esc(n)}','')">Reset to Auto</button>`
+            + `<button class="btn btn-sm btn-ghost" style="margin-top:0.5rem" onclick="_remConfirmStrategy('${escJs(n)}','')">Reset to Auto</button>`
         );
 
         h += _remOption('strategy', '🎯 Set version strategy', stratContent);
@@ -1553,8 +1553,8 @@
                  Date: <strong>${esc(plan.date)}</strong>
                  ${plan.checklist ? '<br>' + plan.checklist.length + ' checklist step(s)' : ''}`);
             h += `<div style="display:flex;gap:0.5rem;margin:0.5rem 0">
-                <button class="btn btn-sm btn-primary" onclick="moduleOpenPlan('${esc(n)}')">📋 Open plan</button>
-                <button class="btn btn-sm btn-danger" onclick="_remConfirmClearPlan('${esc(n)}')">❌ Clear plan</button>
+                <button class="btn btn-sm btn-primary" onclick="moduleOpenPlan('${escJs(n)}')">📋 Open plan</button>
+                <button class="btn btn-sm btn-danger" onclick="_remConfirmClearPlan('${escJs(n)}')">❌ Clear plan</button>
             </div>`;
         }
 
@@ -1578,14 +1578,14 @@
         planContent += _adm('note', 'Plans are guidance, not enforcement',
             `The platform tracks your plan but doesn't enforce it. Missing the target date doesn't break anything — it surfaces a reminder that the plan is overdue.`);
 
-        planContent += `<button class="btn btn-sm btn-primary" style="margin-top:0.5rem" onclick="_remConfirmPlan('${esc(n)}')">📋 Create plan</button>`;
+        planContent += `<button class="btn btn-sm btn-primary" style="margin-top:0.5rem" onclick="_remConfirmPlan('${escJs(n)}')">📋 Create plan</button>`;
         h += _remOption('plan', '📋 Create a version upgrade plan', planContent);
 
         // Generate pyproject.toml option
         let tomlContent = '';
         tomlContent += _adm('info', 'What this does',
             `Generate a <code>pyproject.toml</code> for this module with the proper <code>requires-python</code> constraint and dependency declarations. Pre-filled from the stack and module config.`);
-        tomlContent += `<button class="btn btn-sm btn-primary" style="margin-top:0.5rem" onclick="moduleGenerateToml('${esc(n)}')">📄 Generate pyproject.toml</button>`;
+        tomlContent += `<button class="btn btn-sm btn-primary" style="margin-top:0.5rem" onclick="moduleGenerateToml('${escJs(n)}')">📄 Generate pyproject.toml</button>`;
         h += _remOption('toml', '📄 Generate module pyproject.toml', tomlContent);
 
         return h;
@@ -1715,7 +1715,7 @@
                     </div>
                     <div class="rem-preview">${esc(p.content)}</div>
                     <div style="margin-top:0.75rem;display:flex;gap:0.5rem">
-                        <button class="btn btn-sm btn-primary" onclick="moduleApplyFloorFix('${esc(moduleName)}','${esc(targetFloor)}')">Apply</button>
+                        <button class="btn btn-sm btn-primary" onclick="moduleApplyFloorFix('${escJs(moduleName)}','${escJs(targetFloor)}')">Apply</button>
                         <button class="btn btn-sm btn-ghost" onclick="modalClose()">Cancel</button>
                     </div>
                 `;
@@ -1920,16 +1920,16 @@
 
             body += `<div class="plan-step ${stateClass}" data-step-id="${esc(stepId)}" data-state="${esc(stepState)}">
                 <input type="checkbox" class="plan-step-check" ${done ? 'checked' : ''} ${stepState === 'blocked' ? 'disabled' : ''}
-                    onchange="modulePlanToggleStep('${esc(moduleName)}',${i},this.checked)">
+                    onchange="modulePlanToggleStep('${escJs(moduleName)}',${i},this.checked)">
                 <div class="plan-step-content">
                     <div class="plan-step-label">${stateIcon}${catBadge}${esc(step.label)}</div>
                     ${desc ? '<div class="plan-step-desc">' + esc(desc) + '</div>' : ''}
                     ${blockedInfo}${errorInfo}${findingsInfo}
                 </div>`;
             if (canAutomate) {
-                body += `<button class="plan-step-auto" onclick="modulePlanAutomate('${esc(moduleName)}','${esc(stepId)}',${i})" title="Run automation">🔧 Automate</button>`;
+                body += `<button class="plan-step-auto" onclick="modulePlanAutomate('${escJs(moduleName)}','${escJs(stepId)}',${i})" title="Run automation">🔧 Automate</button>`;
             }
-            body += `<div class="plan-step-remove" onclick="modulePlanRemoveStep('${esc(moduleName)}',${i})" title="Remove step">✕</div>
+            body += `<div class="plan-step-remove" onclick="modulePlanRemoveStep('${escJs(moduleName)}',${i})" title="Remove step">✕</div>
             </div>`;
         }
         body += '</div>';
@@ -1940,7 +1940,7 @@
                 <input id="plan-new-step" type="text" placeholder="Step label..." style="padding:0.4rem 0.6rem;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:0.82rem">
                 <input id="plan-new-step-desc" type="text" placeholder="Description (optional)" style="padding:0.3rem 0.6rem;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-secondary);font-size:0.78rem">
             </div>
-            <button class="btn btn-sm btn-ghost" onclick="modulePlanAddStep('${esc(moduleName)}')" style="align-self:flex-start;margin-top:0.15rem">➕ Add</button>
+            <button class="btn btn-sm btn-ghost" onclick="modulePlanAddStep('${escJs(moduleName)}')" style="align-self:flex-start;margin-top:0.15rem">➕ Add</button>
         </div>`;
 
         body += _adm('info', 'How this works',
@@ -1952,7 +1952,7 @@
             body: body,
             size: 'md',
             footerButtons: [
-                { label: '❌ Clear plan', cls: 'btn-danger', onclick: "_remConfirmClearPlan('" + esc(moduleName) + "')" },
+                { label: '❌ Clear plan', cls: 'btn-danger', onclick: "_remConfirmClearPlan('" + escJs(moduleName) + "')" },
                 { label: 'Close', onclick: 'modalClose()' },
             ],
         });
@@ -2215,19 +2215,19 @@
                 if (hasFixable) {
                     const fixCount = Object.values(byFeature).filter(i => i.fixable).reduce((s,i) => s + i.count, 0);
                     footerBtns.push({ label: '🔧 Add __future__ (' + fixCount + ')', cls: 'btn-primary',
-                        onclick: "wizardAddFuture('" + esc(moduleName) + "')" });
+                        onclick: "wizardAddFuture('" + escJs(moduleName) + "')" });
                 }
                 footerBtns.push({ label: '✅ Mark reviewed', cls: 'btn-primary',
-                    onclick: "_modalApplyStep('" + esc(moduleName) + "','" + esc(stepId) + "'," + stepIndex + ")" });
+                    onclick: "_modalApplyStep('" + escJs(moduleName) + "','" + escJs(stepId) + "'," + stepIndex + ")" });
             } else if (ptype === 'compat_scan' && data.auto_fixable_count > 0) {
                 // Compat scan with auto-fixable findings → offer Fix All
                 footerBtns.push({ label: '🔧 Fix All Auto-fixable (' + data.auto_fixable_count + ')', cls: 'btn-primary',
-                    onclick: "_modalApplyStep('" + esc(moduleName) + "','fix_compat_auto:" + esc(stepId.split(':')[1] || 'auto') + "'," + stepIndex + ")" });
+                    onclick: "_modalApplyStep('" + escJs(moduleName) + "','fix_compat_auto:" + escJs(stepId.split(':')[1] || 'auto') + "'," + stepIndex + ")" });
                 footerBtns.push({ label: '✅ Mark as reviewed', cls: 'btn-ghost',
-                    onclick: "_wizardMarkDone_close('" + esc(moduleName) + "','" + esc(stepId) + "'," + stepIndex + ")" });
+                    onclick: "_wizardMarkDone_close('" + escJs(moduleName) + "','" + escJs(stepId) + "'," + stepIndex + ")" });
             } else if (data.can_apply) {
                 footerBtns.push({ label: '✅ Apply', cls: 'btn-primary',
-                    onclick: "_modalApplyStep('" + esc(moduleName) + "','" + esc(stepId) + "'," + stepIndex + ")" });
+                    onclick: "_modalApplyStep('" + escJs(moduleName) + "','" + escJs(stepId) + "'," + stepIndex + ")" });
             }
 
             footerBtns.push({ label: 'Close', onclick: 'modalClose()' });
@@ -2343,12 +2343,12 @@
                 html += '<div style="margin-top:0.5rem;display:flex;flex-wrap:wrap;gap:0.4rem">';
                 if (codeHints.length) {
                     html += `<button class="btn btn-sm btn-primary"
-                        onclick="_modalApplyStep('${esc(moduleName)}','fix_compat_auto:from_test',${stepIndex})">
+                        onclick="_modalApplyStep('${escJs(moduleName)}','fix_compat_auto:from_test',${stepIndex})">
                         🔧 Fix ${codeHints.length} code issue(s)</button>`;
                 }
                 if (pkgHints.length) {
                     html += `<button class="btn btn-sm btn-primary"
-                        onclick="_modalApplyStep('${esc(moduleName)}','discover_missing_deps:from_test',${stepIndex})">
+                        onclick="_modalApplyStep('${escJs(moduleName)}','discover_missing_deps:from_test',${stepIndex})">
                         📦 Add ${pkgHints.length} missing package(s) to requirements.txt</button>`;
                 }
                 html += '</div>';
@@ -2357,7 +2357,7 @@
 
             // Action buttons
             html += `<div style="margin-top:0.75rem;display:flex;flex-wrap:wrap;gap:0.4rem">`;
-            html += `<button class="btn btn-sm btn-ghost" onclick="_wizardMarkDone_close('${esc(moduleName)}','${esc(stepId)}',${stepIndex})">✅ Mark as done</button>`;
+            html += `<button class="btn btn-sm btn-ghost" onclick="_wizardMarkDone_close('${escJs(moduleName)}','${escJs(stepId)}',${stepIndex})">✅ Mark as done</button>`;
             html += `<button class="btn btn-sm btn-ghost" onclick="modalClose()">Close</button>`;
             html += `</div>`;
 
@@ -2451,8 +2451,8 @@
             html += '<label style="font-size:0.82rem;font-weight:600;display:block;margin-bottom:0.3rem">Add a note about this version decision:</label>';
             html += `<textarea id="plan-completion-note" rows="2" style="width:100%;padding:0.4rem 0.6rem;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:0.82rem;resize:vertical" placeholder="e.g. Targeting 3.8 for broad compatibility. Deps pinned. Code uses __future__ for annotation compat."></textarea>`;
             html += `<div style="margin-top:0.4rem;display:flex;gap:0.4rem">`;
-            html += `<button class="btn btn-sm btn-primary" onclick="_savePlanNote('${esc(moduleName)}')">💾 Save note</button>`;
-            html += `<button class="btn btn-sm btn-primary" onclick="moduleGenerateToml('${esc(moduleName)}')">📄 Generate pyproject.toml</button>`;
+            html += `<button class="btn btn-sm btn-primary" onclick="_savePlanNote('${escJs(moduleName)}')">💾 Save note</button>`;
+            html += `<button class="btn btn-sm btn-primary" onclick="moduleGenerateToml('${escJs(moduleName)}')">📄 Generate pyproject.toml</button>`;
             html += `</div>`;
             html += '</div>';
 
@@ -2589,7 +2589,7 @@
             const count = batchIndices.length;
             const label = `▶ Run ${count} automatable steps`;
             batchContainer.innerHTML = `<div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">`
-                + `<button class="plan-run-all" onclick="modulePlanRunBatch('${esc(moduleName)}',${first},${last})">${label}</button>`
+                + `<button class="plan-run-all" onclick="modulePlanRunBatch('${escJs(moduleName)}',${first},${last})">${label}</button>`
                 + `<label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer;font-size:0.78rem;color:var(--text-secondary)">`
                 + `<input type="checkbox" ${_autoFixEnabled ? 'checked' : ''} onchange="_autoFixEnabled = this.checked">`
                 + `🔧 Auto-fix mode`
@@ -2815,12 +2815,12 @@
             html += '<div style="margin-top:0.5rem;display:flex;flex-wrap:wrap;gap:0.4rem">';
             if (codeHints.length) {
                 html += `<button class="btn btn-sm btn-primary"
-                    onclick="modulePlanAutomate('${esc(moduleName)}','fix_compat_auto:from_wizard',-1)">
+                    onclick="modulePlanAutomate('${escJs(moduleName)}','fix_compat_auto:from_wizard',-1)">
                     🔧 Fix ${codeHints.length} code issue(s)</button>`;
             }
             if (pkgHints.length) {
                 html += `<button class="btn btn-sm btn-primary"
-                    onclick="modulePlanAutomate('${esc(moduleName)}','discover_missing_deps:from_wizard',-1)">
+                    onclick="modulePlanAutomate('${escJs(moduleName)}','discover_missing_deps:from_wizard',-1)">
                     📦 Add ${pkgHints.length} missing package(s)</button>`;
             }
             html += '</div>';
@@ -2893,15 +2893,15 @@
         html += `<div style="margin-top:0.5rem;display:flex;flex-wrap:wrap;gap:0.4rem">`;
         // Pin versions button (only if we have alternatives to pin)
         if (pkgNames.length) {
-            html += `<button class="btn btn-sm btn-primary" onclick="wizardApplyVersions('${esc(moduleName)}')">📦 Pin selected versions</button>`;
+            html += `<button class="btn btn-sm btn-primary" onclick="wizardApplyVersions('${escJs(moduleName)}')">📦 Pin selected versions</button>`;
         }
         // Add __future__ button (only if code files need it)
         if (rem.code_files && rem.code_files.length) {
-            html += `<button class="btn btn-sm btn-primary" onclick="wizardAddFuture('${esc(moduleName)}')">🔧 Add __future__ to ${rem.code_files.length} file(s)</button>`;
+            html += `<button class="btn btn-sm btn-primary" onclick="wizardAddFuture('${escJs(moduleName)}')">🔧 Add __future__ to ${rem.code_files.length} file(s)</button>`;
         }
         // Raise target button (only if we computed a suggested target)
         if (suggestedTarget) {
-            html += `<button class="btn btn-sm btn-primary" onclick="wizardRaiseTarget('${esc(moduleName)}','${esc(suggestedTarget)}')">🎯 Raise target to ${esc(suggestedTarget)}</button>`;
+            html += `<button class="btn btn-sm btn-primary" onclick="wizardRaiseTarget('${escJs(moduleName)}','${escJs(suggestedTarget)}')">🎯 Raise target to ${esc(suggestedTarget)}</button>`;
         }
         // "Mark as done" button — marks the failed step done and closes
         if (rem.options && rem.options.some(o => o.label && o.label.includes('done anyway'))) {
@@ -2951,8 +2951,8 @@
                             + 'Run <code>pip install -r ' + esc(data.file || 'requirements.txt') + '</code> to actually install the compatible versions, '
                             + 'then rescan posture to see the updated dep floor.')
                         + `<div style="margin-top:0.5rem;display:flex;flex-wrap:wrap;gap:0.4rem">
-                            <button class="btn btn-sm btn-primary" onclick="wizardRunPipInstall('${esc(moduleName)}','${esc(data.file || '')}')">📦 Install now</button>
-                            <button class="btn btn-sm btn-primary" onclick="moduleGenerateToml('${esc(moduleName)}')">📄 Generate pyproject.toml</button>
+                            <button class="btn btn-sm btn-primary" onclick="wizardRunPipInstall('${escJs(moduleName)}','${escJs(data.file || '')}')">📦 Install now</button>
+                            <button class="btn btn-sm btn-primary" onclick="moduleGenerateToml('${escJs(moduleName)}')">📄 Generate pyproject.toml</button>
                             <button class="btn btn-sm btn-ghost" onclick="modalClose()">Close</button>
                         </div>`;
                 } else {
@@ -3113,7 +3113,7 @@
                 body: body,
                 size: 'lg',
                 footerButtons: [
-                    { label: '🧪 Create files', cls: 'btn-primary', onclick: "_scaffoldSave('" + esc(moduleName) + "')" },
+                    { label: '🧪 Create files', cls: 'btn-primary', onclick: "_scaffoldSave('" + escJs(moduleName) + "')" },
                     { label: 'Cancel', onclick: 'modalClose()' },
                 ],
             });
@@ -3198,7 +3198,7 @@
                 body: body,
                 size: 'lg',
                 footerButtons: [
-                    { label: '📄 Save', cls: 'btn-primary', onclick: "_saveToml('" + esc(moduleName) + "')" },
+                    { label: '📄 Save', cls: 'btn-primary', onclick: "_saveToml('" + escJs(moduleName) + "')" },
                     { label: 'Cancel', onclick: 'modalClose()' },
                 ],
             });
@@ -3461,7 +3461,7 @@
                 else if (floorSource === 'project') sourceTag = ' <span class="posture-floor-source">project</span>';
 
                 // Click handler shorthand
-                const pk = (col) => `data-peek onclick="modulePeek('${col}',${idx},event)"`;
+                const pk = (col) => `data-peek onclick="modulePeek('${escJs(col)}',${idx},event)"`;
 
                 if (isNA) {
                     html += `
@@ -3495,14 +3495,14 @@
                         const dExp = deferralExpired;
                         html += `<tr class="posture-module-decision-row"><td colspan="9" style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem">
                             <span>${dExp ? '⏰ Deferral expired' : '📅 Deferred'} until ${esc(item.deferral.until)}: <em>${esc(item.deferral.reason)}</em></span>
-                            <button class="btn btn-sm btn-danger" style="flex-shrink:0" onclick="_remConfirmClearDefer('${esc(moduleName)}')">❌ Clear</button>
+                            <button class="btn btn-sm btn-danger" style="flex-shrink:0" onclick="_remConfirmClearDefer('${escJs(moduleName)}')">❌ Clear</button>
                         </td></tr>`;
                     }
                     if (hasPlan && !planMet) {
                         const pOv = item.version_plan.overdue;
                         html += `<tr class="posture-module-decision-row"><td colspan="9" style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem">
                             <span>${pOv ? '⏰ Plan overdue' : '📋 Plan'}: upgrade to ≥${esc(item.version_plan.target)} by ${esc(item.version_plan.date)}</span>
-                            <button class="posture-btn posture-btn-update" style="flex-shrink:0" onclick="moduleOpenPlan('${esc(moduleName)}')">📋 View plan</button>
+                            <button class="posture-btn posture-btn-update" style="flex-shrink:0" onclick="moduleOpenPlan('${escJs(moduleName)}')">📋 View plan</button>
                         </td></tr>`;
                     }
                 }
@@ -3545,7 +3545,7 @@
 
                 html += `<div class="posture-warn-line" style="line-height:1.6;display:flex;align-items:start;justify-content:space-between;gap:0.5rem">
                     <span>⚠️ ${explanation}</span>
-                    <button class="posture-btn posture-btn-update" style="flex-shrink:0;font-size:0.72rem" onclick="moduleRemediate('${esc(n)}')">🔧 Fix</button>
+                    <button class="posture-btn posture-btn-update" style="flex-shrink:0;font-size:0.72rem" onclick="moduleRemediate('${escJs(n)}')">🔧 Fix</button>
                 </div>`;
             }
             html += '</div>';
@@ -3613,7 +3613,7 @@
                 const n = (item.name || '').split(' (')[0];
                 html += `<div class="posture-warn-line" style="display:flex;align-items:start;justify-content:space-between;gap:0.5rem">
                     <span>⏰ <strong>${esc(n)}</strong>: deferral expired — was deferred because: <em>${esc(item.deferral.reason)}</em></span>
-                    <button class="posture-btn posture-btn-update" style="flex-shrink:0;font-size:0.72rem" onclick="moduleRemediate('${esc(n)}')">Address</button>
+                    <button class="posture-btn posture-btn-update" style="flex-shrink:0;font-size:0.72rem" onclick="moduleRemediate('${escJs(n)}')">Address</button>
                 </div>`;
             }
             html += '</div>';
@@ -3641,7 +3641,7 @@
                 const overdue = item.version_plan.overdue;
                 html += `<div class="posture-module-status-line ${overdue ? 'gap' : 'info'}" style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem">
                     <span>${overdue ? '⏰ overdue' : '🎯 in progress'} — <strong>${esc(n)}</strong>: upgrade to ≥${esc(item.version_plan.target)} by ${esc(item.version_plan.date)}</span>
-                    <button class="posture-btn posture-btn-update" style="flex-shrink:0" onclick="moduleOpenPlan('${esc(n)}')">📋 View plan</button>
+                    <button class="posture-btn posture-btn-update" style="flex-shrink:0" onclick="moduleOpenPlan('${escJs(n)}')">📋 View plan</button>
                 </div>`;
             }
             html += '</div>';
@@ -3665,7 +3665,7 @@
             if (untested.length) {
                 html += `<div class="posture-module-status-line gap">⚠️ ${untested.length} module(s) with no tests: ${untested.map(i => {
                     const n = (i.name||'').split(' (')[0];
-                    return '<strong>' + esc(n) + '</strong> <button class="posture-btn posture-btn-update" style="font-size:0.7rem;padding:0.1rem 0.3rem" onclick="moduleScaffoldTests(\'' + esc(n) + '\')">🧪 Scaffold</button>';
+                    return '<strong>' + esc(n) + '</strong> <button class="posture-btn posture-btn-update" style="font-size:0.7rem;padding:0.1rem 0.3rem" onclick="moduleScaffoldTests(\'' + escJs(n) + '\')">🧪 Scaffold</button>';
                 }).join(', ')}</div>`;
             }
 
@@ -3695,17 +3695,13 @@
         const action = actions[0];
         switch (action.type) {
             case 'update':
-                return `<button class="posture-btn posture-btn-update" onclick="postureUpdateTool('${action.tool_id}', '${(action.label || '').replace(/'/g, "\\'")}')">⬆️ Update</button>`;
+                return `<button class="posture-btn posture-btn-update" onclick="postureUpdateTool('${escJs(action.tool_id)}', '${escJs(action.label || '')}')">⬆️ Update</button>`;
             case 'manual':
-                return `<button class="posture-btn posture-btn-manual" onclick="postureShowManual('${(action.hint || '').replace(/'/g, "\\'")}')">📋 Manual</button>`;
+                return `<button class="posture-btn posture-btn-manual" onclick="postureShowManual('${escJs(action.hint || '')}')">📋 Manual</button>`;
             case 'link':
-                return `<button class="posture-btn posture-btn-link" onclick="postureViewAudit('${action.card_id}')">🔍 Audit →</button>`;
+                return `<button class="posture-btn posture-btn-link" onclick="postureViewAudit('${escJs(action.card_id)}')">🔍 Audit →</button>`;
             case 'guide':
                 return `<button class="posture-btn posture-btn-guide" onclick="postureShowGuide(this)">📖 Guide</button>`;
-            case 'reset':
-                return `<button class="posture-btn posture-btn-reset" onclick="postureResetBreaker('${action.breaker_id}')">🔄 Reset</button>`;
-            case 'clear':
-                return `<button class="posture-btn posture-btn-reset" onclick="postureClearRetryQueue()">🗑️ Clear</button>`;
             default:
                 return '';
         }
@@ -4029,43 +4025,6 @@
                 'Then restart WSL: wsl --shutdown',
                 'warning', 15000
             );
-        } catch (e) {
-            toast('❌ ' + e.message, 'error');
-        }
-    };
-
-    // Reset a circuit breaker
-    window.postureResetBreaker = async function(breakerId) {
-        try {
-            const resp = await fetch('/api/health/circuit-breaker/reset', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ breaker: breakerId }),
-            });
-            if (resp.ok) {
-                toast('✅ Circuit breaker reset: ' + breakerId, 'success');
-                postureRescan();
-            } else {
-                toast('⚠️ Failed to reset breaker', 'error');
-            }
-        } catch (e) {
-            toast('❌ ' + e.message, 'error');
-        }
-    };
-
-    // Clear exhausted retry queue items
-    window.postureClearRetryQueue = async function() {
-        try {
-            const resp = await fetch('/api/health/retry-queue/clear', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-            });
-            if (resp.ok) {
-                toast('✅ Retry queue cleared', 'success');
-                postureRescan();
-            } else {
-                toast('⚠️ Failed to clear retry queue', 'error');
-            }
         } catch (e) {
             toast('❌ ' + e.message, 'error');
         }

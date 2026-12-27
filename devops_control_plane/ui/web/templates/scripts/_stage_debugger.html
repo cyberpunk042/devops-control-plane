@@ -291,19 +291,19 @@
                         (isReal ? 'var(--text-primary)' : 'var(--text-muted)') + '">' +
                         '<input type="radio" name="tool-ov-' + esc(t.id) + '" ' +
                             (isReal ? 'checked ' : '') +
-                            'onchange="_setToolOverride(\'' + esc(t.id) + '\',\'\')" ' +
+                            'onchange="_setToolOverride(\'' + escJs(t.id) + '\',\'\')" ' +
                             'style="margin:0;width:12px;height:12px"> real</label>' +
                     '<label style="display:flex;align-items:center;gap:2px;cursor:pointer;color:' +
                         (isMissing ? 'hsl(0,70%,65%)' : 'var(--text-muted)') + '">' +
                         '<input type="radio" name="tool-ov-' + esc(t.id) + '" ' +
                             (isMissing ? 'checked ' : '') +
-                            'onchange="_setToolOverride(\'' + esc(t.id) + '\',\'missing\')" ' +
+                            'onchange="_setToolOverride(\'' + escJs(t.id) + '\',\'missing\')" ' +
                             'style="margin:0;width:12px;height:12px"> ❌</label>' +
                     '<label style="display:flex;align-items:center;gap:2px;cursor:pointer;color:' +
                         (isInstalled ? 'var(--success)' : 'var(--text-muted)') + '">' +
                         '<input type="radio" name="tool-ov-' + esc(t.id) + '" ' +
                             (isInstalled ? 'checked ' : '') +
-                            'onchange="_setToolOverride(\'' + esc(t.id) + '\',\'installed\')" ' +
+                            'onchange="_setToolOverride(\'' + escJs(t.id) + '\',\'installed\')" ' +
                             'style="margin:0;width:12px;height:12px"> ✅</label>' +
                 '</div>';
             }
@@ -667,7 +667,7 @@
         // Risk badge
         var riskIcon = risk === 'high' ? '🔴' : risk === 'medium' ? '🟡' : '🟢';
 
-        return '<div class="debug-scenario-card" onclick="_launchScenario(\'' + esc(m.id) + '\')">' +
+        return '<div class="debug-scenario-card" onclick="_launchScenario(\'' + escJs(m.id) + '\')">' +
             '<div class="debug-card-title">' + esc(m.label) + '</div>' +
             '<div class="debug-card-meta">' +
                 '<span>' + opts + ' opt' + (opts !== 1 ? 's' : '') + '</span>' +

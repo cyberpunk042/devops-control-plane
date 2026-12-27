@@ -94,11 +94,12 @@ def create_app(
                 "Factory reset: failed to clear .state/: %s", _exc
             )
 
-    from devops_control_plane.ui.web import login, request_guard
+    from devops_control_plane.ui.web import api_errors, login, request_guard
 
     web_settings = _web_settings(app)
     request_guard.install(app, [web_settings.host, *web_settings.allowed_hosts])
     login.install(app)
+    api_errors.install(app)
 
     _checkpoint("Flask app created")
 

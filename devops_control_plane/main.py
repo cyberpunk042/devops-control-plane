@@ -13,10 +13,13 @@ import json
 import os
 import sys
 from pathlib import Path
+from typing import Any
 
 import click
+import yaml
 
 from devops_control_plane import __version__
+from devops_control_plane.core.config.loader import ConfigError
 from devops_control_plane.core.observability.logging_config import setup_logging
 from devops_control_plane.ui.cli.artifacts import artifacts
 from devops_control_plane.ui.cli.audit import audit
@@ -45,7 +48,26 @@ from devops_control_plane.ui.cli.testing import testing
 from devops_control_plane.ui.cli.vault import vault
 
 
-@click.group()
+class _Cli(click.Group):
+    """Shows a problem with project.yml as a message, whatever the command."""
+
+    def parse_args(self, ctx: click.Context, args: list[str]) -> list[str]:
+        ctx.meta["as_json"] = not {"--json", "--json-output"}.isdisjoint(args)
+        return super().parse_args(ctx, args)
+
+    def invoke(self, ctx: click.Context) -> Any:
+        try:
+            return super().invoke(ctx)
+        except (ConfigError, yaml.YAMLError) as e:
+            message = str(e) if isinstance(e, ConfigError) else f"Invalid YAML: {e}"
+            if ctx.meta["as_json"]:
+                click.echo(json.dumps({"error": message}, indent=2))
+            else:
+                click.secho(f"❌ {message}", fg="red", err=True)
+            sys.exit(1)
+
+
+@click.group(cls=_Cli)
 @click.version_option(version=__version__, prog_name="controlplane")
 @click.option("--verbose", "-v", is_flag=True, help="Enable verbose output.")
 @click.option("--quiet", "-q", is_flag=True, help="Suppress non-essential output.")

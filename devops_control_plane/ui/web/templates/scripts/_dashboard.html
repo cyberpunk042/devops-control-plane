@@ -225,7 +225,7 @@
 
                         let actionHtml = '';
                         if (!t.available) {
-                            actionHtml = `<button class="btn btn-sm btn-secondary" onclick="installTool('${esc(t.id)}','${esc(t.cli)}')" style="font-size:0.62rem;padding:1px 6px;margin-left:auto">Install</button>`;
+                            actionHtml = `<button class="btn btn-sm btn-secondary" onclick="installTool('${escJs(t.id)}','${escJs(t.cli)}')" style="font-size:0.62rem;padding:1px 6px;margin-left:auto">Install</button>`;
                         }
                         if (t._dev_override) {
                             actionHtml += `<span style="font-size:0.55rem;color:hsl(280,70%,60%)" title="Dev override: ${esc(t._dev_override)}">🔧</span>`;
@@ -350,7 +350,7 @@
                     <span style="font-size:0.68rem;font-weight:600;color:${statusColors[st]}">${statusLabels[st]}</span>
                     ${st !== 'ready' && meta.wizKey
                         ? `<button class="btn btn-sm ${isSuggested ? 'btn-primary' : 'btn-secondary'}"
-                            onclick="openSetupWizard('${meta.wizKey}')"
+                            onclick="openSetupWizard('${escJs(meta.wizKey)}')"
                             style="font-size:0.68rem;padding:2px 8px"
                             >${isSuggested ? 'Set up →' : 'Setup'}</button>`
                         : ''
@@ -369,7 +369,7 @@
                     <span>💡</span>
                     <span>Suggested next: <strong>${esc(next.label)}</strong></span>
                     ${next.wizKey
-                        ? `<button class="btn btn-sm btn-primary" onclick="openSetupWizard('${next.wizKey}')" style="margin-left:auto;font-size:0.68rem">Set up ${esc(next.label)} →</button>`
+                        ? `<button class="btn btn-sm btn-primary" onclick="openSetupWizard('${escJs(next.wizKey)}')" style="margin-left:auto;font-size:0.68rem">Set up ${esc(next.label)} →</button>`
                         : ''
                     }
                 </div>`;

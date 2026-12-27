@@ -104,9 +104,9 @@
                     <span style="font-size:0.68rem;color:var(--text-muted)">${item.duration_s}s</span>
                 </div>
                 <div class="audit-mgr-actions">
-                    <button class="btn btn-xs btn-ghost" onclick="_auditPreviewOne('${esc(item.snapshot_id)}')" title="Preview audit data">👁️</button>
-                    <button class="btn btn-xs btn-primary" onclick="_auditSaveOne('${esc(item.snapshot_id)}')" title="Save to git">💾</button>
-                    <button class="btn btn-xs btn-ghost" onclick="_auditDiscardOne('${esc(item.snapshot_id)}')" title="Discard">🗑️</button>
+                    <button class="btn btn-xs btn-ghost" onclick="_auditPreviewOne('${escJs(item.snapshot_id)}')" title="Preview audit data">👁️</button>
+                    <button class="btn btn-xs btn-primary" onclick="_auditSaveOne('${escJs(item.snapshot_id)}')" title="Save to git">💾</button>
+                    <button class="btn btn-xs btn-ghost" onclick="_auditDiscardOne('${escJs(item.snapshot_id)}')" title="Discard">🗑️</button>
                 </div>
             </div>`;
         }).join('');
@@ -206,7 +206,9 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ snapshot_ids: ids }),
             });
-            toast(`Saved ${res.count} snapshot(s) to git`, 'success');
+            const failed = Object.values(res.failed || {});
+            toast(`Saved ${res.count} snapshot(s) to git`
+                + (failed.length ? `. ${failed.length} still pending: ${failed[0]}` : ''), failed.length ? 'warning' : 'success');
             modalClose();
             _hydratePendingAudits();
         } catch (e) {
@@ -377,8 +379,8 @@
                         <span style="font-size:0.7rem;color:var(--text-muted)">${age}</span>
                     </div>
                     <div class="audit-mgr-actions">
-                        <button class="btn btn-xs btn-ghost" onclick="_savedAuditPreview('${esc(item.snapshot_id)}')" title="View details">👁️</button>
-                        <button class="btn btn-xs btn-ghost" onclick="_savedAuditDelete('${esc(item.snapshot_id)}')" title="Delete from git" style="color:var(--error)">🗑️</button>
+                        <button class="btn btn-xs btn-ghost" onclick="_savedAuditPreview('${escJs(item.snapshot_id)}')" title="View details">👁️</button>
+                        <button class="btn btn-xs btn-ghost" onclick="_savedAuditDelete('${escJs(item.snapshot_id)}')" title="Delete from git" style="color:var(--error)">🗑️</button>
                     </div>
                 </div>`;
             }).join('');

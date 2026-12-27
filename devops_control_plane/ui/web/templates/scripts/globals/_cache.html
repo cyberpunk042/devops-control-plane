@@ -287,7 +287,7 @@
                 // Scan completed but this card's data is still not cached
                 if (detailEl) {
                     detailEl.innerHTML = '<p class="empty-state-sm" style="color:var(--text-muted)">'
-                        + 'Scan complete — <a href="#" onclick="_reloadCardAfterScan(\'' + cacheKey + '\');return false" '
+                        + 'Scan complete — <a href="#" onclick="_reloadCardAfterScan(\'' + escJs(cacheKey) + '\');return false" '
                         + 'style="color:var(--accent)">reload</a></p>';
                 }
             }

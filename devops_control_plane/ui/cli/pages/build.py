@@ -49,7 +49,10 @@ def build(ctx: click.Context, name: str, base_url: str | None, as_json: bool) ->
                 click.echo(f"   Error: {result.error}")
             sys.exit(1)
     except Exception as e:
-        click.secho(f"❌ Build failed: {e}", fg="red")
+        if as_json:
+            click.echo(json.dumps({"error": str(e)}, indent=2))
+        else:
+            click.secho(f"❌ Build failed: {e}", fg="red")
         sys.exit(1)
 
 
@@ -79,7 +82,10 @@ def merge(ctx: click.Context, as_json: bool) -> None:
             if not result["segments_merged"]:
                 sys.exit(1)
     except Exception as e:
-        click.secho(f"❌ Merge failed: {e}", fg="red")
+        if as_json:
+            click.echo(json.dumps({"error": str(e)}, indent=2))
+        else:
+            click.secho(f"❌ Merge failed: {e}", fg="red")
         sys.exit(1)
 
 
@@ -111,7 +117,10 @@ def deploy(ctx: click.Context, as_json: bool) -> None:
                     click.echo(f"   Error: {result['error']}")
                 sys.exit(1)
     except Exception as e:
-        click.secho(f"❌ Deployment failed: {e}", fg="red")
+        if as_json:
+            click.echo(json.dumps({"error": str(e)}, indent=2))
+        else:
+            click.secho(f"❌ Deployment failed: {e}", fg="red")
         sys.exit(1)
 
 
@@ -138,7 +147,10 @@ def generate_ci(ctx: click.Context, as_json: bool) -> None:
                 click.secho(f"❌ {result.get('error', 'Workflow generation failed')}", fg="red")
                 sys.exit(1)
     except Exception as e:
-        click.secho(f"❌ {e}", fg="red")
+        if as_json:
+            click.echo(json.dumps({"error": str(e)}, indent=2))
+        else:
+            click.secho(f"❌ {e}", fg="red")
         sys.exit(1)
 
 

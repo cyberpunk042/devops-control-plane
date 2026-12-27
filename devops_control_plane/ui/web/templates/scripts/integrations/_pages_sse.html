@@ -369,7 +369,7 @@
                                 statusEl.innerHTML = `<span style="color:var(--success)" class="build-final">✅ Pipeline complete — ${totalT}</span>`;
                                 if (evt.serve_url) {
                                     actionsEl.innerHTML = `
-                                        <button class="btn btn-sm btn-primary" onclick="_meshNavigateTo('site:${esc(name)}', '${esc(evt.serve_url)}')" style="display:inline-flex;align-items:center;gap:0.25rem">🌐 View Site</button>
+                                        <button class="btn btn-sm btn-primary" onclick="_meshNavigateTo('site:${escJs(name)}', '${escJs(evt.serve_url)}')" style="display:inline-flex;align-items:center;gap:0.25rem">🌐 View Site</button>
                                         <button class="btn btn-sm btn-secondary" onclick="closeBuildModal()">Close</button>`;
                                 }
                             } else {
@@ -377,9 +377,9 @@
                                 const errFirst = rawErr.split('\n')[0];
                                 statusEl.innerHTML = `<span style="color:var(--error)" class="build-final">❌ Pipeline failed: ${esc(errFirst)}</span>`;
                                 actionsEl.innerHTML = `
-                                    <button class="btn btn-sm" onclick="closeBuildModal(); buildSegmentStream('${esc(name)}')" style="background:#818cf8;color:white;border:none">🔄 Retry</button>
-                                    <button class="btn btn-sm" onclick="closeBuildModal(); buildSegmentStream('${esc(name)}', {clean:true})" style="background:var(--warning);color:white;border:none">🧹 Clean Retry</button>
-                                    <button class="btn btn-sm" onclick="closeBuildModal(); buildSegmentStream('${esc(name)}', {wipe:true})" style="background:var(--error);color:white;border:none">🔄 Full Rebuild</button>
+                                    <button class="btn btn-sm" onclick="closeBuildModal(); buildSegmentStream('${escJs(name)}')" style="background:#818cf8;color:white;border:none">🔄 Retry</button>
+                                    <button class="btn btn-sm" onclick="closeBuildModal(); buildSegmentStream('${escJs(name)}', {clean:true})" style="background:var(--warning);color:white;border:none">🧹 Clean Retry</button>
+                                    <button class="btn btn-sm" onclick="closeBuildModal(); buildSegmentStream('${escJs(name)}', {wipe:true})" style="background:var(--error);color:white;border:none">🔄 Full Rebuild</button>
                                     <button class="btn btn-sm btn-secondary" onclick="closeBuildModal()">Close</button>`;
                                 // expand failed stages
                                 if (evt.stages) {
@@ -429,7 +429,7 @@
     async function generateCI() {
         toast('Generating deploy workflow…', 'info');
         try {
-            const data = await api('/pages/generate-ci', { method: 'POST', body: '{}' });
+            const data = await apiPost('/pages/ci');
             if (data.ok) {
                 toast(`Workflow created: ${data.path}`, 'success');
             } else {

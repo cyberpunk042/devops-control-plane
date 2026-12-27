@@ -222,7 +222,7 @@
                 toolsHtml += `<div style="display:flex;align-items:center;gap:0.5rem;padding:0.4rem 0.6rem;border-bottom:1px solid var(--border-subtle)" id="wiz-tool-row-${tool}">
                     <span style="width:1.5rem;text-align:center;color:var(--error)">✗</span>
                     <span style="flex:1;font-size:0.85rem;font-weight:500">${esc(tool)}</span>
-                    <button class="btn btn-sm btn-secondary" style="font-size:0.72rem" onclick="_wizardInstallTool('${esc(tool)}', this)">📦 Install</button>
+                    <button class="btn btn-sm btn-secondary" style="font-size:0.72rem" onclick="_wizardInstallTool('${escJs(tool)}', this)">📦 Install</button>
                 </div>`;
             }
         }
@@ -233,7 +233,7 @@
                 toolsHtml += `<div style="display:flex;align-items:center;gap:0.5rem;padding:0.4rem 0.6rem;border-bottom:1px solid var(--border-subtle)" id="wiz-tool-row-${tool}">
                     <span style="width:1.5rem;text-align:center;color:var(--text-muted)">○</span>
                     <span style="flex:1;font-size:0.85rem;font-weight:500">${esc(tool)}</span>
-                    <button class="btn btn-sm btn-ghost" style="font-size:0.72rem" onclick="_wizardInstallTool('${esc(tool)}', this)">📦 Install</button>
+                    <button class="btn btn-sm btn-ghost" style="font-size:0.72rem" onclick="_wizardInstallTool('${escJs(tool)}', this)">📦 Install</button>
                 </div>`;
             }
         }

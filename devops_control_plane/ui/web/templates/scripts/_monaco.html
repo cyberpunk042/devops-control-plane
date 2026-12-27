@@ -9,7 +9,7 @@
     }
 })();
 
-let _monacoReady = false;
+let _monacoReady = null;  // the editor library, once loaded
 let _monacoReadyCallbacks = [];
 let _monacoEditor = null;  // current active editor instance
 let _monacoOrigContent = '';  // original content for dirty check
@@ -19,9 +19,17 @@ let _monacoIsEditable = false;  // whether current editor is in edit mode
  * Ensure Monaco is loaded, then call cb(monaco).
  */
 function monacoReady(cb) {
-    if (_monacoReady) { cb(window.monaco); return; }
+    if (_monacoReady) { cb(_monacoReady); return; }
     _monacoReadyCallbacks.push(cb);
     if (_monacoReadyCallbacks.length > 1) return; // already loading
+
+    const ready = (monaco) => {
+        _monacoReady = monaco;
+        for (const fn of _monacoReadyCallbacks) fn(monaco);
+        _monacoReadyCallbacks = [];
+    };
+    // The editor is downloaded: without internet access, a plain text box does
+    if (typeof require !== 'function') { ready(_plainMonaco); return; }
 
     require(['vs/editor/editor.main'], function() {
         // Define the dark theme to match admin UI
@@ -41,11 +49,40 @@ function monacoReady(cb) {
                 'editorGutter.background': '#0d1117',
             }
         });
-        _monacoReady = true;
-        for (const fn of _monacoReadyCallbacks) fn(window.monaco);
-        _monacoReadyCallbacks = [];
-    });
+        ready(window.monaco);
+    }, () => ready(_plainMonaco));
 }
+
+/** What the dashboard uses of Monaco, with a text box. */
+const _plainMonaco = {
+    KeyMod: { CtrlCmd: 0 },
+    KeyCode: { KeyS: 0 },
+    Range: class {},
+    editor: {
+        create(container, opts) {
+            const box = document.createElement('textarea');
+            box.value = opts.value || '';
+            box.readOnly = !!opts.readOnly;
+            box.spellcheck = false;
+            box.style.cssText = 'width:100%;height:100%;min-height:inherit;resize:none;border:0;padding:8px 12px;'
+                + 'background:#16181d;color:#c9d1d9;font:13px/19px var(--font-mono);white-space:pre-wrap';
+            container.replaceChildren(box);
+            const lineStart = n => box.value.split('\n').slice(0, n - 1).join('\n').length + (n > 1 ? 1 : 0);
+            return {
+                getValue: () => box.value,
+                setValue: text => { box.value = text; },
+                dispose: () => box.remove(),
+                layout() {},
+                addCommand() {},  // Ctrl+S is handled by the page
+                createDecorationsCollection() {},
+                revealLineInCenter: n => { box.scrollTop = Math.max(0, n * 19 - box.clientHeight / 2); },
+                setPosition: p => box.setSelectionRange(lineStart(p.lineNumber), lineStart(p.lineNumber)),
+                onDidChangeCursorPosition: fn => ['keyup', 'click'].forEach(e => box.addEventListener(e, () =>
+                    fn({ position: { lineNumber: box.value.slice(0, box.selectionStart).split('\n').length } }))),
+            };
+        },
+    },
+};
 
 /**
  * Detect Monaco language from file name/path.

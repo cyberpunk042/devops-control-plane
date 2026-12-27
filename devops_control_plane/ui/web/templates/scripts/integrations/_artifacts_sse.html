@@ -366,7 +366,7 @@
                                 const errFirst = (evt.error || 'unknown').split('\n')[0];
                                 statusEl.innerHTML = `<span style="color:var(--error)" class="build-final">❌ Pipeline failed: ${esc(errFirst)}</span>`;
                                 actionsEl.innerHTML = `
-                                    <button class="btn btn-sm" onclick="closeArtifactBuildModal(); buildArtifactStream('${esc(name)}')" style="background:#818cf8;color:white;border:none">🔄 Retry</button>
+                                    <button class="btn btn-sm" onclick="closeArtifactBuildModal(); buildArtifactStream('${escJs(name)}')" style="background:#818cf8;color:white;border:none">🔄 Retry</button>
                                     <button class="btn btn-sm btn-secondary" onclick="closeArtifactBuildModal()">Close</button>`;
                                 // Expand failed stages
                                 if (evt.stages) {
@@ -456,9 +456,9 @@
                     <div style="color:var(--warning);font-weight:600;margin-bottom:0.2rem">⚠️ Release v${esc(info.version)} already exists</div>
                     <div style="color:var(--text-muted)">Published ${esc(info.existing_release.published_at || '—')}</div>
                     <div style="display:flex;gap:0.3rem;margin-top:0.4rem">
-                        <button class="btn btn-sm" onclick="_startPublish('${esc(targetName)}', 'github-release', '${esc(info.bumps?.patch || '')}')" style="background:var(--bg-inset);border:1px solid var(--border-subtle);font-size:0.7rem" title="Bump patch">patch → ${esc(info.bumps?.patch || '')}</button>
-                        <button class="btn btn-sm" onclick="_startPublish('${esc(targetName)}', 'github-release', '${esc(info.bumps?.minor || '')}')" style="background:var(--bg-inset);border:1px solid var(--border-subtle);font-size:0.7rem" title="Bump minor">minor → ${esc(info.bumps?.minor || '')}</button>
-                        <button class="btn btn-sm" onclick="_startPublish('${esc(targetName)}', 'github-release', '${esc(info.bumps?.major || '')}')" style="background:var(--bg-inset);border:1px solid var(--border-subtle);font-size:0.7rem" title="Bump major">major → ${esc(info.bumps?.major || '')}</button>
+                        <button class="btn btn-sm" onclick="_startPublish('${escJs(targetName)}', 'github-release', '${escJs(info.bumps?.patch || '')}')" style="background:var(--bg-inset);border:1px solid var(--border-subtle);font-size:0.7rem" title="Bump patch">patch → ${esc(info.bumps?.patch || '')}</button>
+                        <button class="btn btn-sm" onclick="_startPublish('${escJs(targetName)}', 'github-release', '${escJs(info.bumps?.minor || '')}')" style="background:var(--bg-inset);border:1px solid var(--border-subtle);font-size:0.7rem" title="Bump minor">minor → ${esc(info.bumps?.minor || '')}</button>
+                        <button class="btn btn-sm" onclick="_startPublish('${escJs(targetName)}', 'github-release', '${escJs(info.bumps?.major || '')}')" style="background:var(--bg-inset);border:1px solid var(--border-subtle);font-size:0.7rem" title="Bump major">major → ${esc(info.bumps?.major || '')}</button>
                     </div>
                 </div>`;
             }
@@ -471,7 +471,7 @@
                 html += '<div style="font-size:0.82rem;font-weight:600;margin-bottom:0.4rem">Promote to:</div>';
                 html += '<div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:var(--space-sm)">';
                 for (const opt of available) {
-                    html += `<button class="btn btn-sm" onclick="_startPublish('${esc(targetName)}', '${esc(opt.target)}')"
+                    html += `<button class="btn btn-sm" onclick="_startPublish('${escJs(targetName)}', '${escJs(opt.target)}')"
                         style="background:#818cf8;color:white;border:none;font-size:0.78rem;display:inline-flex;align-items:center;gap:0.3rem">
                         ${esc(opt.label)}
                     </button>`;
@@ -534,8 +534,8 @@
 
             // Actions
             html += `<div style="display:flex;gap:var(--space-sm);justify-content:flex-end;margin-top:var(--space-sm)">
-                <button class="btn btn-sm btn-secondary" onclick="_cancelPublish('${esc(targetName)}')">← Back</button>
-                <button class="btn btn-sm" onclick="_executePublish('${esc(targetName)}', '${esc(publishTarget)}')"
+                <button class="btn btn-sm btn-secondary" onclick="_cancelPublish('${escJs(targetName)}')">← Back</button>
+                <button class="btn btn-sm" onclick="_executePublish('${escJs(targetName)}', '${escJs(publishTarget)}')"
                     style="background:#22c55e;color:white;border:none">🚀 Publish</button>
             </div>`;
 
@@ -545,7 +545,7 @@
             promoPanel.innerHTML = `<div style="color:var(--error);font-size:0.78rem;padding:var(--space-sm)">
                 Failed to load release info: ${esc(e.message)}
                 <div style="margin-top:0.3rem">
-                    <button class="btn btn-sm btn-secondary" onclick="_cancelPublish('${esc(targetName)}')">← Back</button>
+                    <button class="btn btn-sm btn-secondary" onclick="_cancelPublish('${escJs(targetName)}')">← Back</button>
                 </div>
             </div>`;
         }
@@ -782,7 +782,7 @@
                                 const errFirst = (evt.error || 'unknown').split('\n')[0];
                                 statusEl.innerHTML = `<span style="color:var(--error)" class="build-final">❌ Publish failed: ${esc(errFirst)}</span>`;
                                 actionsEl.innerHTML = `
-                                    <button class="btn btn-sm" onclick="closeArtifactBuildModal(); _startPublish('${esc(targetName)}', '${esc(publishTarget)}')" style="background:#818cf8;color:white;border:none">🔄 Retry</button>
+                                    <button class="btn btn-sm" onclick="closeArtifactBuildModal(); _startPublish('${escJs(targetName)}', '${escJs(publishTarget)}')" style="background:#818cf8;color:white;border:none">🔄 Retry</button>
                                     <button class="btn btn-sm btn-secondary" onclick="closeArtifactBuildModal()">Close</button>`;
                                 if (evt.stages) { for (const s of evt.stages) { if (s.status === 'error') _expandStageLog(s.name); } }
                             }

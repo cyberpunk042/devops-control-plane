@@ -70,7 +70,7 @@
             if (data.repo) detections.push({
                 icon: '🔗', label: 'Repository',
                 value: data.repo,
-                click: `window.open('https://github.com/${data.repo}','_blank')`
+                click: `window.open('https://github.com/${escJs(data.repo)}','_blank')`
             });
             if (detections.length) html += cardDetectionList(detections);
 
@@ -119,7 +119,7 @@
         // Gate: ensure gh is installed and authenticated
         if (!(await ensureGhReady())) {
             panel.innerHTML = '<span style="color:var(--warning)">⚠️ GitHub CLI not ready — '
-                + '<a href="#" onclick="ensureGhReady().then(ok=>{if(ok)_ghLiveTab(\'' + what + '\',\'' + panelId + '\')});return false" '
+                + '<a href="#" onclick="ensureGhReady().then(ok=>{if(ok)_ghLiveTab(\'' + escJs(what) + '\',\'' + escJs(panelId) + '\')});return false" '
                 + 'style="color:var(--accent)">Set up →</a></span>';
             return;
         }
@@ -147,7 +147,7 @@
                 panel.innerHTML = cardDataTable(
                     ['#', 'Title', 'Branch'],
                     data.pulls.slice(0, 10).map(pr => [
-                        { text: `#${pr.number}`, cls: 'mono clickable', click: `window.open('${pr.url}','_blank')` },
+                        { text: `#${pr.number}`, cls: 'mono clickable', click: `window.open('${escJs(pr.url)}','_blank')` },
                         { text: pr.title, cls: 'name' },
                         { text: pr.headRefName },
                     ])
@@ -498,7 +498,7 @@
                 if (typeof loadGitHubCard === 'function') setTimeout(() => loadGitHubCard(), 300);
             } catch (e) {
                 toast('Visibility change failed: ' + e.message, 'error');
-                if (btn) { btn.disabled = false; btn.textContent = esc(btnLabel); }
+                if (btn) { btn.disabled = false; btn.textContent = btnLabel; }
             }
         };
     }

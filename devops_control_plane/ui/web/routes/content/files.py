@@ -85,10 +85,16 @@ def content_download():  # type: ignore[no-untyped-def]
     if target is None or not target.is_file():
         return jsonify({"error": "File not found"}), 404
 
-    return send_file(
+    response = send_file(
         target,
         as_attachment=request.args.get("download", "0") == "1",
     )
+    # A page or an image of the project must not run as if it were the dashboard
+    kind = response.mimetype or ""
+    if kind == "text/html" or kind.endswith("xml"):
+        response.headers["Content-Security-Policy"] = "sandbox"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 # ── File upload ─────────────────────────────────────────────────────

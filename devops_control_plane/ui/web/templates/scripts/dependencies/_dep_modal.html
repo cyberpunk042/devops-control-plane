@@ -317,7 +317,7 @@ async function _depLoadTargets() {
 
             const titleText = `Python ${t.python}${isPep668 ? ' — EXTERNALLY-MANAGED (PEP 668)' : isRisky ? ' — use a venv instead' : ''}`;
 
-            h += `<button class="${cls}" onclick="_depSwitchTarget('${esc(t.path)}')" title="${esc(titleText)}">`;
+            h += `<button class="${cls}" onclick="_depSwitchTarget('${escJs(t.path)}')" title="${esc(titleText)}">`;
             h += `<span class="dep-target-dot" style="background:${dotColor}"></span>`;
             h += `<span>${esc(label)}</span>`;
             h += `<span style="color:var(--text-muted)">${esc(t.python)}</span>`;
@@ -500,7 +500,7 @@ function _depOpenVenvSetupModal(meta, notifId) {
 
             // Copy button
             h += `<div style="display:flex;gap:var(--space-xs)">`;
-            h += `<button class="btn btn-sm btn-ghost" onclick="navigator.clipboard.writeText('${commands.join(' && ').replace(/'/g, "\\'")}');this.textContent='Copied!';setTimeout(()=>this.textContent='Copy Commands',1500)" style="font-size:0.66rem">Copy Commands</button>`;
+            h += `<button class="btn btn-sm btn-ghost" onclick="navigator.clipboard.writeText('${escJs(commands.join(' && '))}');this.textContent='Copied!';setTimeout(()=>this.textContent='Copy Commands',1500)" style="font-size:0.66rem">Copy Commands</button>`;
             h += `</div>`;
 
             h += `</div>`;
@@ -600,12 +600,12 @@ function _depRenderTree(tree) {
             eStats.outdated ? ' data-has-outdated="true"' :
             (eStats.current === eStats.total && eStats.total > 0) ? ' data-all-current="true"' : '';
 
-        h += `<div class="dep-node${_depSelectedScope === id ? ' selected' : ''}" data-eco="${esc(id)}"${ecoDataAttrs} onclick="_depSelectScope('${esc(id)}')">`;
-        h += `<span class="dep-node-chevron" onclick="_depToggleExpand('${esc(id)}',event)">${expanded ? '▼' : '▶'}</span>`;
+        h += `<div class="dep-node${_depSelectedScope === id ? ' selected' : ''}" data-eco="${esc(id)}"${ecoDataAttrs} onclick="_depSelectScope('${escJs(id)}')">`;
+        h += `<span class="dep-node-chevron" onclick="_depToggleExpand('${escJs(id)}',event)">${expanded ? '▼' : '▶'}</span>`;
         const ecoChildIds = pkgs.map(p => p.id);
         const ecoAllChecked = ecoChildIds.length > 0 && ecoChildIds.every(pid => _depCheckedPkgs.has(pid));
         const ecoSomeChecked = !ecoAllChecked && ecoChildIds.some(pid => _depCheckedPkgs.has(pid));
-        h += `<input type="checkbox" ${ecoAllChecked ? 'checked' : ''} ${ecoSomeChecked ? 'data-indeterminate="1"' : ''} onclick="_depToggleEcoCheck('${esc(id)}',event)">`;
+        h += `<input type="checkbox" ${ecoAllChecked ? 'checked' : ''} ${ecoSomeChecked ? 'data-indeterminate="1"' : ''} onclick="_depToggleEcoCheck('${escJs(id)}',event)">`;
         h += `<span class="dep-node-label">${esc(label)}</span>`;
         h += `<span class="dep-node-badge">${pkgs.length}</span>`;
         h += _depHealthBadges(eStats);
@@ -623,9 +623,9 @@ function _depRenderTree(tree) {
                 const pkgChecked = _depCheckedPkgs.has(pkg.id);
                 const pkgExpKey = 'subdep:' + pkg.id;
                 const pkgSubExpanded = _depExpanded.has(pkgExpKey);
-                h += `<div class="dep-pkg-node${sel ? ' selected' : ''}" data-pkg="${esc(pkg.id)}" data-status="${esc(st.status)}" onclick='_depSelectPackage(${JSON.stringify(pkg).replace(/'/g, "&#39;")})' ondblclick='_depFocusPackage(${JSON.stringify(pkg).replace(/'/g, "&#39;")})' title="${esc(st.detail)}">`;
-                if (st.installed) h += `<span onclick="_depTogglePkgSub('${esc(pkgExpKey)}','${esc(st.name)}',event)" style="font-size:0.45rem;min-width:0.6rem;color:var(--text-muted);cursor:pointer;flex-shrink:0">${pkgSubExpanded ? '▼' : '▸'}</span>`;
-                h += `<input type="checkbox" ${pkgChecked ? 'checked' : ''} onclick="_depTogglePkg('${esc(pkg.id)}',event)" style="width:11px;height:11px;accent-color:var(--accent);cursor:pointer;flex-shrink:0">`;
+                h += `<div class="dep-pkg-node${sel ? ' selected' : ''}" data-pkg="${esc(pkg.id)}" data-status="${esc(st.status)}" onclick='_depSelectPackage(${esc(JSON.stringify(pkg))})' ondblclick='_depFocusPackage(${esc(JSON.stringify(pkg))})' title="${esc(st.detail)}">`;
+                if (st.installed) h += `<span onclick="_depTogglePkgSub('${escJs(pkgExpKey)}','${escJs(st.name)}',event)" style="font-size:0.45rem;min-width:0.6rem;color:var(--text-muted);cursor:pointer;flex-shrink:0">${pkgSubExpanded ? '▼' : '▸'}</span>`;
+                h += `<input type="checkbox" ${pkgChecked ? 'checked' : ''} onclick="_depTogglePkg('${escJs(pkg.id)}',event)" style="width:11px;height:11px;accent-color:var(--accent);cursor:pointer;flex-shrink:0">`;
                 h += `<span class="dep-node-label">${esc(st.name)}${st.declared ? ' <span style="color:var(--text-muted)">' + esc(st.declared) + '</span>' : ''}</span>`;
                 h += _depHintHtml(st);
                 h += `<span class="dep-node-status">${_depStatusHtml(st)}</span>`;
@@ -951,7 +951,7 @@ function _depRenderOpPanelForCheckedPkgs() {
             focusHtml = `<div style="display:flex;align-items:center;gap:var(--space-sm);padding:var(--space-sm) 0;border-top:1px solid var(--border-subtle);margin-top:var(--space-xs);font-size:0.78rem;flex-wrap:wrap">
                 <span style="color:${focusSt.color};font-size:0.85rem">${focusSt.icon}</span>
                 <span style="color:var(--text-secondary)">Viewing: <strong style="color:var(--text-primary)">${esc(focusName)}</strong></span>
-                <button class="btn btn-sm" onclick="_depAddToSelection('${esc(_depSelectedPkg.id)}')" style="background:var(--success);color:#000;border:none">+ Add to selection</button>
+                <button class="btn btn-sm" onclick="_depAddToSelection('${escJs(_depSelectedPkg.id)}')" style="background:var(--success);color:#000;border:none">+ Add to selection</button>
                 <span style="font-size:0.68rem;color:var(--text-muted)">${esc(focusSt.detail)}</span>
             </div>`;
         }
@@ -1254,7 +1254,7 @@ function _depPkgButtons(st, name, pkgId) {
         }
         const cls = isPrimary ? 'btn btn-sm' : 'btn btn-sm btn-ghost';
         const style = extraStyle ? ` style="${extraStyle}"` : '';
-        return `<button class="${cls}" onclick="_depDoActionForPkg('${action}','${esc(name)}')" title="${esc(tip || '')}"${style}>${label}</button>`;
+        return `<button class="${cls}" onclick="_depDoActionForPkg('${escJs(action)}','${escJs(name)}')" title="${esc(tip || '')}"${style}>${label}</button>`;
     }
 
     const isMissing = s === 'missing';
@@ -1267,7 +1267,7 @@ function _depPkgButtons(st, name, pkgId) {
     h += btn(`Update${isOutdated && st.latest ? ' → ' + esc(st.latest) : ''}`, 'update', isOutdated, isMissing || isCurrent, isMissing ? 'Not installed' : isCurrent ? (s === 'current' ? 'Already latest' : 'No update available') : '');
     h += btn('Reinstall', 'reinstall', false, isMissing, isMissing ? 'Not installed' : '');
     h += btn('Uninstall', 'clean', false, isMissing, isMissing ? 'Not installed' : '', isMissing ? '' : 'color:var(--error)');
-    h += `<button class="btn btn-sm" onclick="_depAddToSelection('${esc(pkgId)}')" style="background:var(--success);color:#000;border:none">+ Add to selection</button>`;
+    h += `<button class="btn btn-sm" onclick="_depAddToSelection('${escJs(pkgId)}')" style="background:var(--success);color:#000;border:none">+ Add to selection</button>`;
     return h;
 }
 
@@ -1462,7 +1462,7 @@ function _depRenderEcoOverview(scopeId) {
 
             const ecoIcons = { pip:'🐍', npm:'📦', go:'🔷', cargo:'🦀' };
             h += `<div style="margin-top:var(--space-sm);padding-top:var(--space-sm);border-top:1px solid var(--border-subtle)">`;
-            h += `<div style="display:flex;align-items:center;gap:var(--space-xs);margin-bottom:0.3rem;cursor:pointer" onclick="_depSelectScope('${esc(eco.id)}')">`;
+            h += `<div style="display:flex;align-items:center;gap:var(--space-xs);margin-bottom:0.3rem;cursor:pointer" onclick="_depSelectScope('${escJs(eco.id)}')">`;
             h += `<span style="font-size:0.82rem">${ecoIcons[eco.ecosystem] || '📦'}</span>`;
             h += `<span style="font-size:0.72rem;font-weight:600;color:var(--text-primary)">${esc(eco.label)}</span>`;
             h += `<span style="font-size:0.6rem;color:var(--text-muted)">${epkgs.length} pkg</span>`;
@@ -1481,7 +1481,7 @@ function _depRenderEcoOverview(scopeId) {
                 for (const pkg of gpkgs) {
                     const st = _depPkgState(pkg);
                     const ver = st.installed || st.declared || '';
-                    h += `<span class="dep-eco-chip" style="border-left:2px solid ${st.color};cursor:pointer" onclick='_depSelectPackage(${JSON.stringify(pkg).replace(/'/g,"&#39;")})' title="${esc(st.detail)}">`;
+                    h += `<span class="dep-eco-chip" style="border-left:2px solid ${st.color};cursor:pointer" onclick='_depSelectPackage(${esc(JSON.stringify(pkg))})' title="${esc(st.detail)}">`;
                     h += `${esc(st.name)}`;
                     if (ver) h += ` <span style="color:var(--text-muted)">${esc(ver)}</span>`;
                     h += `</span>`;
@@ -1559,7 +1559,7 @@ function _depRenderEcoOverview(scopeId) {
             for (const pkg of gpkgs) {
                 const st = _depPkgState(pkg);
                 const ver = st.installed || st.declared || '';
-                h += `<span class="dep-eco-chip" style="border-left:2px solid ${st.color};cursor:pointer" onclick='_depSelectPackage(${JSON.stringify(pkg).replace(/'/g,"&#39;")})' title="${esc(st.detail)}">`;
+                h += `<span class="dep-eco-chip" style="border-left:2px solid ${st.color};cursor:pointer" onclick='_depSelectPackage(${esc(JSON.stringify(pkg))})' title="${esc(st.detail)}">`;
                 h += `${esc(st.name)}`;
                 if (ver) h += ` <span style="color:var(--text-muted)">${esc(ver)}</span>`;
                 h += `</span>`;
@@ -1606,7 +1606,7 @@ function _depRenderIntel(pkg) {
     h += `<span class="dep-intel-name">${esc(st.name)}</span>`;
     h += `<span style="font-size:0.9rem">${_depStatusHtml(st)}</span>`;
     h += `<span style="font-size:0.72rem;color:${st.color};font-weight:500">${esc(st.status.toUpperCase())}</span>`;
-    h += `<span class="dep-peek-btn" onclick="_depTreePeek('${esc(st.name)}','${esc(pkg.ecosystem || '')}',event)" title="Inspect package">i</span>`;
+    h += `<span class="dep-peek-btn" onclick="_depTreePeek('${escJs(st.name)}','${escJs(pkg.ecosystem || '')}',event)" title="Inspect package">i</span>`;
     const _regUrl = (pkg.ecosystem === 'npm')
         ? 'https://www.npmjs.com/package/' + encodeURIComponent(st.name)
         : 'https://pypi.org/project/' + encodeURIComponent(st.name) + '/';
@@ -1675,16 +1675,16 @@ function _depRenderIntel(pkg) {
     // ── Actions row ───────────────────────────────────────
     h += `<div class="dep-intel-actions" style="margin-top:var(--space-sm);padding-top:var(--space-sm);border-top:1px solid var(--border-subtle)">`;
     if (st.status === 'missing') {
-        h += `<button class="btn btn-sm" onclick="_depDoActionForPkg('install','${esc(st.name)}')" style="background:var(--error);color:white;border:none">Install Now</button>`;
+        h += `<button class="btn btn-sm" onclick="_depDoActionForPkg('install','${escJs(st.name)}')" style="background:var(--error);color:white;border:none">Install Now</button>`;
     } else if (st.status === 'outdated' && st.latest) {
-        h += `<button class="btn btn-sm" onclick="_depUpdatePkg('${esc(pkg.ecosystem)}','${esc(st.name)}','${esc(st.latest)}')">Update to ${esc(st.latest)}</button>`;
+        h += `<button class="btn btn-sm" onclick="_depUpdatePkg('${escJs(pkg.ecosystem)}','${escJs(st.name)}','${escJs(st.latest)}')">Update to ${esc(st.latest)}</button>`;
     }
     if (st.installed && st.status !== 'missing') {
-        h += `<button class="btn btn-sm btn-ghost" onclick="_depUpdatePkg('${esc(pkg.ecosystem)}','${esc(st.name)}','${esc(st.installed)}')">Pin ${esc(st.installed)}</button>`;
+        h += `<button class="btn btn-sm btn-ghost" onclick="_depUpdatePkg('${escJs(pkg.ecosystem)}','${escJs(st.name)}','${escJs(st.installed)}')">Pin ${esc(st.installed)}</button>`;
     }
-    h += `<button class="btn btn-sm btn-ghost" onclick="_depAddNote('${esc(pkg.ecosystem)}','${esc(st.name)}','${esc(st.installed || st.declared || '')}')">${st.note ? 'Edit Note' : 'Add Note'}</button>`;
+    h += `<button class="btn btn-sm btn-ghost" onclick="_depAddNote('${escJs(pkg.ecosystem)}','${escJs(st.name)}','${escJs(st.installed || st.declared || '')}')">${st.note ? 'Edit Note' : 'Add Note'}</button>`;
     if (!st.latest && !st.installed) {
-        h += `<button class="btn btn-sm btn-ghost" onclick="_depCheckVersion('${esc(pkg.ecosystem)}','${esc(st.name)}')">Check Latest</button>`;
+        h += `<button class="btn btn-sm btn-ghost" onclick="_depCheckVersion('${escJs(pkg.ecosystem)}','${escJs(st.name)}')">Check Latest</button>`;
     }
     h += `</div>`;
 
@@ -1853,9 +1853,9 @@ function _depAddNote(eco, pkg, ver) {
     h += `<div style="display:flex;align-items:center;gap:var(--space-sm);margin-top:var(--space-xs)">`;
     h += `<label style="font-size:0.66rem;color:var(--text-muted);display:flex;align-items:center;gap:0.3rem">Dismiss until: <input type="date" id="dep-note-dismiss" style="font-size:0.66rem;background:var(--bg-input);border:1px solid var(--border);border-radius:3px;padding:0.1rem 0.3rem;color:var(--text-secondary)"></label>`;
     h += `<div style="margin-left:auto;display:flex;gap:var(--space-xs)">`;
-    if (existing) h += `<button class="btn btn-sm btn-ghost" onclick="_depRemoveNote('${esc(eco)}','${esc(pkg)}','${esc(ver)}')" style="font-size:0.66rem;color:var(--error)">Remove</button>`;
+    if (existing) h += `<button class="btn btn-sm btn-ghost" onclick="_depRemoveNote('${escJs(eco)}','${escJs(pkg)}','${escJs(ver)}')" style="font-size:0.66rem;color:var(--error)">Remove</button>`;
     h += `<button class="btn btn-sm btn-ghost" onclick="_depRenderIntel(_depSelectedPkg)" style="font-size:0.66rem">Cancel</button>`;
-    h += `<button class="btn btn-sm" onclick="_depSaveNote('${esc(eco)}','${esc(pkg)}','${esc(ver)}')" style="font-size:0.66rem">Save</button>`;
+    h += `<button class="btn btn-sm" onclick="_depSaveNote('${escJs(eco)}','${escJs(pkg)}','${escJs(ver)}')" style="font-size:0.66rem">Save</button>`;
     h += `</div></div></div>`;
 
     // Append below existing intel panel content
@@ -2068,8 +2068,8 @@ function _depRenderRemediation(warnings, errors) {
         if (w.category) h += `<div style="font-size:0.64rem;color:var(--text-muted);margin-bottom:var(--space-xs)">${esc(w.category)}</div>`;
         h += `<div style="display:flex;gap:var(--space-xs);flex-wrap:wrap">`;
         if (w.package) {
-            h += `<button class="btn btn-sm btn-ghost" onclick="_depRemUpgrade('${esc(eco)}','${esc(w.package)}')" style="font-size:0.64rem">Upgrade ${esc(w.package)}</button>`;
-            h += `<button class="btn btn-sm btn-ghost" onclick="_depAddNote('${esc(eco)}','${esc(w.package)}','')" style="font-size:0.64rem">Acknowledge</button>`;
+            h += `<button class="btn btn-sm btn-ghost" onclick="_depRemUpgrade('${escJs(eco)}','${escJs(w.package)}')" style="font-size:0.64rem">Upgrade ${esc(w.package)}</button>`;
+            h += `<button class="btn btn-sm btn-ghost" onclick="_depAddNote('${escJs(eco)}','${escJs(w.package)}','')" style="font-size:0.64rem">Acknowledge</button>`;
         }
         h += `<button class="btn btn-sm btn-ghost" style="font-size:0.64rem;color:var(--text-muted)" onclick="document.getElementById('dep-rem-w-${i}')?.remove()">Dismiss</button>`;
         h += `</div></div>`;
@@ -2085,7 +2085,7 @@ function _depRenderRemediation(warnings, errors) {
             if (e.category === 'missing_dep') {
                 h += `<button class="btn btn-sm btn-ghost" onclick="_depDoAction('install')" style="font-size:0.64rem">Install Dependencies</button>`;
             } else if (e.category === 'conflict') {
-                h += `<button class="btn btn-sm btn-ghost" onclick="_depUpdatePkg('${esc(eco)}','${esc(e.package)}','')" style="font-size:0.64rem">Resolve ${esc(e.package)}</button>`;
+                h += `<button class="btn btn-sm btn-ghost" onclick="_depUpdatePkg('${escJs(eco)}','${escJs(e.package)}','')" style="font-size:0.64rem">Resolve ${esc(e.package)}</button>`;
             }
         }
         h += `<button class="btn btn-sm btn-ghost" style="font-size:0.64rem;color:var(--text-muted)" onclick="document.getElementById('dep-rem-e-${i}')?.remove()">Dismiss</button>`;
@@ -2157,8 +2157,8 @@ function _depRenderSnapshotBar(expanded) {
             h += `<span style="color:var(--text-secondary)">${esc(snap.scope || '')}</span>`;
             h += `<span style="color:var(--text-muted)">${fc} file${fc !== 1 ? 's' : ''}</span>`;
             h += `<span style="margin-left:auto;display:flex;gap:0.3rem">`;
-            h += `<button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();_depToggleSnapDetail(${snapIdx},'${esc(snap.id)}')" style="font-size:0.62rem">Details</button>`;
-            h += `<button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();_depRestore('${esc(snap.id)}')" style="font-size:0.62rem">⏪ Restore</button>`;
+            h += `<button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();_depToggleSnapDetail(${snapIdx},'${escJs(snap.id)}')" style="font-size:0.62rem">Details</button>`;
+            h += `<button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();_depRestore('${escJs(snap.id)}')" style="font-size:0.62rem">⏪ Restore</button>`;
             h += `</span>`;
             h += `</div>`;
 
@@ -2378,7 +2378,7 @@ function _depRenderCard(pulse, children) {
 
         // ── Ecosystem header row — with status-colored left border ──
         const ecoBorderColor = eMiss ? 'var(--error)' : eDep ? 'var(--error)' : eOut ? 'var(--warning)' : (eCur === pkgs.length && pkgs.length > 0) ? 'var(--success)' : eInst > 0 ? 'var(--success)' : 'transparent';
-        h += `<div style="display:flex;align-items:center;gap:0.5rem;padding:0.35rem 0.3rem 0.35rem 0.5rem;cursor:pointer;border-radius:var(--radius-sm);transition:background 0.1s;border-left:3px solid ${ecoBorderColor}" onmouseenter="this.style.background='var(--bg-card-hover)'" onmouseleave="this.style.background=''" onclick="_depCardToggle('${esc(ecoId)}')">`;
+        h += `<div style="display:flex;align-items:center;gap:0.5rem;padding:0.35rem 0.3rem 0.35rem 0.5rem;cursor:pointer;border-radius:var(--radius-sm);transition:background 0.1s;border-left:3px solid ${ecoBorderColor}" onmouseenter="this.style.background='var(--bg-card-hover)'" onmouseleave="this.style.background=''" onclick="_depCardToggle('${escJs(ecoId)}')">`;
         h += `<span style="font-size:0.5rem;min-width:0.8rem;color:var(--text-muted)">${expanded ? '▼' : '▶'}</span>`;
         h += `<span style="font-size:0.85rem">${icon}</span>`;
         h += `<span style="font-size:0.78rem;font-weight:500;color:var(--text-primary)">${esc(modName)}</span>`;
@@ -2421,9 +2421,9 @@ function _depRenderCard(pulse, children) {
 
             // Per-ecosystem quick actions
             h += `<div style="display:flex;gap:var(--space-xs)">`;
-            h += `<button class="btn btn-sm btn-ghost" onclick="_depCardAction('${esc(ecoId)}','install')" style="font-size:0.64rem;padding:0.15rem 0.5rem">Install</button>`;
-            h += `<button class="btn btn-sm btn-ghost" onclick="_depCardAction('${esc(ecoId)}','update')" style="font-size:0.64rem;padding:0.15rem 0.5rem">Update</button>`;
-            h += `<button class="btn btn-sm btn-ghost" onclick="_depCardAction('${esc(ecoId)}','clean')" style="font-size:0.64rem;padding:0.15rem 0.5rem">Clean</button>`;
+            h += `<button class="btn btn-sm btn-ghost" onclick="_depCardAction('${escJs(ecoId)}','install')" style="font-size:0.64rem;padding:0.15rem 0.5rem">Install</button>`;
+            h += `<button class="btn btn-sm btn-ghost" onclick="_depCardAction('${escJs(ecoId)}','update')" style="font-size:0.64rem;padding:0.15rem 0.5rem">Update</button>`;
+            h += `<button class="btn btn-sm btn-ghost" onclick="_depCardAction('${escJs(ecoId)}','clean')" style="font-size:0.64rem;padding:0.15rem 0.5rem">Clean</button>`;
             h += `</div>`;
 
             h += `</div>`;

@@ -226,7 +226,7 @@
                 const fileCount = stats.total_files || (m.files || []).length || '?';
                 const bkId = esc(b.full_path).replace(/[^a-zA-Z0-9]/g, '_');
                 const hasRelease = !!b.release;
-                const escapedPath = esc(b.full_path).replace(/'/g, "\\'");
+                const escapedPath = escJs(b.full_path);
 
                 // Status badges
                 let badges = '';
@@ -257,9 +257,9 @@
                 // Row 1: core actions
                 html += `<div style="display:flex;gap:3px">`;
                 html += `<button class="btn btn-primary btn-sm" style="font-size:0.75rem;padding:0.2rem 0.45rem" title="Restore (modal)" onclick="archiveDoRestoreFrom('${escapedPath}')">♻️</button>`;
-                html += `<button class="btn btn-secondary btn-sm" style="font-size:0.75rem;padding:0.2rem 0.45rem" title="Browse contents" onclick="archiveBrowseBackup('${escapedPath}', '${bkId}')">📂</button>`;
+                html += `<button class="btn btn-secondary btn-sm" style="font-size:0.75rem;padding:0.2rem 0.45rem" title="Browse contents" onclick="archiveBrowseBackup('${escapedPath}', '${escJs(bkId)}')">📂</button>`;
                 html += `<a href="/api/backup/download/${esc(b.full_path)}" class="btn btn-secondary btn-sm" style="font-size:0.75rem;padding:0.2rem 0.45rem" title="Download" download>💾</a>`;
-                html += `<button class="btn btn-secondary btn-sm" style="font-size:0.75rem;padding:0.2rem 0.45rem" title="Rename" onclick="archiveRenameBackup('${escapedPath}', '${esc(b.filename)}', ${hasRelease})">✏️</button>`;
+                html += `<button class="btn btn-secondary btn-sm" style="font-size:0.75rem;padding:0.2rem 0.45rem" title="Rename" onclick="archiveRenameBackup('${escapedPath}', '${escJs(b.filename)}', ${hasRelease})">✏️</button>`;
                 html += `<button class="btn btn-secondary btn-sm" style="font-size:0.75rem;padding:0.2rem 0.45rem;color:var(--error)" title="Delete backup" onclick="archiveDeleteBackup('${escapedPath}', ${hasRelease})">🗑️</button>`;
                 html += `</div>`;
                 // Row 2: crypto + release + git
@@ -332,8 +332,8 @@
             html += '</div>';
 
             html += '<div style="display:flex;gap:0.5rem;margin-top:0.75rem;justify-content:flex-end">';
-            html += `<button class="btn btn-primary btn-sm" onclick="archiveDoSelectiveRestore('${esc(backupPath)}', '${bkId}')" style="min-width:140px">♻️ Restore selected</button>`;
-            html += `<button class="btn btn-secondary btn-sm" onclick="archiveDoImportFrom('${esc(backupPath)}')" style="min-width:140px">📤 Import (additive)</button>`;
+            html += `<button class="btn btn-primary btn-sm" onclick="archiveDoSelectiveRestore('${escJs(backupPath)}', '${escJs(bkId)}')" style="min-width:140px">♻️ Restore selected</button>`;
+            html += `<button class="btn btn-secondary btn-sm" onclick="archiveDoImportFrom('${escJs(backupPath)}')" style="min-width:140px">📤 Import (additive)</button>`;
             html += '</div>';
 
             panel.innerHTML = html;

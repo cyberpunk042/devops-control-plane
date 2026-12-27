@@ -126,7 +126,7 @@
                     <div style="font-size:0.68rem;color:var(--text-muted)">Step ${activeData.current_step || '?'}${pausedLabel}</div>
                 </div>
             </div>
-            <button class="btn btn-sm btn-secondary" onclick="_plansWatchRun('${esc(activeData.run_id)}', '${esc(activeData.plan_id)}')">
+            <button class="btn btn-sm btn-secondary" onclick="_plansWatchRun('${escJs(activeData.run_id)}', '${escJs(activeData.plan_id)}')">
                 View ▶
             </button>
         </div>
@@ -163,13 +163,13 @@
             // Git action button
             let gitBtn = '';
             if (!p.in_git) {
-                gitBtn = `<button class="btn btn-xs btn-secondary" onclick="_plansAddToGit('${esc(p.id)}')" title="Add to Git" style="font-size:0.6rem">📁+</button>`;
+                gitBtn = `<button class="btn btn-xs btn-secondary" onclick="_plansAddToGit('${escJs(p.id)}')" title="Add to Git" style="font-size:0.6rem">📁+</button>`;
             } else if (p.git_dirty) {
-                gitBtn = `<button class="btn btn-xs btn-secondary" onclick="_plansSyncToGit('${esc(p.id)}')" title="Sync to Git" style="font-size:0.6rem;color:#f0a030">🔄</button>`;
+                gitBtn = `<button class="btn btn-xs btn-secondary" onclick="_plansSyncToGit('${escJs(p.id)}')" title="Sync to Git" style="font-size:0.6rem;color:#f0a030">🔄</button>`;
             }
 
             html += `<div class="card-detect-row" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:0.5rem"
-                onclick="_plansOpenDetail('${esc(p.id)}')">
+                onclick="_plansOpenDetail('${escJs(p.id)}')">
                 <div style="display:flex;align-items:center;gap:0.5rem;flex:1;min-width:0">
                     <span class="card-detect-icon">📦</span>
                     <div style="min-width:0">
@@ -187,13 +187,13 @@
                     </div>
                     <div style="display:flex;gap:0.25rem" onclick="event.stopPropagation()">
                         ${gitBtn}
-                        <button class="btn btn-xs btn-primary" onclick="_plansRun('${esc(p.id)}')" title="Run">▶</button>
-                        <button class="btn btn-xs btn-secondary" onclick="_plansEdit('${esc(p.id)}')" title="Edit">✏️</button>
-                        <button class="btn btn-xs btn-secondary" onclick="_plansDuplicate('${esc(p.id)}')" title="Duplicate">📋</button>
+                        <button class="btn btn-xs btn-primary" onclick="_plansRun('${escJs(p.id)}')" title="Run">▶</button>
+                        <button class="btn btn-xs btn-secondary" onclick="_plansEdit('${escJs(p.id)}')" title="Edit">✏️</button>
+                        <button class="btn btn-xs btn-secondary" onclick="_plansDuplicate('${escJs(p.id)}')" title="Duplicate">📋</button>
                         ${p.in_git
-                            ? `<button class="btn btn-xs btn-secondary" onclick="_plansRemoveFromGit('${esc(p.id)}')" title="Remove from Git" style="font-size:0.6rem">📁✕</button>`
+                            ? `<button class="btn btn-xs btn-secondary" onclick="_plansRemoveFromGit('${escJs(p.id)}')" title="Remove from Git" style="font-size:0.6rem">📁✕</button>`
                             : ''}
-                        <button class="btn btn-xs btn-secondary" onclick="_plansDelete('${esc(p.id)}')" title="Delete" style="color:var(--error)">✕</button>
+                        <button class="btn btn-xs btn-secondary" onclick="_plansDelete('${escJs(p.id)}')" title="Delete" style="color:var(--error)">✕</button>
                     </div>
                 </div>
             </div>`;
@@ -220,7 +220,7 @@
             const dur = r.duration_ms ? `${(r.duration_ms / 1000).toFixed(1)}s` : '—';
 
             html += `<div class="card-detect-row" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer"
-                onclick="_plansViewResult('${esc(r.id)}')">
+                onclick="_plansViewResult('${escJs(r.id)}')">
                 <div style="display:flex;align-items:center;gap:0.5rem">
                     <span style="font-size:0.82rem">${icon}</span>
                     <span style="font-size:0.78rem;font-weight:500">${esc(r.plan_name || 'Unknown')}</span>
@@ -281,14 +281,14 @@
                 return `<code style="font-size:0.68rem;background:var(--bg-tertiary);padding:1px 4px;border-radius:3px;color:#8b5cf6">${esc(json)}</code>`;
             }
             // Longer object — collapsible
-            return `<span style="cursor:pointer;color:#8b5cf6;font-size:0.68rem" onclick="var el=document.getElementById('${id}');el.style.display=el.style.display==='none'?'block':'none'">📦 Object (${Object.keys(v).length} keys) ▸</span>
+            return `<span style="cursor:pointer;color:#8b5cf6;font-size:0.68rem" onclick="var el=document.getElementById('${escJs(id)}');el.style.display=el.style.display==='none'?'block':'none'">📦 Object (${Object.keys(v).length} keys) ▸</span>
                 <pre id="${id}" style="display:none;font-size:0.66rem;background:var(--bg-tertiary);padding:6px;border-radius:4px;margin:2px 0;max-height:200px;overflow:auto;white-space:pre-wrap;word-break:break-all">${esc(json)}</pre>`;
         }
         const s = String(v);
         if (s.length <= maxLen) return esc(s);
         const id = 'pv-' + Math.random().toString(36).slice(2, 8);
         return `<span>${esc(s.slice(0, maxLen))}…</span>
-            <span style="cursor:pointer;color:var(--info);font-size:0.64rem" onclick="var el=document.getElementById('${id}');el.style.display=el.style.display==='none'?'block':'none'"> show all</span>
+            <span style="cursor:pointer;color:var(--info);font-size:0.64rem" onclick="var el=document.getElementById('${escJs(id)}');el.style.display=el.style.display==='none'?'block':'none'"> show all</span>
             <pre id="${id}" style="display:none;font-size:0.66rem;background:var(--bg-tertiary);padding:6px;border-radius:4px;margin:2px 0;max-height:200px;overflow:auto;white-space:pre-wrap;word-break:break-all">${esc(s)}</pre>`;
     }
 
@@ -613,8 +613,8 @@
                 footerButtons: [
                     { label: '← Back', cls: 'btn-secondary', onclick: '_plansRenderHome()' },
                     (blockExecution && missingArr.length > 0)
-                        ? { label: '▶ Execute', cls: 'btn-primary', onclick: `_plansDoRun('${esc(planId)}')`, id: 'plans-exec-btn', disabled: true }
-                        : { label: '▶ Execute', cls: 'btn-primary', onclick: `_plansDoRun('${esc(planId)}')` },
+                        ? { label: '▶ Execute', cls: 'btn-primary', onclick: `_plansDoRun('${escJs(planId)}')`, id: 'plans-exec-btn', disabled: true }
+                        : { label: '▶ Execute', cls: 'btn-primary', onclick: `_plansDoRun('${escJs(planId)}')` },
                 ],
             });
 
@@ -1243,7 +1243,7 @@
             let rows = scripts.map(s => {
                 const icon = { python: '🐍', shell: '🐚', bash: '🐚', sh: '🐚', powershell: '⚡' }[s.language] || '📄';
                 return `<div class="card-detect-row" style="cursor:pointer;display:flex;align-items:center;gap:0.5rem;padding:6px"
-                    onclick="_plansPickScript('${esc(s.id)}', '${esc(s.name || s.id)}')">
+                    onclick="_plansPickScript('${escJs(s.id)}', '${escJs(s.name || s.id)}')">
                     <span>${icon}</span>
                     <span style="font-weight:500">${esc(s.name || s.id)}</span>
                     <span style="color:var(--text-muted);font-size:0.68rem">${esc(s.category || '')}</span>
@@ -1323,7 +1323,7 @@
 
             let rows = suites.map(s =>
                 `<div class="card-detect-row" style="cursor:pointer;display:flex;align-items:center;gap:0.5rem;padding:6px"
-                    onclick="_plansPickSuite('${esc(s.id)}', '${esc(s.name || 'Untitled')}')">
+                    onclick="_plansPickSuite('${escJs(s.id)}', '${escJs(s.name || 'Untitled')}')">
                     <span>🧪</span>
                     <span style="font-weight:500">${esc(s.name || 'Untitled')}</span>
                     <span style="color:var(--text-muted);font-size:0.68rem">${s.step_count || 0} steps</span>
@@ -1501,7 +1501,7 @@
         if (s.type === 'script') {
             body += modalFormField({ name: 'step-script-id', label: 'Script ID', value: s.script_id || '', placeholder: 'e.g. audit-docker' });
             body += `<div style="margin:-4px 0 6px"><button class="btn btn-xs btn-secondary" type="button"
-                onclick="delete _plansMetaCache.scripts['${esc(s.script_id)}']; _plansRefreshStepIO(${index}, 'script'); _plansEditStep(${index});"
+                onclick="delete _plansMetaCache.scripts['${escJs(s.script_id)}']; _plansRefreshStepIO(${index}, 'script'); _plansEditStep(${index});"
                 style="font-size:0.62rem">🔄 Refresh metadata</button></div>`;
 
             // Fetch script metadata for typed fields
@@ -1580,7 +1580,7 @@
                 <div style="display:flex;align-items:center;gap:0.5rem">
                     <div style="font-size:0.78rem;font-family:var(--font-mono);padding:4px 6px;background:var(--bg-tertiary);border-radius:4px;flex:1">${esc(s.suite_id || 'N/A')}</div>
                     <button class="btn btn-xs btn-secondary" type="button"
-                        onclick="delete _plansMetaCache.suites['${esc(s.suite_id)}']; _plansRefreshStepIO(${index}, 'cdp_test'); _plansEditStep(${index});"
+                        onclick="delete _plansMetaCache.suites['${escJs(s.suite_id)}']; _plansRefreshStepIO(${index}, 'cdp_test'); _plansEditStep(${index});"
                         style="font-size:0.62rem;flex-shrink:0">🔄 Refresh</button>
                 </div></div>`;
 
@@ -1812,10 +1812,10 @@
         let html = '';
         for (const k of keys) {
             html += `<div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:4px;font-size:0.78rem">
-                <input class="modal-form-input" style="flex:1;font-family:var(--font-mono);font-size:0.72rem" value="${esc(k)}" data-var-key="${esc(k)}" onchange="_plansRenameVar(this, '${esc(k)}')">
+                <input class="modal-form-input" style="flex:1;font-family:var(--font-mono);font-size:0.72rem" value="${esc(k)}" data-var-key="${esc(k)}" onchange="_plansRenameVar(this, '${escJs(k)}')">
                 <span style="color:var(--text-muted)">=</span>
-                <input class="modal-form-input" style="flex:2;font-family:var(--font-mono);font-size:0.72rem" value="${esc(_plansEditorVars[k])}" onchange="_plansSetVarValue('${esc(k)}', this.value)">
-                <button class="btn btn-xs btn-secondary" onclick="_plansRemoveVar('${esc(k)}')" style="color:var(--error)" title="Remove">✕</button>
+                <input class="modal-form-input" style="flex:2;font-family:var(--font-mono);font-size:0.72rem" value="${esc(_plansEditorVars[k])}" onchange="_plansSetVarValue('${escJs(k)}', this.value)">
+                <button class="btn btn-xs btn-secondary" onclick="_plansRemoveVar('${escJs(k)}')" style="color:var(--error)" title="Remove">✕</button>
             </div>`;
         }
         return html;
@@ -1927,7 +1927,7 @@
                 </div>
             </div>
             <div style="display:flex;gap:0.5rem" id="plans-exec-controls">
-                <button class="btn btn-sm btn-secondary" onclick="_plansCancelRun('${esc(runId)}')" style="color:var(--error)" id="plans-cancel-btn">⏹ Cancel</button>
+                <button class="btn btn-sm btn-secondary" onclick="_plansCancelRun('${escJs(runId)}')" style="color:var(--error)" id="plans-cancel-btn">⏹ Cancel</button>
             </div>
         </div>`;
         body += `<style>@keyframes __plans_pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }</style>`;
@@ -2143,7 +2143,7 @@
             const chrome = result.chrome_instance;
             if (chrome && chrome.port) {
                 body += `<div style="margin-top:var(--space-sm);padding-top:var(--space-sm);border-top:1px solid var(--border-subtle)">
-                    <button class="btn btn-sm btn-secondary" onclick="_plansCloseBrowser(${chrome.port})" style="color:var(--error)">
+                    <button class="btn btn-sm btn-secondary" onclick="_plansCloseBrowser(${chrome.port}, this)" style="color:var(--error)">
                         🛑 Close Test Browser (port ${chrome.port})
                     </button>
                 </div>`;
@@ -2152,7 +2152,7 @@
             // Footer buttons
             const footerBtns = [
                 { label: '← Back', cls: 'btn-secondary', onclick: '_plansRenderHome()' },
-                { label: '▶ Run Again', cls: 'btn-primary', onclick: `_plansRun('${esc(result.plan_id)}')` },
+                { label: '▶ Run Again', cls: 'btn-primary', onclick: `_plansRun('${escJs(result.plan_id)}')` },
             ];
 
             modalOpen({
@@ -2169,13 +2169,11 @@
 
     // ── Close test browser ────────────────────────────────────────────
 
-    async function _plansCloseBrowser(port) {
+    async function _plansCloseBrowser(port, btn) {
         try {
-            await apiPost('/chrome/kill', { port: port });
+            await apiPost('/tab-mesh/close-browser', { port });
             toast('Test browser closed', 'success');
-            // Remove the button
-            const btn = event.target.closest('button');
-            if (btn) btn.parentElement.remove();
+            btn.parentElement.remove();
         } catch (e) {
             toast(`Failed to close browser: ${e.message}`, 'error');
         }
@@ -2234,7 +2232,7 @@
         // Completed steps are clickable for drill-down
         const canDrill = step.status && step.status !== 'running' && step.status !== 'pending';
         const drillHint = canDrill ? `<span style="font-size:0.58rem;color:var(--text-muted);margin-left:auto;flex-shrink:0">▸ detail</span>` : '';
-        const clickAttr = canDrill ? `onclick="_plansToggleStepDetail('${esc(step.step_id)}')" style="cursor:pointer"` : '';
+        const clickAttr = canDrill ? `onclick="_plansToggleStepDetail('${escJs(step.step_id)}')" style="cursor:pointer"` : '';
 
         return `<div id="plans-step-${esc(step.step_id)}"
             class="card-detect-row" ${clickAttr} style="display:flex;align-items:flex-start;gap:0.5rem;font-size:0.78rem;padding:4px 6px${canDrill ? ';cursor:pointer' : ''}">
@@ -2306,7 +2304,7 @@
         // Copy button
         if (lines.length > 0) {
             const copyId = `plans-copy-${step.step_id || Math.random().toString(36).slice(2)}`;
-            html += `<button id="${copyId}" class="btn btn-sm" style="margin-left:auto;font-size:0.58rem;padding:1px 6px;border:1px solid var(--border-subtle);background:var(--bg-tertiary);cursor:pointer;border-radius:4px" onclick="(function(){var t=document.getElementById('${copyId}-pre');if(t){navigator.clipboard.writeText(t.textContent).then(function(){var b=document.getElementById('${copyId}');if(b){b.textContent='Copied!';setTimeout(function(){b.textContent='📋 Copy'},1500)}})}})()" title="Copy output to clipboard">📋 Copy</button>`;
+            html += `<button id="${copyId}" class="btn btn-sm" style="margin-left:auto;font-size:0.58rem;padding:1px 6px;border:1px solid var(--border-subtle);background:var(--bg-tertiary);cursor:pointer;border-radius:4px" onclick="(function(){var t=document.getElementById('${copyId}-pre');if(t){navigator.clipboard.writeText(t.textContent).then(function(){var b=document.getElementById('${escJs(copyId)}');if(b){b.textContent='Copied!';setTimeout(function(){b.textContent='📋 Copy'},1500)}})}})()" title="Copy output to clipboard">📋 Copy</button>`;
         }
         html += `</div>`;
 
@@ -2515,7 +2513,7 @@
                 if (failedSteps.length > 0) {
                     // Collapse passed steps behind a toggle
                     body += `<div style="margin-top:6px">`;
-                    body += `<div style="font-size:0.60rem;color:var(--text-muted);cursor:pointer;user-select:none" onclick="var el=document.getElementById('${toggleId}');el.style.display=el.style.display==='none'?'':'none'">`;
+                    body += `<div style="font-size:0.60rem;color:var(--text-muted);cursor:pointer;user-select:none" onclick="var el=document.getElementById('${escJs(toggleId)}');el.style.display=el.style.display==='none'?'':'none'">`;
                     body += `✓ Passed (${passedSteps.length}) ▸ <span style="font-size:0.56rem">click to show</span>`;
                     body += `</div>`;
                     body += `<div id="${toggleId}" style="display:none">`;
@@ -2745,9 +2743,9 @@
                 const controls = document.getElementById('plans-exec-controls');
                 if (controls) {
                     controls.innerHTML = `
-                        <button class="btn btn-sm btn-primary" onclick="_plansResumeWithVars('${esc(runId)}')">▶ Resume</button>
-                        <button class="btn btn-sm btn-secondary" onclick="_plansSkipStep('${esc(runId)}')">⏭ Skip</button>
-                        <button class="btn btn-sm btn-secondary" onclick="_plansCancelRun('${esc(runId)}')" style="color:var(--error)">⏹ Cancel</button>
+                        <button class="btn btn-sm btn-primary" onclick="_plansResumeWithVars('${escJs(runId)}')">▶ Resume</button>
+                        <button class="btn btn-sm btn-secondary" onclick="_plansSkipStep('${escJs(runId)}')">⏭ Skip</button>
+                        <button class="btn btn-sm btn-secondary" onclick="_plansCancelRun('${escJs(runId)}')" style="color:var(--error)">⏹ Cancel</button>
                     `;
                 }
 
@@ -2862,7 +2860,7 @@
                 // Restore cancel-only controls
                 const controls = document.getElementById('plans-exec-controls');
                 if (controls) {
-                    controls.innerHTML = `<button class="btn btn-sm btn-secondary" onclick="_plansCancelRun('${esc(runId)}')" style="color:var(--error)">⏹ Cancel</button>`;
+                    controls.innerHTML = `<button class="btn btn-sm btn-secondary" onclick="_plansCancelRun('${escJs(runId)}')" style="color:var(--error)">⏹ Cancel</button>`;
                 }
 
                 // Remove pause message
@@ -2977,7 +2975,7 @@
                     // Quick actions
                     card += `<div style="display:flex;gap:0.5rem;flex-wrap:wrap">`;
                     if (d.result_id) {
-                        card += `<button class="btn btn-sm btn-secondary" onclick="_plansViewResult('${esc(d.result_id)}')">📋 View Details</button>`;
+                        card += `<button class="btn btn-sm btn-secondary" onclick="_plansViewResult('${escJs(d.result_id)}')">📋 View Details</button>`;
                     }
                     card += `<button class="btn btn-sm btn-secondary" onclick="_plansBackToList()">← Back to Plans</button>`;
                     card += `</div>`;

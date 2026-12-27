@@ -654,13 +654,13 @@
                                         resultHtml += `
                                         <div style="display:flex;align-items:center;gap:0.35rem;padding:0.35rem 0.5rem;background:var(--bg-inset);border:1px solid var(--border-subtle);border-radius:6px">
                                             <span style="flex:1;font-size:0.76rem;font-weight:500;color:var(--text-primary);font-family:var(--font-mono,monospace)">${esc(fname)}</span>
-                                            <button class="btn btn-sm" onclick="openFileInModal('${esc(fp)}')"
+                                            <button class="btn btn-sm" onclick="openFileInModal('${escJs(fp)}')"
                                                 style="font-size:0.66rem;padding:0.15rem 0.5rem;background:rgba(129,140,248,0.12);border:1px solid rgba(129,140,248,0.3);color:#818cf8"
                                                 title="Quick preview in modal">📄 Open</button>
-                                            <button class="btn btn-sm" onclick="_scriptsCloseRunModal();switchTab('content/docs/${esc(fp)}@edit')"
+                                            <button class="btn btn-sm" onclick="_scriptsCloseRunModal();switchTab('content/docs/${escJs(fp)}@edit')"
                                                 style="font-size:0.66rem;padding:0.15rem 0.5rem;background:rgba(251,191,36,0.1);border:1px solid rgba(251,191,36,0.3);color:#fbbf24"
                                                 title="Open in Content Vault — Edit mode">✏️ Edit in Vault</button>
-                                            <button class="btn btn-sm" onclick="_scriptsCloseRunModal();switchTab('content/docs/${esc(fp)}@preview')"
+                                            <button class="btn btn-sm" onclick="_scriptsCloseRunModal();switchTab('content/docs/${escJs(fp)}@preview')"
                                                 style="font-size:0.66rem;padding:0.15rem 0.5rem;background:rgba(52,211,153,0.1);border:1px solid rgba(52,211,153,0.3);color:#34d399"
                                                 title="Open in Content Vault — Preview mode (with Mermaid rendering)">👁 Preview in Vault</button>
                                         </div>`;
@@ -670,7 +670,7 @@
                                     if (outRel) {
                                         resultHtml += `
                                         <div style="display:flex;align-items:center;gap:0.35rem;padding:0.25rem 0.5rem">
-                                            <button class="btn btn-sm" onclick="_scriptsCloseRunModal();switchTab('content/docs/${esc(outRel)}')"
+                                            <button class="btn btn-sm" onclick="_scriptsCloseRunModal();switchTab('content/docs/${escJs(outRel)}')"
                                                 style="font-size:0.66rem;padding:0.15rem 0.5rem;background:var(--bg-inset);border:1px solid var(--border-subtle);color:var(--text-secondary)"
                                                 title="Browse the output folder in Content Vault">📁 Browse output folder</button>
                                         </div>`;
@@ -685,13 +685,13 @@
                                     stagesEl.parentElement.insertBefore(resultDiv, actionsEl);
                                 }
                                 actionsEl.innerHTML = `
-                                    <button class="btn btn-sm" onclick="_scriptsCloseRunModal();_scriptsOpenRunModal('${esc(scriptId)}')" style="background:#818cf8;color:white;border:none">🔄 Run Again</button>
+                                    <button class="btn btn-sm" onclick="_scriptsCloseRunModal();_scriptsOpenRunModal('${escJs(scriptId)}')" style="background:#818cf8;color:white;border:none">🔄 Run Again</button>
                                     <button class="btn btn-sm btn-secondary" onclick="_scriptsCloseRunModal()">Close</button>`;
                                 toast('✅ Script completed', 'success');
                             } else {
                                 statusEl.innerHTML = `<span style="color:var(--error)">❌ Script failed: ${esc((evt.error || 'unknown').split('\\n')[0])}</span>`;
                                 actionsEl.innerHTML = `
-                                    <button class="btn btn-sm" onclick="_scriptsCloseRunModal();_scriptsOpenRunModal('${esc(scriptId)}')" style="background:#818cf8;color:white;border:none">🔄 Retry</button>
+                                    <button class="btn btn-sm" onclick="_scriptsCloseRunModal();_scriptsOpenRunModal('${escJs(scriptId)}')" style="background:#818cf8;color:white;border:none">🔄 Retry</button>
                                     <button class="btn btn-sm btn-secondary" onclick="_scriptsCloseRunModal()">Close</button>`;
                                 // Expand failed stages
                                 if (evt.stages) {

@@ -60,7 +60,7 @@
                 <div style="display:flex;align-items:center;gap:0.4rem;font-size:0.72rem">
                     <span>${m.cli_available?'✅':'⚠️'}</span>
                     <span style="font-weight:600;color:var(--text-primary)">${esc(m.name)}</span>
-                    ${!m.cli_available ? `<code style="font-family:var(--font-mono);font-size:0.58rem;color:var(--warning);cursor:pointer;padding:0.05rem 0.3rem;border:1px dashed var(--warning);border-radius:3px" title="CLI not found — click to copy install hint" onclick="navigator.clipboard.writeText('${esc(m.install_hint||m.name)}');toast('Copied install command','success')">${esc(m.install_hint||'install '+m.name)}</code>` : ''}
+                    ${!m.cli_available ? `<code style="font-family:var(--font-mono);font-size:0.58rem;color:var(--warning);cursor:pointer;padding:0.05rem 0.3rem;border:1px dashed var(--warning);border-radius:3px" title="CLI not found — click to copy install hint" onclick="navigator.clipboard.writeText('${escJs(m.install_hint||m.name)}');toast('Copied install command','success')">${esc(m.install_hint||'install '+m.name)}</code>` : ''}
                 </div>
                 ${deps.length || locks.length ? `<div style="font-size:0.64rem;color:var(--text-muted);margin-top:0.1rem">${deps.length} dep file${deps.length!==1?'s':''} · ${locks.length} lock file${locks.length!==1?'s':''}</div>` : ''}
             </div>`;

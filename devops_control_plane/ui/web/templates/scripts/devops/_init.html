@@ -79,7 +79,7 @@
                             const b=document.getElementById('devops-${key}-badge');
                             if(d)d.innerHTML='<span class=\\'spinner\\'></span>';
                             if(b){b.className='status-badge';b.textContent='—';}
-                            await _DEVOPS_CARDS['${key}'].loadFn();
+                            await _DEVOPS_CARDS['${escJs(key)}'].loadFn();
                         })()" style="font-size:0.78rem">▶ Load ${esc(meta.label)}</button>
                     </div>`;
                 }

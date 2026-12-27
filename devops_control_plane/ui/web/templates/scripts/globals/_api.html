@@ -98,10 +98,20 @@
         setTimeout(() => el.remove(), 6000);
     }
 
+    const _HTML_CHARS = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' };
+
+    /** Text for HTML, between tags or in an attribute. Not for code in an attribute: see escJs(). */
     function esc(str) {
-        const div = document.createElement('div');
-        div.textContent = str;
-        return div.innerHTML;
+        return str == null ? '' : String(str).replace(/[&<>"'`]/g, c => _HTML_CHARS[c]);
+    }
+
+    /**
+     * Text for a string in the code of an attribute: onclick="open('${escJs(path)}')".
+     * The browser decodes the HTML first, so what esc() did is undone before the code runs.
+     */
+    function escJs(str) {
+        return str == null ? '' : String(str).replace(/[\\'"`<>&$\n\r\u2028\u2029]/g,
+            c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
     }
 
     function showRefreshBar() {

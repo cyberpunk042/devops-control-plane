@@ -416,7 +416,7 @@
         html += '<div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">' +
             '<button class="btn btn-sm btn-ghost" onclick="_renderMeshPanel()">← Back</button>' +
             '<button class="btn btn-sm btn-primary" id="mesh-restart-btn" ' +
-                'onclick="_meshRestartChrome(\'' + profileDir + '\')">' +
+                'onclick="_meshRestartChrome(\'' + escJs(profileDir) + '\')">' +
                 '🔄 Restart Chrome</button></div>';
 
         container.innerHTML = html;
@@ -761,13 +761,13 @@
                     actions =
                         '<div style="display:flex;gap:2px;flex-wrap:wrap">' +
                             '<button class="btn btn-sm btn-ghost" style="font-size:0.5rem;padding:1px 4px" ' +
-                                'onclick="_meshPanelFocus(\'' + esc(focusArg) + '\', ' + focusOpts + ')" ' +
+                                'onclick="_meshPanelFocus(\'' + escJs(focusArg) + '\', ' + focusOpts + ')" ' +
                                 'title="Focus tab (CDP)">' + (mesh.cdpAvailable ? '🎯' : '🔗') + '</button>' +
                             '<button class="btn btn-sm btn-ghost" style="font-size:0.5rem;padding:1px 4px" ' +
-                                'onclick="TabMesh.inspect(\'' + esc(id) + '\');_meshShowDump()" ' +
+                                'onclick="TabMesh.inspect(\'' + escJs(id) + '\');_meshShowDump()" ' +
                                 'title="Inspect state">🔍</button>' +
                             '<button class="btn btn-sm btn-ghost" style="font-size:0.5rem;padding:1px 4px;color:var(--danger)" ' +
-                                'onclick="if(confirm(\'Kill this tab session?\'))TabMesh.kill(\'' + esc(id) + '\');setTimeout(_renderMeshPanel,500)" ' +
+                                'onclick="if(confirm(\'Kill this tab session?\'))TabMesh.kill(\'' + escJs(id) + '\');setTimeout(_renderMeshPanel,500)" ' +
                                 'title="Kill session">💀</button>' +
                         '</div>';
                 }

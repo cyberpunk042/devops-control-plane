@@ -199,7 +199,7 @@ def mediator_dispatch():  # type: ignore[no-untyped-def]
 
     Request body::
 
-        {"paths": ["posture.toolchain"]}
+        {"paths": ["posture.toolchain"]}  or  {"all": true}
 
     Returns immediately with task ID and status.
     Uses the executor if configured, falls back to on_stale hook.
@@ -209,7 +209,7 @@ def mediator_dispatch():  # type: ignore[no-untyped-def]
         return err
     try:
         body = request.get_json(silent=True) or {}
-        paths = body.get("paths", [])
+        paths = m.tree.all_paths() if body.get("all") is True else body.get("paths", [])
         if not paths:
             return jsonify({"error": "paths is required"}), 400
         return jsonify(m.dispatch(*paths))

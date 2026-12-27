@@ -552,11 +552,15 @@ def check_suite_in_history(project_root: Path, suite_id: str) -> bool:
     import subprocess
 
     from devops_control_plane.core.services.ledger.worktree import (
+        LedgerError,
         ensure_worktree,
         worktree_path,
     )
 
-    ensure_worktree(project_root)
+    try:
+        ensure_worktree(project_root)
+    except LedgerError:
+        return False  # no ledger, no history
     wt = worktree_path(project_root)
     rel_path = f"cdp-tests/suites/{suite_id}.json"
 

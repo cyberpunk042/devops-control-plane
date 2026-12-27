@@ -92,6 +92,9 @@ def load_project(path: Path | None = None) -> Project:
     if not isinstance(data, dict):
         raise ConfigError(f"Expected a YAML mapping in {path}, got {type(data).__name__}")
 
+    # A key with nothing after it, such as "modules:", counts as left out
+    data = {key: value for key, value in data.items() if value is not None}
+
     # The YAML may wrap everything under a "project" key or be flat
     project_data = data.get("project", data) if "project" in data else data
 

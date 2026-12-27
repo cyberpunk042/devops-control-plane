@@ -9,7 +9,8 @@ Design:
     - ``_run_ledger_git()`` operates in ``.ledger/`` (git -C)
     - ``_run_main_git()`` operates in the main project root
     - ``ensure_worktree()`` is idempotent — safe to call on every operation
-    - All functions return errors gracefully; callers never see exceptions
+    - ``ensure_worktree()`` and commits raise ``LedgerError`` when git can't do it; the
+      other functions return errors
 """
 
 from __future__ import annotations
@@ -30,8 +31,19 @@ GITIGNORE_ENTRY = ".ledger/"
 TAG_PREFIX = "scp/run/"
 
 
-class GitIdentityError(Exception):
+class LedgerError(Exception):
+    """The ledger can't be used: no git repository, or git refused."""
+
+
+class GitIdentityError(LedgerError):
     """Raised when git user.name / user.email are not configured."""
+
+
+NO_IDENTITY = "Git identity not configured — please set your name and email."
+
+
+def _identity_missing(stderr: str) -> bool:
+    return "please tell me who you are" in stderr.lower()
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -687,7 +699,10 @@ def ensure_worktree(project_root: Path) -> Path:
     Idempotent — safe to call on every operation.
     Returns the worktree path.
 
-    Raises nothing — logs errors and returns the path regardless.
+    Raises:
+        GitIdentityError: Git needs a name and an email to create the branch.
+        LedgerError: The branch or the worktree can't be created. Without it, git would
+            use the main repository instead.
     """
     wt = worktree_path(project_root)
 
@@ -777,8 +792,8 @@ def _create_orphan_branch(project_root: Path, branch: str) -> None:
     )
     empty_tree = r.stdout.strip()
     if not empty_tree:
-        logger.error("Failed to create empty tree for orphan branch")
-        return
+        logger.error("Failed to create empty tree for orphan branch: %s", r.stderr.strip())
+        raise LedgerError(f"Can't create the '{branch}' branch: {r.stderr.strip()[:200]}")
 
     # Create a commit with that empty tree (no parent = orphan)
     r = subprocess.run(
@@ -789,7 +804,9 @@ def _create_orphan_branch(project_root: Path, branch: str) -> None:
     )
     if r.returncode != 0:
         logger.error("Failed to create initial commit for orphan branch: %s", r.stderr.strip())
-        return
+        if _identity_missing(r.stderr):
+            raise GitIdentityError(NO_IDENTITY)
+        raise LedgerError(f"Can't create the '{branch}' branch: {r.stderr.strip()[:200]}")
     commit_sha = r.stdout.strip()
 
     # Point the branch ref at the commit
@@ -799,7 +816,7 @@ def _create_orphan_branch(project_root: Path, branch: str) -> None:
     )
     if r.returncode != 0:
         logger.error("Failed to create branch ref: %s", r.stderr.strip())
-        return
+        raise LedgerError(f"Can't create the '{branch}' branch: {r.stderr.strip()[:200]}")
 
     logger.info("Orphan branch '%s' created at %s", branch, commit_sha[:12])
 
@@ -831,8 +848,9 @@ def _attach_worktree(project_root: Path) -> None:
     )
     if r.returncode != 0:
         logger.error("Failed to attach worktree: %s", r.stderr.strip())
-    else:
-        logger.info("Worktree attached at %s", wt)
+        reason = r.stderr.strip().rpartition("fatal: ")[2]
+        raise LedgerError(f"Can't create the ledger's folder: {reason[:200]}")
+    logger.info("Worktree attached at %s", wt)
 
 
 def _ensure_gitignore(project_root: Path) -> None:
@@ -1051,7 +1069,7 @@ def ledger_add_and_commit(project_root: Path, paths: list[str], message: str) ->
             return True
 
         # Git identity not configured — surface to frontend via SSE AND raise
-        if "please tell me who you are" in stderr.lower():
+        if _identity_missing(stderr):
             logger.warning("Git identity not configured — commit blocked")
             try:
                 from devops_control_plane.core.services.event_bus import bus
@@ -1061,9 +1079,7 @@ def ledger_add_and_commit(project_root: Path, paths: list[str], message: str) ->
                 })
             except Exception:
                 pass
-            raise GitIdentityError(
-                "Git identity not configured — please set your name and email."
-            )
+            raise GitIdentityError(NO_IDENTITY)
 
         logger.error("Ledger commit failed: %s", stderr)
         try:

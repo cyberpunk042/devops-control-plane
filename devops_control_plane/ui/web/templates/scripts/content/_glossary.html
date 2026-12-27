@@ -320,7 +320,7 @@ function _glossaryRenderFolderOutline(items, folderPath) {
     const parentPath = _glossaryGetParentPath(folderPath);
     if (parentPath !== null) {
         html += `<li class="glossary-node glossary-dir"
-            onclick="contentLoadFolder('${esc(parentPath)}')"
+            onclick="contentLoadFolder('${escJs(parentPath)}')"
             style="cursor:pointer;opacity:0.7">
             <span class="glossary-kind-icon">⬆️</span>
             <span class="glossary-node-label">..</span>
@@ -332,7 +332,7 @@ function _glossaryRenderFolderOutline(items, folderPath) {
         const fileCount = d.file_count || 0;
         html += `<li class="glossary-node glossary-dir"
             data-folder="${esc(d.path)}"
-            onclick="contentLoadFolder('${esc(d.path)}')"
+            onclick="contentLoadFolder('${escJs(d.path)}')"
             style="cursor:pointer">
             <span class="glossary-kind-icon">📁</span>
             <span class="glossary-node-label">${esc(d.name)}</span>
@@ -345,7 +345,7 @@ function _glossaryRenderFolderOutline(items, folderPath) {
         const icon = _folderOutlineFileIcon(f.category || f.mime_type || '');
         html += `<li class="glossary-node glossary-file"
             data-file="${esc(f.path)}"
-            onclick="contentPreviewFile('${esc(f.path)}', '${esc(f.name)}')"
+            onclick="contentPreviewFile('${escJs(f.path)}', '${escJs(f.name)}')"
             style="cursor:pointer">
             <span class="glossary-kind-icon">${icon}</span>
             <span class="glossary-node-label">${esc(f.name)}</span>
@@ -513,7 +513,7 @@ function _glossaryRenderOutlineWithSiblings(data, filePath, parentDir, siblings)
             if (parentNav !== null) navTarget = parentNav;
         }
         html += `<div class="glossary-node glossary-dir"
-            onclick="contentLoadFolder('${esc(navTarget)}')"
+            onclick="contentLoadFolder('${escJs(navTarget)}')"
             style="cursor:pointer;opacity:0.7;padding:0.2rem 0.4rem">
             <span class="glossary-kind-icon">⬆️</span>
             <span class="glossary-node-label">..</span>
@@ -537,7 +537,7 @@ function _glossaryRenderOutlineWithSiblings(data, filePath, parentDir, siblings)
             }
         }
         html += `<div class="glossary-node glossary-dir"
-            onclick="contentLoadFolder('${esc(navPath)}')"
+            onclick="contentLoadFolder('${escJs(navPath)}')"
             style="cursor:pointer;padding:0.15rem 0.4rem;font-size:0.82rem">
             <span class="glossary-kind-icon">📁</span>
             <span class="glossary-node-label">${esc(d.name)}</span>
@@ -578,7 +578,7 @@ function _glossaryRenderOutlineWithSiblings(data, filePath, parentDir, siblings)
             // Sibling file — compact, clickable
             html += `<div class="glossary-node glossary-file"
                 data-file="${esc(f.path)}"
-                onclick="contentPreviewFile('${esc(f.path)}', '${esc(f.name)}')"
+                onclick="contentPreviewFile('${escJs(f.path)}', '${escJs(f.name)}')"
                 style="cursor:pointer;padding:0.15rem 0.4rem;font-size:0.82rem">
                 <span class="glossary-kind-icon">${icon}</span>
                 <span class="glossary-node-label">${esc(f.name)}</span>
@@ -625,11 +625,11 @@ function _glossaryRenderNodes(nodes, context, filePath) {
         const icon = _OUTLINE_KIND_ICONS[node.kind] || '·';
 
         html += `<div class="glossary-node" data-line="${node.line}" data-file="${esc(filePath)}"
-            onclick="_glossaryClickNode(event, '${esc(filePath)}', ${node.line})"
+            onclick="_glossaryClickNode(event, '${escJs(filePath)}', ${node.line})"
             title="${esc(node.text)} (line ${node.line})">`;
         if (hasChildren) {
             html += `<span class="glossary-node__arrow ${isExpanded ? 'expanded' : ''}"
-                onclick="_glossaryToggleExpand(event, '${esc(nodeId)}')">▶</span>`;
+                onclick="_glossaryToggleExpand(event, '${escJs(nodeId)}')">▶</span>`;
         } else {
             html += '<span class="glossary-node__arrow"></span>';
         }
@@ -668,14 +668,14 @@ function _glossaryRenderEntries(entries) {
             html += `<div class="glossary-node" title="${esc(entry.path)}">`;
             if (hasChildren) {
                 html += `<span class="glossary-node__arrow ${isExpanded ? 'expanded' : ''}"
-                    onclick="_glossaryToggleExpand(event, '${esc(nodeId)}')">▶</span>`;
+                    onclick="_glossaryToggleExpand(event, '${escJs(nodeId)}')">▶</span>`;
             } else {
                 html += '<span class="glossary-node__arrow"></span>';
             }
             html += `<span class="glossary-node__icon"
-                onclick="_glossaryToggleExpand(event, '${esc(nodeId)}')">📁</span>`;
+                onclick="_glossaryToggleExpand(event, '${escJs(nodeId)}')">📁</span>`;
             html += `<span class="glossary-node__text"
-                onclick="_glossaryClickFolder('${esc(entry.path)}')">${esc(entry.name)}</span>`;
+                onclick="_glossaryClickFolder('${escJs(entry.path)}')">${esc(entry.name)}</span>`;
             html += '</div>';
 
             if (hasChildren) {
@@ -697,13 +697,13 @@ function _glossaryRenderEntries(entries) {
                 data-file="${esc(entry.path)}" title="${esc(entry.path)}">`;
             if (hasOutline) {
                 html += `<span class="glossary-node__arrow ${isExpanded ? 'expanded' : ''}"
-                    onclick="_glossaryToggleExpand(event, '${esc(nodeId)}')">▶</span>`;
+                    onclick="_glossaryToggleExpand(event, '${escJs(nodeId)}')">▶</span>`;
             } else {
                 html += '<span class="glossary-node__arrow"></span>';
             }
             html += `<span class="glossary-node__icon">${fileIcon}</span>`;
             html += `<span class="glossary-node__text"
-                onclick="_glossaryClickFile('${esc(entry.path)}', '${esc(entry.name)}')">${esc(entry.name)}</span>`;
+                onclick="_glossaryClickFile('${escJs(entry.path)}', '${escJs(entry.name)}')">${esc(entry.name)}</span>`;
             html += `<span class="glossary-node__size">${esc(size)}</span>`;
             html += '</div>';
 

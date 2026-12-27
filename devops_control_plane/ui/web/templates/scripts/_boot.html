@@ -144,7 +144,7 @@
                 <span style="flex:1;font-size:0.82rem;font-weight:500">${esc(m.label)}</span>
                 <span style="font-size:0.68rem;color:var(--text-muted)">${info.status}</span>
                 <button class="btn btn-sm ${isSuggested ? 'btn-primary' : 'btn-secondary'}"
-                    onclick="modalClose();openSetupWizard('${key}')"
+                    onclick="modalClose();openSetupWizard('${escJs(key)}')"
                     style="font-size:0.68rem;padding:2px 8px">Set up →</button>
             </div>`;
         }
@@ -158,7 +158,7 @@
             footerButtons: [
                 { label: 'Skip for now', cls: 'btn-ghost', onclick: 'modalClose();switchTab("dashboard")' },
                 suggested
-                    ? { label: `Set up ${(meta[suggested] || {}).label || suggested} →`, cls: 'btn-primary', onclick: `modalClose();openSetupWizard('${suggested}')` }
+                    ? { label: `Set up ${(meta[suggested] || {}).label || suggested} →`, cls: 'btn-primary', onclick: `modalClose();openSetupWizard('${escJs(suggested)}')` }
                     : { label: 'Go to Dashboard', cls: 'btn-primary', onclick: 'modalClose();switchTab("dashboard")' },
             ],
         });
