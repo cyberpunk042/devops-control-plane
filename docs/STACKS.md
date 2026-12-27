@@ -1,226 +1,185 @@
-# Stacks Guide
+# Stacks
 
-> How to use and create stack definitions.
+A **stack** tells the control plane how to recognise a technology and what it can do with it. The
+`python` stack, for example, looks for a `pyproject.toml`, runs `pytest` for tests and `ruff` for
+lint.
 
----
-
-## What is a Stack?
-
-A **stack** defines how to detect and interact with a particular technology. For example, a `python` stack knows to look for `pyproject.toml` and can run `pytest` for testing and `ruff` for linting.
-
-Stacks live in the `stacks/` directory, each in its own subdirectory:
-
-```
-stacks/
-├── c/                  ├── kubernetes/
-├── cpp/                ├── node/
-├── docker-compose/     ├── protobuf/
-├── dotnet/             ├── python/
-├── elixir/             ├── ruby/
-├── go/                 ├── rust/
-├── helm/               ├── static-site/
-├── java-gradle/        ├── swift/
-├── java-maven/         ├── terraform/
-│                       ├── typescript/
-│                       └── zig/
+```bash
+controlplane detect             # the stack of each module
+controlplane run test --dry-run # the modules it would run in
 ```
 
----
+47 stacks are built in: 22 base stacks, and 25 variants for frameworks and kinds of project.
 
-## Built-in Stacks (20)
+## Languages
 
-### Service Stacks — Languages
-
-| Stack | Language | Detects | Capabilities |
-|---|---|---|---|
-| `python` | Python | `pyproject.toml`, `setup.py`, `setup.cfg`, `requirements.txt`, `Pipfile` | install, lint, format, test, types |
-| `node` | JavaScript | `package.json` | install, lint, format, test, build |
-| `typescript` | TypeScript | `tsconfig.json` + `package.json` (both required) | install, lint, format, test, build, compile, types |
-| `go` | Go | `go.mod` | install, lint, format, test, build, vet |
-| `rust` | Rust | `Cargo.toml` | install, lint, format, test, build, check |
-| `ruby` | Ruby | `Gemfile`, `Rakefile` | install, lint, format, test, console |
-| `java-maven` | Java | `pom.xml` | install, lint, test, build, clean, verify |
-| `java-gradle` | Java/Kotlin | `build.gradle`, `build.gradle.kts` | install, lint, test, build, clean |
-| `dotnet` | C# | `Directory.Build.props`, `global.json`, `nuget.config` | install, lint, format, test, build, clean |
-| `swift` | Swift | `Package.swift` | install, build, test, clean, format, lint |
-| `elixir` | Elixir | `mix.exs` | install, lint, format, test, build, types |
-| `zig` | Zig | `build.zig`, `build.zig.zon` | build, test, format, clean |
-
-### Service Stacks — Low-Level
-
-| Stack | Language | Detects | Capabilities |
-|---|---|---|---|
-| `c` | C | `CMakeLists.txt`, `configure.ac`, `meson.build`; `Makefile` if nothing else matches | install (configure), build, test, clean, lint (cppcheck), format (clang-format) |
-| `cpp` | C++ | `CMakeLists.txt` containing `CXX` | install (cmake), build (parallel), test, clean, lint, format |
-
-> **Note:** `cpp` is distinguished from `c` via `content_contains` — it requires `CMakeLists.txt` to contain the string `CXX`.
-
-### Ops / Infrastructure Stacks
-
-| Stack | Language | Detects | Capabilities |
-|---|---|---|---|
-| `docker-compose` | — | `docker-compose.yml`, `compose.yml` (+ `.yaml` variants) | up, down, build, logs, status |
-| `kubernetes` | YAML | `kustomization.yaml`, `kustomization.yml`, `skaffold.yaml` | lint (dry-run), apply, diff, status, build (kustomize), delete |
-| `terraform` | HCL | `main.tf`, `terraform.tf`, `versions.tf` | install (init), lint (validate), format, plan, apply, status |
-| `helm` | YAML | `Chart.yaml` | install (dep update), lint, test (dry-run), build (package), status |
-
-### Docs / Frontend Stacks
-
-| Stack | Language | Detects | Capabilities |
-|---|---|---|---|
-| `static-site` | HTML | `index.html` | lint (htmlhint), format (prettier), test (lighthouse), serve |
-| `protobuf` | Protobuf | `buf.yaml`, `buf.gen.yaml`, `buf.work.yaml` | lint, format, build (generate), test (breaking) |
-
----
-
-## Stack Definition
-
-### `stack.yml` Format
-
-```yaml
-name: python                    # Unique identifier
-description: "Python project"   # Human-readable description
-domain: service                 # Default domain (service, library, ops, docs)
-
-detection:
-  files_any_of:                 # Module detected if ANY of these files exist
-    - pyproject.toml
-    - setup.py
-    - requirements.txt
-  files_all_of: []              # All must exist (optional — strict matching)
-  content_contains: {}          # file: string — file must contain string
-
-requires:                       # Optional: external tool requirements
-  - adapter: python
-    min_version: "3.8"
-
-capabilities:                   # What can be done with this stack
-  - name: test
-    adapter: shell              # Which adapter executes this
-    command: "pytest"            # Command string
-    description: "Run tests"
-```
-
----
-
-## Fields Reference
-
-### Top-Level
-
-| Field | Required | Description |
+| Stack | Recognised by | Capabilities |
 |---|---|---|
-| `name` | ✓ | Unique stack identifier |
-| `description` | | Human-readable description |
-| `domain` | | Default domain for modules using this stack |
+| `c` | `CMakeLists.txt` or `configure.ac` or `meson.build` | install, build, test, clean, lint, format |
+| `cpp` | `CMakeLists.txt` or `Makefile` or `meson.build`, with `CMakeLists.txt` containing `CXX` | install, build, test, clean, lint, format |
+| `dotnet` | `Directory.Build.props` or `global.json` or `nuget.config` | install, lint, format, test, build, clean |
+| `elixir` | `mix.exs` | install, lint, format, test, build, types |
+| `go` | `go.mod` | install, lint, format, test, build, vet |
+| `java-gradle` | `build.gradle` or `build.gradle.kts` | install, lint, test, build, clean |
+| `java-maven` | `pom.xml` | install, lint, test, build, clean, verify |
+| `node` | `package.json` | install, lint, format, test, build |
+| `php` | `composer.json` | install, lint, format, test, serve |
+| `python` | `pyproject.toml` or `setup.py` or `setup.cfg` or `requirements.txt` or `Pipfile` | install, lint, format, test, types |
+| `ruby` | `Gemfile` or `Rakefile` | install, lint, format, test, console |
+| `rust` | `Cargo.toml` | install, lint, format, test, build, check |
+| `swift` | `Package.swift` | install, build, test, clean, format, lint |
+| `typescript` | `tsconfig.json` and `package.json` | install, lint, format, test, build, compile, types |
+| `zig` | `build.zig` or `build.zig.zon` | build, test, format, clean |
 
-### Detection
+`c` also accepts a `Makefile`, when no other stack matches.
 
-| Field | Description |
-|---|---|
-| `files_any_of` | Module detected if ANY of these files exist in its directory |
-| `files_all_of` | Module detected only if ALL of these files exist |
-| `content_contains` | Map of `filename: string` — file must contain the string |
-| `content_any_of` | Map of `filename: string` — at least one file must contain its string, ignoring case |
-| `fallback_files` | Files too generic to decide, like a `Makefile`. Used only when no stack matches |
-| `priority` | When several stacks match, the highest wins (default `0`) |
+## Infrastructure
 
-The detection engine scans each configured module's path for these markers.
-Multiple detection rules are AND-ed together: if both `files_any_of` *and*
-`content_contains` are specified, both must match.
-
-#### Variants
-
-A variant such as `python-flask` inherits its parent's detection rules and must narrow them:
-
-- Its `files_any_of` and `content_any_of` replace the parent's. `files_all_of` and `content_contains` add to them.
-- A variant with no rule of its own (`python-lib`, `go-lib`, `node-lib`, `typescript-lib`,
-  `dotnet-aspnet`, `dotnet-blazor`) is never detected. Files cannot tell it from its parent,
-  so declare it in `project.yml`.
-
-#### When several stacks match
-
-1. The stack declared in `project.yml` decides, as long as its family matches the files.
-   A declared variant is kept. A declared base stack can be refined: `python` becomes
-   `python-flask` when the rules find Flask.
-2. Otherwise the highest `priority` wins, then the family in alphabetical order, then
-   variants before their base stack.
-
-### Capabilities
-
-| Field | Required | Description |
+| Stack | Recognised by | Capabilities |
 |---|---|---|
-| `name` | ✓ | Capability name (e.g., `test`, `lint`, `build`) |
-| `command` | ✓ | Command to execute |
-| `adapter` | | Adapter to use (default: `shell`). See [ADAPTERS.md](ADAPTERS.md) |
-| `description` | | What this capability does |
+| `docker-compose` | `docker-compose.yml` or `docker-compose.yaml` or `compose.yml` or `compose.yaml` | up, down, build, logs, status |
+| `kubernetes` | `kustomization.yaml` or `kustomization.yml` or `skaffold.yaml` | lint, apply, diff, status, build, delete |
+| `helm` | `Chart.yaml` | install, lint, test, build, status |
+| `terraform` | `main.tf` or `terraform.tf` or `versions.tf` | install, lint, format, plan, apply, status |
 
----
+## Documentation and interfaces
 
-## Stack Variants
+| Stack | Recognised by | Capabilities |
+|---|---|---|
+| `markdown` | `mkdocs.yml` or `docusaurus.config.js` or `docusaurus.config.ts` | lint, format, build, serve |
+| `static-site` | `index.html` | lint, format, test, serve |
+| `protobuf` | `buf.yaml` or `buf.gen.yaml` or `buf.work.yaml` | lint, format, build, test |
 
-You can create specialised variants by adding a suffix:
+## Variants
 
-```
-stacks/
-├── python/          # Base Python stack
-│   └── stack.yml
-├── python-strict/   # Strict mode (mypy --strict, ruff --select ALL)
-│   └── stack.yml
-├── python-flask/    # Flask web app (gunicorn serve, flask routes)
-│   └── stack.yml
-├── python-cli/      # CLI tool (pyinstaller build)
-│   └── stack.yml
-└── node-esm/        # Node.js ESM-only (type: module)
-    └── stack.yml
-```
+A variant has everything its base stack has, and adds or replaces capabilities. `python-flask`, for
+example, is `python` with a `serve` command.
 
-In `project.yml`, reference the specific variant:
+| Variant | Recognised by | Adds |
+|---|---|---|
+| `dotnet-aspnet` | Declare it yourself | serve |
+| `dotnet-blazor` | Declare it yourself | serve |
+| `elixir-phoenix` | `mix.exs` containing `phoenix` | serve, migrate, routes |
+| `go-cli` | `go.mod` containing `spf13/cobra` | Nothing |
+| `go-fiber` | `go.mod` containing `gofiber` | serve |
+| `go-gin` | `go.mod` containing `gin-gonic` | serve |
+| `go-lib` | Declare it yourself | Nothing |
+| `java-gradle-spring` | `build.gradle` containing `spring-boot` | serve, test |
+| `java-maven-spring` | `pom.xml` containing `spring-boot` | serve, test |
+| `node-express` | `package.json` containing `express` | serve |
+| `node-lib` | Declare it yourself | prepublish |
+| `node-nextjs` | `next.config.js` or `next.config.mjs` or `next.config.ts` | build, dev, serve |
+| `node-react` | `package.json` containing `react` | dev |
+| `python-cli` | `pyproject.toml` containing `[project.scripts]` | run |
+| `python-django` | `manage.py`, with `manage.py` containing `django` | install, serve, migrate, shell |
+| `python-fastapi` | `pyproject.toml` or `requirements.txt` containing `fastapi` | install, serve |
+| `python-flask` | `pyproject.toml` or `requirements.txt` containing `flask` | install, serve |
+| `python-lib` | Declare it yourself | Nothing |
+| `ruby-rails` | `config/routes.rb`, with `Gemfile` containing `rails` | serve, console, migrate |
+| `ruby-sinatra` | `Gemfile` containing `sinatra` | serve |
+| `rust-actix` | `Cargo.toml` containing `actix-web` | serve |
+| `rust-axum` | `Cargo.toml` containing `axum` | serve |
+| `rust-cli` | `Cargo.toml` containing `clap` | Nothing |
+| `rust-lib` | `Cargo.toml` containing `[lib]` | Nothing |
+| `typescript-lib` | Declare it yourself | prepublish |
+
+## How a module gets its stack
+
+![Rules that match are kept, then the declared stack, the priority and the name decide](images/stack-detection.svg)
+
+1. The stack declared in `project.yml` decides, as long as its family matches the files. A declared
+   variant is kept. A declared base stack can be refined: `python` becomes `python-flask` when Flask
+   is found.
+2. Otherwise the highest `priority` wins, then the family in alphabetical order, then variants
+   before their base stack.
+
+Files can't tell a library from an application, so declare the `-lib` variants yourself, except
+`rust-lib`:
 
 ```yaml
 modules:
-  - name: api
-    stack: python-flask   # Uses the Flask variant
-  - name: utils
-    stack: python-strict  # Uses strict type checking
-  - name: frontend
-    stack: node-esm       # ESM-only Node project
+  - name: common
+    path: libs/common
+    stack: python-lib
 ```
 
-The engine resolves variants by exact name, then falls back to the longest
-matching prefix (e.g., `python-flask` → `python` for language detection).
+Detection only reads files. It never changes your project.
 
-### Example Variants to Consider
+## Versions
 
-| Variant | Differences from Base |
+| Stack | Where the version is read |
 |---|---|
-| `python-strict` | `mypy --strict`, stricter ruff rules, requires 3.11+ |
-| `python-flask` | Adds `serve` capability (`gunicorn`), `routes` capability |
-| `node-esm` | ESM module tests, `"type": "module"` detection |
-| `typescript-strict` | `tsc --strict --noUncheckedIndexedAccess` |
-| `rust-wasm` | Adds `wasm-pack build` capability |
-| `java-spring` | Adds `bootRun` capability for Spring Boot |
+| Python | `version` in `pyproject.toml` |
+| Node, TypeScript | `version` in `package.json` |
+| Go | `go` line of `go.mod`: the version of Go, not of the module |
+| Rust | `version` in `Cargo.toml` |
+| Elixir | `version` in `mix.exs` |
+| Helm | `version` in `Chart.yaml` |
 
----
+## Add or change a stack
 
-## Version Detection
+Stacks are part of the package, in
+`devops_control_plane/core/data/stacks/<name>/stack.yml`. A project can't bring its own: add yours to
+this repository. Each file is loaded without further registration.
 
-The detection engine automatically extracts version information from:
+```yaml
+name: python
+description: "Python project"
+domain: service
 
-| Stack | Source |
+detection:
+  files_any_of:
+    - pyproject.toml
+    - requirements.txt
+
+requires:
+  - adapter: python
+    min_version: "3.8"
+
+capabilities:
+  - name: test
+    adapter: shell
+    command: "pytest"
+    description: "Run tests"
+```
+
+| Field | Meaning |
 |---|---|
-| Python | `pyproject.toml` → `version = "x.y.z"` |
-| Node / TypeScript | `package.json` → `"version": "x.y.z"` |
-| Go | `go.mod` → `go 1.22` directive |
-| Rust | `Cargo.toml` → `version = "x.y.z"` |
-| Elixir | `mix.exs` → `version: "x.y.z"` |
-| Helm | `Chart.yaml` → `version: x.y.z` |
+| `name` | Required. The same as the folder |
+| `parent` | Base stack, for a variant |
+| `domain` | `service`, `library`, `ops` or `docs` |
+| `requires` | Tools it needs, for information |
 
----
+**Detection.** Every rule present must match.
 
-## Conventions
+| Field | Matches when |
+|---|---|
+| `files_any_of` | One of these files exists |
+| `files_all_of` | All of these files exist |
+| `content_contains` | Each file contains its text |
+| `content_any_of` | At least one file contains its text, in any letter case |
+| `fallback_files` | One of these exists and no stack matched. For files that are too common, like a `Makefile` |
+| `priority` | Not a rule: the highest wins when several stacks match. `0` by default |
 
-1. **Consistent capability names** — Use the same names (`install`, `test`, `lint`, `format`, `build`) across stacks so you can run `./manage.sh run test` against any module regardless of technology
-2. **Detection is non-destructive** — Running `detect` just scans; it never modifies your project files
-3. **Stack discovery is automatic** — Any `stack.yml` in `stacks/*/` is loaded at startup
-4. **Adapter flexibility** — Capabilities default to `shell` but can reference any registered adapter (`git`, `docker`, `python`, `node`, or custom). See [ADAPTERS.md](ADAPTERS.md)
-5. **Graceful degradation** — Stacks for optional tools (htmlhint, lighthouse, cppcheck) use `2>/dev/null || echo 'not available'` fallbacks
+In a variant, `files_any_of` and `content_any_of` replace those of the parent. `files_all_of` and
+`content_contains` add to them. A variant without rules of its own is never detected, only declared.
+
+**Capabilities.**
+
+| Field | Meaning |
+|---|---|
+| `name` | Required. Use the common names, `install`, `lint`, `format`, `test`, `build`, so that one command works across modules |
+| `command` | Required. Runs in the module's folder |
+| `adapter` | `shell` by default. See [Adapters](ADAPTERS.md) |
+| `description` | Shown to people |
+
+Then run the detection tests:
+
+```bash
+.venv/bin/pytest tests/test_detection.py
+```
+
+## See also
+
+- [project.yml reference](CONFIGURATION.md#modules): declare modules
+- [Example: several services](examples/MULTI_SERVICE.md)

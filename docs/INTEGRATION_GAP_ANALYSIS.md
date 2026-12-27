@@ -1,5 +1,8 @@
 # Integration & Card Gap Analysis
 
+> **Historical document.** Written during early development, and kept to explain past choices. It
+> doesn't describe the current code: see the [documentation index](README.md) for up-to-date guides.
+
 > Generated: 2026-02-12  
 > Purpose: Evaluate the current state of integrations, DevOps cards, and Audit cards — identify duplications, missing infrastructure, and plan the wizard/preferences system.  
 > **⚠️ Note:** Status markers below may be stale — significant work done since Feb 12.

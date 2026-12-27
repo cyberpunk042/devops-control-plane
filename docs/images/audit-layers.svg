@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 330" width="1000" height="330" role="img" aria-labelledby="t d" font-family="Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<title id="t">The three audit layers</title><desc id="d">L0 looks at the machine, L1 at the manifests and structure, L2 at the code, history and risks. They feed the complexity and quality scores.</desc>
+<defs><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4aa3ff"/></marker><marker id="a-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a78bfa"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#34d27b"/></marker><marker id="a-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f7b13c"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f26d6d"/></marker><marker id="a-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7c869b"/></marker></defs>
+<rect width="1000" height="330" rx="14" fill="#0f1219"/>
+<rect x="30" y="36" width="300" height="124" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="31" y="46" width="4" height="104" rx="2" fill="#4aa3ff"/>
+<text x="180.0" y="65.0" font-size="16" fill="#eef1f6" font-weight="600" text-anchor="middle">L0 · Detection</text>
+<text x="180.0" y="85.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">loads with the tab</text>
+<text x="180.0" y="104.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle"></text>
+<text x="180.0" y="123.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">operating system, hardware,</text>
+<text x="180.0" y="142.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">installed tools and versions</text>
+<path d="M330 98 L348 98" fill="none" stroke="#7c869b" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-grey)"/>
+<rect x="350" y="36" width="300" height="124" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="351" y="46" width="4" height="104" rx="2" fill="#a78bfa"/>
+<text x="500.0" y="65.0" font-size="16" fill="#eef1f6" font-weight="600" text-anchor="middle">L1 · Classification</text>
+<text x="500.0" y="85.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">loads with the tab</text>
+<text x="500.0" y="104.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle"></text>
+<text x="500.0" y="123.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">dependencies, structure,</text>
+<text x="500.0" y="142.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">clients and services</text>
+<path d="M650 98 L668 98" fill="none" stroke="#7c869b" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-grey)"/>
+<rect x="670" y="36" width="300" height="124" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="671" y="46" width="4" height="104" rx="2" fill="#f7b13c"/>
+<text x="820.0" y="65.0" font-size="16" fill="#eef1f6" font-weight="600" text-anchor="middle">L2 · Deep analysis</text>
+<text x="820.0" y="85.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">on demand</text>
+<text x="820.0" y="104.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle"></text>
+<text x="820.0" y="123.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">code health, repository,</text>
+<text x="820.0" y="142.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">risks, import graph</text>
+<path d="M180 160V190" stroke="#7c869b" stroke-width="2"/>
+<path d="M500 160V190" stroke="#7c869b" stroke-width="2"/>
+<path d="M820 160V190" stroke="#7c869b" stroke-width="2"/>
+<path d="M180 190H820" stroke="#7c869b" stroke-width="2"/>
+<path d="M330 190 L330 216" fill="none" stroke="#7c869b" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-grey)"/>
+<path d="M670 190 L670 216" fill="none" stroke="#7c869b" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-grey)"/>
+<rect x="180" y="218" width="300" height="80" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="181" y="228" width="4" height="60" rx="2" fill="#34d27b"/>
+<text x="330.0" y="253.5" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle">Complexity  1–10</text>
+<text x="330.0" y="273.5" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">how much there is to manage</text>
+<rect x="520" y="218" width="300" height="80" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="521" y="228" width="4" height="60" rx="2" fill="#34d27b"/>
+<text x="670.0" y="253.5" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle">Quality  1–10</text>
+<text x="670.0" y="273.5" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">how well it is looked after</text>
+</svg>

@@ -1,222 +1,134 @@
-# Pages Builder System
+# Documentation sites
 
-> Build and deploy multi-segment documentation sites using any static site
-> generator — from the web admin.
+Turn folders into a website, and publish it on GitHub Pages.
 
----
+![Each folder is built by its own builder, then merged and deployed](images/pages.svg)
 
-## Overview
+A site is made of **segments**. Each one is a folder with its own **builder**, so that your guides
+can use Docusaurus and your blog Hugo, on the same site.
 
-The Pages system turns project content into a published website. It supports
-multiple **segments** (independent content sections) that can each use a
-different builder (MkDocs, Hugo, Docusaurus, Sphinx, etc.). Segments are merged
-into a single site and deployed to GitHub Pages.
+## Build a site
 
+```bash
+controlplane pages builders                         # what is available here
+controlplane pages add docs -b mkdocs -s docs       # declare a segment
+controlplane pages build docs                       # build it
+controlplane pages merge                            # assemble the site
 ```
-Source         →  Builder         →  Build          →  Merge        →  Deploy
-(docs/, blog/)   (mkdocs, hugo)    (HTML output)    (combine all)    (gh-pages)
-```
 
----
+The result is in `.pages/_merged/`. In the dashboard, use **Integrations → Pages**: it can also
+install a builder, show the build as it runs and preview the result.
 
-## Concepts
+## Settings
 
-### Segment
-
-A segment is a named section of your site. Each segment has:
-
-- **name** — unique identifier (e.g., `docs`, `blog`, `api`)
-- **source** — path to the content folder (e.g., `docs/`)
-- **builder** — which SSG to use
-- **path** — URL path on the published site (e.g., `/docs`)
-- **config** — builder-specific settings (theme, plugins, etc.)
-
-Segments are declared in `project.yml`:
+Segments are kept in `project.yml`:
 
 ```yaml
 pages:
-  base_url: /devops-control-plane
+  base_url: /my-project
   deploy_branch: gh-pages
   segments:
     - name: docs
-      source: docs/
+      source: docs
       builder: mkdocs
       path: /docs
       config:
         theme: material
-        site_url: https://docs.example.com
 ```
 
-### Builder
+| Key | Meaning |
+|---|---|
+| `name` | Name of the segment, and of its folder in `.pages/` |
+| `source` | Folder with the content |
+| `builder` | One of the builders below |
+| `path` | Address on the site |
+| `config` | Settings of the builder |
+| `root_segment` | Under `pages`: the segment to use as home page. Without it, an index page links to each segment |
 
-A builder wraps a specific static site generator. Each builder:
+## Builders
 
-1. **Detects** whether its SSG is installed
-2. **Scaffolds** config files (mkdocs.yml, hugo.toml, etc.)
-3. **Builds** the site (runs the SSG)
-4. **Previews** with a local dev server
+| Builder | Needs | Main settings |
+|---|---|---|
+| `raw` | Nothing: copies the files | |
+| `mkdocs` | MkDocs | `theme`, `site_url`, `repo_url`, `plugins`, `markdown_extensions`, `extra_css`, `extra_javascript` |
+| `hugo` | Hugo | `base_url`, `theme`, `menu`, `params` |
+| `docusaurus` | Node.js 18 or later | Search, diagrams, maths and other features, chosen in the dashboard |
+| `sphinx` | Sphinx | `theme`, `author`, `extensions`, `exclude_patterns` |
+| `custom` | Your own command | `build_cmd`, `build_cwd`, `output_dir`, `preview_cmd`, `preview_port`, `env_vars` |
 
----
+The control plane writes the builder's configuration file for you, in `.pages/<name>/`. Settings it
+doesn't know go in a raw override: `mkdocs`, `hugo_extra` or `conf_extra`.
 
-## Available Builders
+Builds run in stages:
 
-| Builder | Requires | Config Fields |
-|---------|----------|---------------|
-| **raw** | Nothing | None — copies files directly |
-| **mkdocs** | Python + mkdocs | Theme, plugins, extensions, YAML override |
-| **hugo** | Hugo binary | Theme, menu, params, TOML override |
-| **docusaurus** | Node.js + npm | 20+ features: search, math, mermaid, PWA, etc. |
-| **sphinx** | Python + sphinx | Theme, extensions, conf.py override |
-| **custom** | User-defined | Build command, output dir, preview, env vars |
+| Builder | Stages |
+|---|---|
+| `raw` | Copy |
+| `mkdocs`, `hugo`, `sphinx`, `custom` | Configure, build |
+| `docusaurus` | Copy, convert to MDX, configure, install packages, build |
 
-### Builder Selection
+## Publish
 
-The web admin shows all builders with their availability status. If a builder's
-dependencies aren't installed, it shows install hints.
+**From GitHub Actions**, on each push to `main`:
 
----
-
-## Configuration Schema
-
-Each builder declares a **config schema** — a list of typed fields that the UI
-renders dynamically. Field types:
-
-| Type | Renders as |
-|------|-----------|
-| `text` | Single-line input |
-| `textarea` | Multi-line editor |
-| `number` | Numeric input |
-| `select` | Dropdown menu |
-| `bool` | Toggle switch |
-
-Fields are grouped by **category** (e.g., Appearance, Site Identity, Advanced)
-and support descriptions, defaults, placeholders, and required flags.
-
-### Example: MkDocs Config
-
-| Field | Type | Category |
-|-------|------|----------|
-| Theme | select (auto/material/mkdocs/readthedocs) | Appearance |
-| Site URL | text | Site Identity |
-| Repository URL | text | Site Identity |
-| Plugins | textarea (YAML list) | Extensions |
-| Markdown Extensions | textarea (YAML list) | Extensions |
-| Extra CSS | textarea (YAML list) | Assets |
-| Extra JavaScript | textarea (YAML list) | Assets |
-| Raw Config Override | textarea (YAML) | Advanced |
-
-### Example: Custom Builder Config
-
-| Field | Type | Category |
-|-------|------|----------|
-| Build Command | textarea | Build |
-| Output Directory | text | Build |
-| Preview Command | textarea | Preview |
-| Preview Port | number | Preview |
-| Environment Variables | textarea (KEY=VALUE) | Advanced |
-
----
-
-## Build Pipeline
-
-Each builder has a **pipeline** — an ordered list of named stages:
-
-### MkDocs Pipeline
-```
-Scaffold (Generate mkdocs.yml)  →  Build (mkdocs build)
+```bash
+controlplane pages ci
 ```
 
-### Docusaurus Pipeline
+This writes `.github/workflows/deploy-pages.yml`. Then choose **GitHub Actions** as the source in the
+repository's Pages settings.
+
+**From your machine:**
+
+```bash
+controlplane pages deploy
 ```
-Source  →  Transform  →  Scaffold  →  Install  →  Build
-```
 
-### Hugo Pipeline
-```
-Scaffold (Generate hugo.toml)  →  Build (hugo)
-```
+> `deploy` replaces the whole `gh-pages` branch. Don't keep anything else there.
 
-Build progress is streamed via **Server-Sent Events (SSE)**. The UI shows
-real-time log output with per-stage timing.
+Encrypted files and [large files](CONTENT.md#large-files) are not decrypted or downloaded for you:
+restore them before building, if the site needs them.
 
----
+## Files
 
-## Build Workspace
-
-All build artifacts go into `.pages/` (gitignored):
-
-```
-.pages/
-├── docs/                        # per-segment workspace
-│   ├── docs/                    # source content (symlinked)
-│   ├── mkdocs.yml               # generated config
-│   └── build/                   # output HTML
-├── blog/
-│   └── ...
-└── _merged/                     # combined output for deploy
+```text
+.pages/                  not committed
+├── docs/
+│   ├── mkdocs.yml       generated configuration
+│   └── build/           built segment
+└── _merged/             complete site
     ├── docs/
-    ├── blog/
-    └── index.html               # auto-generated hub page
+    └── index.html       generated index
 ```
 
----
+## Preview
 
-## Deploy
+The dashboard can start the builder's own preview server for up to three segments at once. Stop them
+there when you have finished. A built segment is also served at `/pages/site/<segment>/`.
 
-### GitHub Pages
+## API
 
-The merge stage combines all segment outputs under their configured paths, then
-deploys to the `gh-pages` branch via `git push --force`.
+| Request | Purpose |
+|---|---|
+| `GET /api/pages/segments`, `POST /api/pages/segments` | List or add segments |
+| `PUT /api/pages/segments/<name>`, `DELETE /api/pages/segments/<name>` | Change or remove one |
+| `GET /api/pages/builders` | Builders and their settings |
+| `POST /api/pages/build/<name>`, `POST /api/pages/build-all` | Build |
+| `POST /api/pages/build-stream/<name>` | Build with live progress |
+| `GET /api/pages/build-status/<name>` | Last build |
+| `POST /api/pages/merge`, `POST /api/pages/deploy` | Assemble and publish |
+| `POST /api/pages/preview/<name>`, `DELETE /api/pages/preview/<name>` | Start or stop a preview |
+| `POST /api/pages/ci` | Write the workflow |
 
-### CI Workflow Generation
+## Add a builder
 
-The system can generate a `.github/workflows/pages.yml` file that automates
-the build + deploy on push.
+1. Create `devops_control_plane/core/services/pages_builders/mybuilder.py` with a subclass of
+   `PageBuilder`.
+2. Implement `info()`, `detect()`, `pipeline_stages()`, `run_stage()` and `output_dir()`.
+   `config_schema()` adds settings to the dashboard, and `preview()` a preview server.
+3. Add it to `_register_defaults()` in `pages_builders/__init__.py`.
 
-### Preview
+## See also
 
-Each segment can start a local dev server for authoring:
-- One preview per segment at a time
-- Auto-stop after 30 minutes idle
-- UI shows the port and an "Open" link
-
----
-
-## API Endpoints
-
-| Endpoint | Method | Purpose |
-|----------|--------|---------|
-| `/api/pages/segments` | GET | List all segments |
-| `/api/pages/segments` | POST | Create a segment |
-| `/api/pages/segments/<name>` | PUT | Update config |
-| `/api/pages/segments/<name>` | DELETE | Remove segment |
-| `/api/pages/builders` | GET | List builders + schemas |
-| `/api/pages/build/<name>` | POST | Build one segment |
-| `/api/pages/build-all` | POST | Build + merge all |
-| `/api/pages/build-log/<name>` | GET | SSE log stream |
-| `/api/pages/preview/<name>` | POST | Start preview |
-| `/api/pages/preview/<name>` | DELETE | Stop preview |
-| `/api/pages/deploy` | POST | Deploy to gh-pages |
-| `/api/pages/features` | GET | Docusaurus features |
-
----
-
-## Extending
-
-### Adding a New Builder
-
-1. Create `devops_control_plane/core/services/pages_builders/mybuilder.py`
-2. Subclass `PageBuilder` from `base.py`
-3. Implement: `info()`, `detect()`, `pipeline_stages()`, `run_stage()`
-4. Optionally implement `config_schema()` for UI fields
-5. Register in `pages_builders/__init__.py`
-
-The builder will automatically appear in the UI with availability detection
-and config rendering.
-
----
-
-## See Also
-
-- [WEB_ADMIN.md](WEB_ADMIN.md) — Web dashboard overview
-- [ARCHITECTURE.md](ARCHITECTURE.md) — System architecture
+- [Content](CONTENT.md): the files a site is built from
+- [project.yml reference](CONFIGURATION.md): the rest of `project.yml`

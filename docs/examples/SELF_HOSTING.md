@@ -1,66 +1,24 @@
-# Example: Self-Hosting
+# Example: this repository
 
-> This repository uses the Control Plane to manage itself.
-
----
-
-## How It Works
-
-The `project.yml` at the project root defines the control plane itself as a project:
-
-```yaml
-name: devops-control-plane
-description: A general-purpose project control plane for DevOps automation
-repository: github.com/cyberpunk042/devops-control-plane
-
-modules:
-  - name: core
-    path: devops_control_plane/core
-    stack: python-lib
-    domain: library
-  - name: adapters
-    path: devops_control_plane/adapters
-    stack: python-lib
-    domain: library
-  - name: cli
-    path: devops_control_plane/ui/cli
-    stack: python-cli
-    domain: ops
-  - name: web
-    path: devops_control_plane/ui/web
-    stack: python-flask
-    domain: ops
-  - name: docs
-    path: docs
-    stack: markdown
-    domain: docs
-
-environments:
-  - name: dev
-    default: true
-  - name: test
-  - name: production
-```
-
-## Running Against Itself
+The control plane is described by its own [project.yml](../../project.yml), so you can try it on
+itself.
 
 ```bash
-# Detect its own modules
-./manage.sh detect
+git clone https://github.com/cyberpunk042/devops-control-plane.git
+cd devops-control-plane
+python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 
-# Run tests on itself
-./manage.sh run test
-
-# Lint itself
-./manage.sh run lint
-
-# Check its own health
-./manage.sh health
+.venv/bin/controlplane detect
+.venv/bin/controlplane run lint
+.venv/bin/controlplane web
 ```
 
-## What This Demonstrates
+It shows:
 
-1. **Multi-module projects** — 5 modules across different domains
-2. **Stack variants** — `python-lib`, `python-cli`, `python-flask`, `markdown`
-3. **Environment support** — dev, test, production
-4. **Self-description** — the tool describes and manages itself
+- **Several modules** in one Python package, each with its own folder and domain
+- **Declared variants**: `python-lib` can't be guessed from files, so `project.yml` names it
+- **Smart folders**: the `README.md` files next to the code become one documentation tree
+- **A documentation site**: the `docs/` folder is published with the `docusaurus` builder
+
+To test a change, prefer `make check`: it runs the same checks as CI. See
+[Development](../DEVELOPMENT.md).
