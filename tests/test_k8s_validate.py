@@ -195,6 +195,24 @@ spec:
 # ═══════════════════════════════════════════════════════════════════
 
 
+class TestValidateKustomize:
+    """kustomization.yaml configures a tool. It isn't sent to the cluster."""
+
+    def test_kustomization_needs_no_name(self, tmp_path: Path):
+        _write_manifest(tmp_path, "config.yaml", (
+            "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: shop\n  namespace: shop\n"
+        ))
+        _write_manifest(tmp_path, "kustomization.yaml", (
+            "apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\n"
+            "resources:\n  - config.yaml\n"
+        ))
+        result = validate_manifests(tmp_path)
+
+        assert result["ok"], result["issues"]
+        assert not [m for m in _issue_messages(result) if "Kustomization" in m]
+        assert result["files_checked"] == 2
+
+
 class TestValidateManifestsErrors:
     @_NO_KUBECTL
     def test_missing_metadata_name(self, _mock, tmp_path: Path):

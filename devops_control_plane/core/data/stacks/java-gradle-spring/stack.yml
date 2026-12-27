@@ -7,14 +7,15 @@ detail: >
   features with Gradle's flexible, fast build system.
   
   Technical: Spring Boot application with Gradle. Detected via spring-boot in
-  build.gradle. Inherits Gradle base and adds serve and test commands.
+  build.gradle or build.gradle.kts. Inherits Gradle base and adds serve and test commands.
 domain: service
 
 detection:
   files_any_of: []
   files_all_of: []
-  content_contains:
+  content_any_of:
     build.gradle: "spring-boot"
+    build.gradle.kts: "spring-boot"
 
 capabilities:
   - name: serve

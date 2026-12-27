@@ -21,7 +21,8 @@ def build(ctx: click.Context, name: str, as_json: bool) -> None:
 
     project_root = _resolve_project_root(ctx)
 
-    click.echo(f"🔨 Building segment: {name}...")
+    if not as_json:
+        click.echo(f"🔨 Building segment: {name}...")
     try:
         result = build_segment(project_root, name)
 
@@ -82,7 +83,8 @@ def deploy(ctx: click.Context, as_json: bool) -> None:
 
     project_root = _resolve_project_root(ctx)
 
-    click.echo("🚀 Deploying to GitHub Pages...")
+    if not as_json:
+        click.echo("🚀 Deploying to GitHub Pages...")
     try:
         result = deploy_to_ghpages(project_root)
         if as_json:

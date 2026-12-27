@@ -149,7 +149,8 @@ def links(ctx: click.Context, file_path: str | None, as_json: bool) -> None:
 
     project_root = _resolve_project_root(ctx)
 
-    click.secho("🔗 Checking links...", fg="cyan")
+    if not as_json:
+        click.secho("🔗 Checking links...", fg="cyan")
 
     result = check_links(project_root, file_path=file_path)
 

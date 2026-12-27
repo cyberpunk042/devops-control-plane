@@ -92,7 +92,10 @@ def get_status(config_path: Path | None = None) -> StatusResult:
             config_path = find_project_file()
 
         if config_path is None:
-            result.error = "No project.yml found. Run 'controlplane init' to create one."
+            result.error = (
+                "No project.yml found. "
+                "Run 'controlplane web' to create one with the setup wizard."
+            )
             return result
 
         project = load_project(config_path)

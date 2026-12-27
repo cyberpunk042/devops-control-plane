@@ -15,6 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `vault export` saves a file, and `--json` can be redirected
 - `security scan` checks every file instead of the first 500, and names those too large to check.
   The activity log shows the number of findings instead of always 0
+- Without a `project.yml`, the message suggests `controlplane web` instead of a command that doesn't exist
+- `metrics health` and `metrics report` work on the command line, instead of failing most checks,
+  and the health score sees the git remote and `.env` files
+- `k8s validate` no longer reports an error on `kustomization.yaml`
+- Documentation sites keep links whose text is a file name, and links to a section of a page
+- Spring projects with a `build.gradle.kts` are recognised
+- `--json` prints only JSON for `pages build`, `pages deploy`, `k8s validate`, `docs links`,
+  `metrics health`, `security scan` and `security posture`
 
 ### Documentation
 - New README and quick start, based on the package published on PyPI, with captures and diagrams

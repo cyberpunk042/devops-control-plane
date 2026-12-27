@@ -28,7 +28,8 @@ def scan(ctx: click.Context, as_json: bool) -> None:
     from devops_control_plane.core.services.security_ops import scan_secrets
 
     project_root = _resolve_project_root(ctx)
-    click.secho("🔍 Scanning for hardcoded secrets...", fg="cyan")
+    if not as_json:
+        click.secho("🔍 Scanning for hardcoded secrets...", fg="cyan")
 
     result = scan_secrets(project_root)
 

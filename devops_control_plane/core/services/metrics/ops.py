@@ -40,13 +40,21 @@ def _max_score() -> int:
 # ═══════════════════════════════════════════════════════════════════
 
 
+def _card(project_root: Path, name: str) -> dict:
+    """Status of an integration: from the server's cache, or computed without a server."""
+    from devops_control_plane.core.services import mediator
+    from devops_control_plane.core.services.mediator.registrations.devops import card_functions
+
+    if mediator.mediator is not None:
+        data: dict = mediator.mediator.get(f"devops.{name}")["data"]
+        return data
+    return card_functions(project_root)[name]()
+
+
 def _probe_git(project_root: Path) -> dict:
     """Git health: is repo clean? on main? has remote?"""
     try:
-        from devops_control_plane.core.services.mediator import get_mediator
-
-        m = get_mediator()
-        result = m.get("devops.git")["data"]
+        result = _card(project_root, "git")
 
         score = 1.0
         findings: list[str] = []
@@ -60,7 +68,7 @@ def _probe_git(project_root: Path) -> dict:
             findings.append("Working tree has uncommitted changes")
             recommendations.append("Commit or stash changes")
 
-        if not result.get("remote"):
+        if not result.get("remote_url"):
             score -= 0.3
             findings.append("No remote configured")
             recommendations.append("Add GitHub remote: git remote add origin <url>")
@@ -82,10 +90,7 @@ def _probe_git(project_root: Path) -> dict:
 def _probe_docker(project_root: Path) -> dict:
     """Docker health: Dockerfile exists? compose? daemon running?"""
     try:
-        from devops_control_plane.core.services.mediator import get_mediator
-
-        m = get_mediator()
-        result = m.get("devops.docker")["data"]
+        result = _card(project_root, "docker")
 
         score = 0.0
         findings: list[str] = []
@@ -128,10 +133,8 @@ def _probe_ci(project_root: Path) -> dict:
     """CI health: has CI? workflows valid? coverage?"""
     try:
         from devops_control_plane.core.services.ci_ops import ci_workflows
-        from devops_control_plane.core.services.mediator import get_mediator
 
-        m = get_mediator()
-        status = m.get("devops.ci")["data"]
+        status = _card(project_root, "ci")
 
         score = 0.0
         findings: list[str] = []
@@ -184,11 +187,9 @@ def _probe_ci(project_root: Path) -> dict:
 def _probe_packages(project_root: Path) -> dict:
     """Package health: has lock file? outdated count?"""
     try:
-        from devops_control_plane.core.services.mediator import get_mediator
         from devops_control_plane.core.services.packages_svc.ops import package_outdated
 
-        m = get_mediator()
-        status = m.get("devops.packages")["data"]
+        status = _card(project_root, "packages")
 
         score = 0.0
         findings: list[str] = []
@@ -236,11 +237,9 @@ def _probe_packages(project_root: Path) -> dict:
 def _probe_env(project_root: Path) -> dict:
     """Environment health: has .env? has .env.example? in sync?"""
     try:
-        from devops_control_plane.core.services.env.ops import env_diff
-        from devops_control_plane.core.services.mediator import get_mediator
+        from devops_control_plane.core.services.env.ops import env_diff, env_status
 
-        m = get_mediator()
-        status = m.get("devops.env")["data"]
+        status = env_status(project_root)
 
         score = 0.0
         findings: list[str] = []
@@ -289,9 +288,7 @@ def _probe_env(project_root: Path) -> dict:
 def _probe_quality(project_root: Path) -> dict:
     """Quality health: has lint/type/test tools? configured?"""
     try:
-        from devops_control_plane.core.services.mediator import get_mediator
-        m = get_mediator()
-        status = m.get("devops.quality")["data"]
+        status = _card(project_root, "quality")
 
         score = 0.0
         findings: list[str] = []
