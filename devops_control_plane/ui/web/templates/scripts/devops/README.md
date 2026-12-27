@@ -256,7 +256,7 @@ coverage tools list, missing tools banner.
 | `renderDocsCard(data)` | Key files + doc dirs + API specs + total doc count |
 | `docsCoverage()` | Modal: GET `/docs/coverage` → overall % bar + per-module README/doc/API status |
 | `docsCheckLinks()` | Modal (wide): GET `/docs/links` → files checked, total links, broken link list |
-| `docsGenChangelog()` | Toast: POST `/docs/generate/changelog` → generate CHANGELOG.md, invalidate card |
+| `changelogModal()` | The changelog window of `integrations/_changelog.html`: entries, releases, first CHANGELOG.md |
 | `docsGenReadme()` | Toast: POST `/docs/generate/readme` → generate README.md, invalidate card |
 
 **Card shows:** Key file existence (README, CHANGELOG, LICENSE,
@@ -697,7 +697,6 @@ _init.html                     ← card registry, tab loader, prefs
 | `GET /api/docs/status` | `_docs.html` | Documentation files status |
 | `GET /api/docs/coverage` | `_docs.html` | Per-module doc coverage |
 | `GET /api/docs/links` | `_docs.html` | Broken link check |
-| `POST /api/docs/generate/changelog` | `_docs.html` | Generate CHANGELOG.md |
 | `POST /api/docs/generate/readme` | `_docs.html` | Generate README.md |
 | `GET /api/k8s/status` | `_k8s.html` | K8s detection + resources |
 | `GET /api/k8s/validate` | `_k8s.html` | Manifest validation |

@@ -10,7 +10,10 @@ Structured representations of:
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
+
+_BREAKING_RE = re.compile(r"⚠️|\*\*breaking\b|\bBREAKING CHANGE\b", re.IGNORECASE)
 
 # ═══════════════════════════════════════════════════════════════════
 #  Conventional Commit message (parsed)
@@ -95,97 +98,84 @@ class CCMessage:
 
 
 # ═══════════════════════════════════════════════════════════════════
-#  Changelog entries and sections
+#  Changelog entries, groups and sections
+#
+#  Each knows its lines in the file: ``line`` is the first one, and
+#  ``end`` the one after the last, blank lines at the end left out.
 # ═══════════════════════════════════════════════════════════════════
 
 
 @dataclass
 class ChangelogEntry:
-    """A single line item in a changelog section.
-
-    Attributes:
-        text: The entry text (without the leading ``- ``).
-        breaking: Whether this entry is a breaking change.
-        scope: Optional scope (preserved for display).
-        section_key: The CC type this belongs to (e.g. "feat", "fix").
-            Used to determine which subsection heading it goes under.
-    """
+    """An item of a list. ``text`` has no bullet, and wrapped lines are joined."""
 
     text: str
-    breaking: bool = False
-    scope: str = ""
-    section_key: str = ""
+    line: int
+    end: int
+
+    @property
+    def breaking(self) -> bool:
+        return bool(_BREAKING_RE.search(self.text))
+
+
+@dataclass
+class ChangelogGroup:
+    """What is under a ``###`` heading. ``label`` is the heading, "" without one."""
+
+    label: str
+    key: str
+    line: int
+    end: int
+    entries: list[ChangelogEntry] = field(default_factory=list)
 
 
 @dataclass
 class ChangelogSection:
-    """A version section in the changelog.
-
-    For ``[Unreleased]``, version is ``"Unreleased"`` and date is ``""``.
-    For released versions: version is ``"0.2.0"`` and date is ``"2026-03-03"``.
-
-    Attributes:
-        version: Version string or ``"Unreleased"``.
-        date: Release date as ``YYYY-MM-DD`` string, or empty string.
-        entries: Dict mapping section_key → list of entries.
-            Keys are CC types: "feat", "fix", "docs", etc.
-            The order of keys determines rendering order.
-    """
+    """A version. That of what isn't released yet is ``Unreleased``."""
 
     version: str
+    line: int
+    end: int
     date: str = ""
-    entries: dict[str, list[ChangelogEntry]] = field(default_factory=dict)
+    groups: list[ChangelogGroup] = field(default_factory=list)
 
     @property
     def is_unreleased(self) -> bool:
         return self.version.lower() == "unreleased"
 
     @property
-    def is_empty(self) -> bool:
-        return not any(self.entries.values())
-
-    @property
-    def entry_count(self) -> int:
-        return sum(len(items) for items in self.entries.values())
+    def entries(self) -> list[ChangelogEntry]:
+        return [entry for group in self.groups for entry in group.entries]
 
     @property
     def has_breaking(self) -> bool:
-        return any(
-            e.breaking
-            for items in self.entries.values()
-            for e in items
-        )
-
-    @property
-    def has_features(self) -> bool:
-        return bool(self.entries.get("feat"))
+        return any(entry.breaking for entry in self.entries)
 
 
 @dataclass
 class Changelog:
-    """The full CHANGELOG.md document, parsed.
+    """What CHANGELOG.md says, and its lines."""
 
-    Attributes:
-        header: The lines before the first ``## [...]`` heading.
-            Includes the title, description, format reference.
-        unreleased: The ``[Unreleased]`` section (always present).
-        releases: Past releases, newest first.
-    """
-
-    header: str = ""
-    unreleased: ChangelogSection = field(
-        default_factory=lambda: ChangelogSection(version="Unreleased"),
-    )
-    releases: list[ChangelogSection] = field(default_factory=list)
+    lines: list[str]
+    sections: list[ChangelogSection] = field(default_factory=list)
 
     @property
-    def all_sections(self) -> list[ChangelogSection]:
-        """All sections in order: Unreleased first, then releases."""
-        return [self.unreleased, *self.releases]
+    def unreleased(self) -> ChangelogSection | None:
+        return next((s for s in self.sections if s.is_unreleased), None)
+
+    @property
+    def releases(self) -> list[ChangelogSection]:
+        return [s for s in self.sections if not s.is_unreleased]
 
     @property
     def latest_version(self) -> str | None:
-        """The most recent released version, or None."""
-        if self.releases:
-            return self.releases[0].version
-        return None
+        """The first release of the file, or None."""
+        return self.releases[0].version if self.releases else None
+
+    def section(self, version: str) -> ChangelogSection | None:
+        name = version.lower().removeprefix("v")
+        return next((s for s in self.sections if s.version.lower() == name), None)
+
+    def body(self, section: ChangelogSection) -> str:
+        """What is written under the heading of a version."""
+        return "\n".join(self.lines[section.line + 1:section.end]).strip("\n")

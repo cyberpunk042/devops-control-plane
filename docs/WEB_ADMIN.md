@@ -66,7 +66,7 @@ Documents, media, archives and chat, with editing and encryption. See [Content](
 
 | Card | What you can do |
 |---|---|
-| Git | Status, commit, pull, push, log, stash, remotes, `.gitignore` |
+| Git | Status, commit, [changelog and releases](CHANGELOGS.md), pull, push, log, stash, remotes, `.gitignore` |
 | GitHub | Sign in, pull requests, repository settings |
 | CI/CD | Runs and workflows, generate workflows |
 | Docker | Containers, images, Compose, generate Dockerfiles |

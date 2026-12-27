@@ -51,32 +51,25 @@ def git_commit():  # type: ignore[no-untyped-def]
 
     root = _project_root()
     changelog_updated = False
+    changelog_error = ""
 
     # ── Changelog integration ──────────────────────────────────
     if not skip_changelog:
-        try:
-            from devops_control_plane.core.services.changelog.engine import (
-                add_entry,
-                load_changelog,
-                save_changelog,
-            )
+        from devops_control_plane.core.services.changelog.engine import (
+            ChangelogError,
+            add_commit,
+        )
 
-            changelog = load_changelog(root)
-            add_entry(changelog, message, custom_text=custom_entry)
-            save_changelog(root, changelog)
-            changelog_updated = True
+        try:
+            changelog_updated = add_commit(root, message, custom_text=custom_entry)["added"]
 
             # Include CHANGELOG.md in the staged files
             if files is not None and "CHANGELOG.md" not in files:
                 files = [*list(files), "CHANGELOG.md"]
             # If files is None (stage all), CHANGELOG.md is picked up by git add -A
 
-        except Exception:
-            import logging
-            logging.getLogger(__name__).warning(
-                "Changelog update failed — committing without changelog",
-                exc_info=True,
-            )
+        except (ChangelogError, OSError) as e:
+            changelog_error = str(e)
 
     result = git_ops.git_commit(root, message, files=files)
 
@@ -84,6 +77,8 @@ def git_commit():  # type: ignore[no-untyped-def]
         return jsonify(result), 400
 
     result["changelog_updated"] = changelog_updated
+    if changelog_error:
+        result["changelog_error"] = changelog_error
     return jsonify(result)
 
 

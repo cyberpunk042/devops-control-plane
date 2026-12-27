@@ -8276,12 +8276,12 @@ select option {
 
 .changelog-item-text {
     flex: 1;
+    min-width: 0;
     font-size: 0.78rem;
     font-family: var(--font-mono);
     color: var(--text-primary);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
 }
 
 .changelog-item-breaking {

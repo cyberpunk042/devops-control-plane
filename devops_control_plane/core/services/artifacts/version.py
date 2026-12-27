@@ -20,7 +20,16 @@ from __future__ import annotations
 
 import re
 import subprocess
+import tomllib
 from pathlib import Path
+from typing import Any
+
+
+def _read_toml(path: Path) -> dict[str, Any]:
+    try:
+        return tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
 
 
 def resolve_version(project_root: Path) -> tuple[str, str]:
@@ -34,16 +43,10 @@ def resolve_version(project_root: Path) -> tuple[str, str]:
     # 1. pyproject.toml (Python)
     pyproject = project_root / "pyproject.toml"
     if pyproject.exists():
-        try:
-            content = pyproject.read_text()
-            for line in content.splitlines():
-                stripped = line.strip()
-                if stripped.startswith("version") and "=" in stripped:
-                    val = stripped.split("=", 1)[1].strip().strip("\"'")
-                    if val and val != "0.0.0":
-                        return (val, "pyproject.toml")
-        except OSError:
-            pass
+        data = _read_toml(pyproject)
+        val = data.get("project", {}).get("version") or data.get("tool", {}).get("poetry", {}).get("version")
+        if isinstance(val, str) and val != "0.0.0":
+            return (val, "pyproject.toml")
 
     # 2. setup.py (Python legacy)
     setup_py = project_root / "setup.py"
@@ -71,21 +74,13 @@ def resolve_version(project_root: Path) -> tuple[str, str]:
     # 4. Cargo.toml (Rust)
     cargo_toml = project_root / "Cargo.toml"
     if cargo_toml.exists():
-        try:
-            content = cargo_toml.read_text()
-            in_package = False
-            for line in content.splitlines():
-                stripped = line.strip()
-                if stripped == "[package]":
-                    in_package = True
-                elif stripped.startswith("[") and in_package:
-                    break
-                elif in_package and stripped.startswith("version") and "=" in stripped:
-                    val = stripped.split("=", 1)[1].strip().strip("\"'")
-                    if val and val != "0.0.0":
-                        return (val, "Cargo.toml")
-        except OSError:
-            pass
+        data = _read_toml(cargo_toml)
+        # In a workspace, a package can take the version of the workspace
+        val = data.get("package", {}).get("version")
+        if not isinstance(val, str):
+            val = data.get("workspace", {}).get("package", {}).get("version")
+        if isinstance(val, str) and val != "0.0.0":
+            return (val, "Cargo.toml")
 
     # 5. mix.exs (Elixir)
     mix_exs = project_root / "mix.exs"

@@ -41,6 +41,11 @@ _CC_SECTIONS: dict[str, tuple[str, str]] = {
     "ci":       ("⚙️", "CI/CD"),
     "chore":    ("🔧", "Chores"),
     "revert":   ("⏪", "Reverts"),
+    # Not commit types: the other headings of Keep a Changelog
+    "changed":    ("🔄", "Changed"),
+    "deprecated": ("⏳", "Deprecated"),
+    "removed":    ("🗑️", "Removed"),
+    "security":   ("🔒", "Security"),
 }
 
 # Canonical type normalization — aliases → primary key
@@ -54,6 +59,10 @@ _TYPE_NORMALIZE: dict[str, str] = {
 # Section rendering order (determines the order in CHANGELOG.md)
 SECTION_ORDER: list[str] = [
     "feat",
+    "changed",
+    "deprecated",
+    "removed",
+    "security",
     "fix",
     "perf",
     "refactor",
@@ -79,6 +88,9 @@ _BUMP_IMPACT: dict[str, str] = {
     "ci":       "patch",
     "chore":    "patch",
     "revert":   "patch",
+    "changed":    "minor",
+    "deprecated": "minor",
+    "removed":    "minor",
 }
 
 # Default section for unrecognized types

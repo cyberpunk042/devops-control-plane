@@ -21,6 +21,7 @@ from devops_control_plane.core.engine.executor import _resolve_stack
 from devops_control_plane.core.models.project import Project
 from devops_control_plane.core.services.audit_helpers import make_auditor
 from devops_control_plane.core.services.detection import match_stack
+from devops_control_plane.core.services.text_file import read_text, replace_text
 from devops_control_plane.core.services.vault.env_ops import read_active_env
 
 _audit = make_auditor("config")
@@ -127,8 +128,7 @@ def _set_value(text: str, key: str, index: int, name: str, value: str) -> str:
 
 def _read(config_path: Path) -> tuple[str, dict[str, Any], Project]:
     project = load_project(config_path)  # says what is wrong with the file
-    with config_path.open(encoding="utf-8", newline="") as file:
-        text = file.read()
+    text = read_text(config_path)
     return text, yaml.safe_load(text), project
 
 
@@ -145,16 +145,7 @@ def _write(config_path: Path, before: str, after: str, expected: dict[str, Any])
         )
     if "\r\n" in before:
         after = after.replace("\r\n", "\n").replace("\n", "\r\n")
-    # The new file takes the place of the old one in one step, and keeps its permissions
-    target = config_path.resolve()
-    temporary = target.with_name(f".{target.name}.{os.getpid()}.tmp")
-    try:
-        with temporary.open("w", encoding="utf-8", newline="") as file:
-            file.write(after)
-        temporary.chmod(target.stat().st_mode & 0o777)
-        temporary.replace(target)
-    finally:
-        temporary.unlink(missing_ok=True)
+    replace_text(config_path, after)
 
 
 def _items(data: dict[str, Any], key: str) -> list[dict[str, Any]]:

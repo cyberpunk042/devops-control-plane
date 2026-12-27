@@ -14,6 +14,9 @@ from pathlib import Path
 # ═══════════════════════════════════════════════════════════════════
 
 
+_GENERATED_NOTE = "> Generated from git history"
+
+
 def generate_changelog(
     project_root: Path,
     *,
@@ -30,6 +33,10 @@ def generate_changelog(
         }
     """
     from devops_control_plane.core.models.template import GeneratedFile
+
+    # A changelog that was written by hand is never replaced
+    path = project_root / "CHANGELOG.md"
+    generated = path.is_file() and _GENERATED_NOTE in path.read_text(encoding="utf-8", errors="ignore")
 
     cmd = ["git", "log", f"--max-count={max_commits}", "--format=%H|%ai|%s|%an"]
     if since:
@@ -52,7 +59,7 @@ def generate_changelog(
     lines = [
         "# Changelog",
         "",
-        f"> Generated from git history ({max_commits} most recent commits)",
+        f"{_GENERATED_NOTE} ({max_commits} most recent commits)",
         "",
     ]
 
@@ -86,7 +93,7 @@ def generate_changelog(
     file_data = GeneratedFile(
         path="CHANGELOG.md",
         content=content,
-        overwrite=True,
+        overwrite=generated,
         reason=f"Generated changelog from {commit_count} commits",
     )
 

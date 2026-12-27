@@ -132,6 +132,7 @@
     // State for the commit modal
     let _commitDiffData = null;
     let _commitActivePath = null;
+    let _commitChangelog = { exists: false, headings: {} };
     let _commitOnDone = null;      // callback for gitSync flow
 
     /**
@@ -157,8 +158,12 @@
         });
 
         try {
-            const diffData = await api('/git/diff');
+            const [diffData, changelog] = await Promise.all([
+                api('/git/diff'),
+                api('/changelog').catch(() => ({ exists: false, headings: {} })),
+            ]);
             _commitDiffData = diffData;
+            _commitChangelog = changelog;
 
             if (!diffData.files || diffData.files.length === 0) {
                 const body = document.querySelector('.modal-body');
@@ -240,6 +245,10 @@
                     oninput="_ccUpdateMsg()"></textarea>
             </div>
             <div class="git-cc-msg-preview" id="git-cc-msg-preview"></div>
+            <label class="git-cc-breaking-label" style="align-self:flex-start">
+                <input type="checkbox" id="git-cc-changelog" ${_commitChangelog.exists ? 'checked' : ''} onchange="_ccUpdateMsg()">
+                <span>📋 ${_commitChangelog.exists ? 'Add to CHANGELOG.md' : 'Start a CHANGELOG.md with it'}</span>
+            </label>
             <div class="git-cc-changelog-preview" id="git-cc-changelog-preview"></div>
             <div class="git-cc-hint">
                 <span>💡</span>
@@ -365,7 +374,8 @@
 
     function _updateChangelogPreview(type, scope, desc, breaking, bodyText) {
         const container = document.getElementById('git-cc-changelog-preview');
-        if (!container || !desc) {
+        const wanted = document.getElementById('git-cc-changelog')?.checked;
+        if (!container || !desc || !wanted) {
             if (container) container.style.display = 'none';
             return;
         }
@@ -390,12 +400,7 @@
         }
 
         // Section label
-        const sections = {
-            feat: '✨ Features', fix: '🐛 Bug Fixes', docs: '📝 Documentation',
-            style: '🎨 Style', refactor: '♻️ Refactoring', perf: '⚡ Performance',
-            test: '🧪 Tests', build: '📦 Build', ci: '⚙️ CI/CD', chore: '🔧 Chores',
-        };
-        const sectionLabel = sections[type] || '📋 Other Changes';
+        const sectionLabel = esc(_commitChangelog.headings[type] || '');
 
         container.style.display = 'block';
         if (_changelogEntryEditing) {
@@ -474,7 +479,10 @@
         if (btn) { btn.disabled = true; btn.textContent = 'Committing…'; }
 
         // Build payload
-        const payload = { message: commitMessage, files };
+        const payload = {
+            message: commitMessage, files,
+            skip_changelog: !document.getElementById('git-cc-changelog')?.checked,
+        };
         if (_changelogEntryCustom) {
             payload.changelog_entry = _changelogEntryCustom;
         }
@@ -488,6 +496,7 @@
             modalClose();
             const changelogNote = data.changelog_updated ? ' 📋' : '';
             toast(`Committed ${data.hash}: ${fullMsg}${changelogNote}`, 'success');
+            if (data.changelog_error) toast(`Not added to CHANGELOG.md: ${data.changelog_error}`, 'warning');
             cardInvalidate('git');
             await loadGitCard();
             if (_commitOnDone) _commitOnDone();

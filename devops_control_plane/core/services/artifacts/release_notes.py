@@ -1,5 +1,5 @@
 """
-Release notes generation from git log.
+Release notes: what CHANGELOG.md says of the version, or else the git log.
 
 Groups commits by conventional commit prefix:
   feat: → ✨ Features
@@ -37,7 +37,7 @@ def generate_release_notes(
     version: str,
     since_tag: str | None = None,
 ) -> str:
-    """Generate release notes from git log.
+    """Release notes of a version, from CHANGELOG.md or else from the git log.
 
     Args:
         project_root: Project root.
@@ -48,6 +48,9 @@ def generate_release_notes(
     Returns:
         Markdown-formatted release notes.
     """
+    if since_tag is None and (notes := _from_changelog(project_root, version)):
+        return notes
+
     # Find the range
     if since_tag is None:
         since_tag = _find_last_tag(project_root)
@@ -113,6 +116,17 @@ def generate_release_notes(
         lines.append(f"*{total} commit{'s' if total != 1 else ''}*")
 
     return "\n".join(lines)
+
+
+def _from_changelog(project_root: Path, version: str) -> str:
+    from devops_control_plane.core.services.changelog.engine import ChangelogError, load_changelog
+
+    try:
+        changelog = load_changelog(project_root)
+    except ChangelogError:
+        return ""
+    section = changelog.section(version) if changelog else None
+    return changelog.body(section) + "\n" if changelog and section and section.entries else ""
 
 
 def _find_last_tag(project_root: Path) -> str | None:

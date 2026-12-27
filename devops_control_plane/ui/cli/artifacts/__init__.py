@@ -254,7 +254,7 @@ def build(ctx: click.Context, names: tuple[str, ...], as_json: bool) -> None:
 @click.option("--version", default="", help="Version (default: the project's).")
 @click.option("--tag", default="", help="Tag of the GitHub release (default: v<version>).")
 @click.option("--notes", default=None,
-              help="Notes of the GitHub release (default: written from the commits).")
+              help="Notes of the GitHub release (default: from CHANGELOG.md, or the commits).")
 @click.option("--file", "only", multiple=True, help="Publish only this file. Repeatable.")
 @click.option("--yes", "-y", is_flag=True, help="Don't ask.")
 @click.pass_context
