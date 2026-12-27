@@ -30,6 +30,7 @@ import re
 import shutil
 import subprocess
 from collections.abc import Generator
+from functools import partial
 from pathlib import Path
 
 from devops_control_plane.core.config.source_layout import source_dir
@@ -47,6 +48,7 @@ from .docusaurus_transforms import (
     escape_jsx_angles,
     rewrite_links,
 )
+from .page_links import PageLinks, PageOrigins
 from .template_engine import (
     FEATURES,
     TEMPLATES_DIR,
@@ -144,6 +146,7 @@ class DocusaurusBuilder(PageBuilder):
         if docs_dir.exists():
             shutil.rmtree(docs_dir)
         docs_dir.mkdir(parents=True)
+        origins = PageOrigins(workspace, workspace.parent.parent)
 
         yield f"Source: {source}"
 
@@ -172,6 +175,7 @@ class DocusaurusBuilder(PageBuilder):
                 # Copy file
                 dst_file.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(str(src_file), str(dst_file))
+                origins.add(dst_file, src_file)
                 file_count += 1
 
             yield f"Copied {file_count} files (skipped {skip_count} hidden)"
@@ -270,6 +274,7 @@ class DocusaurusBuilder(PageBuilder):
                             dst = dest_dir / f["name"]
                             if src.is_file():
                                 shutil.copy2(str(src), str(dst))
+                                origins.add(dst, src)
                                 sf_count += 1
                         for child in node.get("children", []):
                             _copy_tree_files(child, dest_dir / child["name"])
@@ -319,6 +324,8 @@ class DocusaurusBuilder(PageBuilder):
         except Exception as e:
             yield f"⚠️ Smart folder staging skipped: {e}"
 
+        origins.save()
+
     # ── Stage 2: Transform ───────────────────────────────────────────
 
     def _stage_transform(self, segment: SegmentConfig, workspace: Path) -> LogStream:
@@ -328,6 +335,9 @@ class DocusaurusBuilder(PageBuilder):
             raise RuntimeError("Source files not found — run 'source' stage first")
 
         base_url = segment.config.get("base_url", "")
+        links = PageLinks(
+            workspace, workspace.parent.parent, self._detect_repo_url(segment),
+        )
         transformed = 0
         skipped = 0
 
@@ -339,7 +349,10 @@ class DocusaurusBuilder(PageBuilder):
             # Apply transforms
             content = convert_admonitions(content)
             content = enrich_frontmatter(content, md_file)
-            content = rewrite_links(content, segment.path, base_url)
+            page = md_file.relative_to(docs_dir).as_posix()
+            content = rewrite_links(
+                content, segment.path, base_url, partial(links.resolve, page),
+            )
             content = escape_jsx_angles(content)
 
             # Write as .mdx
@@ -497,6 +510,12 @@ class DocusaurusBuilder(PageBuilder):
         css_content = build_custom_css(user_css)
         (css_dir / "custom.css").write_text(css_content, encoding="utf-8")
         yield "Generated src/css/custom.css"
+
+        # ── 5a. Icon, unless the project has put its own there ──
+        icon = workspace / "static" / "img" / "favicon.ico"
+        if not icon.exists():
+            icon.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(TEMPLATES_DIR / "static" / "img" / "favicon.ico", icon)
 
 
         # ── 5b. Google Translate components ──
@@ -777,6 +796,8 @@ class DocusaurusBuilder(PageBuilder):
                 url = result.stdout.strip()
                 if url.startswith("git@"):
                     url = url.replace(":", "/").replace("git@", "https://")
+                # This is published: leave out any name or token used to clone
+                url = re.sub(r"^(https?://)[^/@]*@", r"\1", url)
                 if url.endswith(".git"):
                     url = url[:-4]
                 return url

@@ -11,6 +11,7 @@ Converts Markdown content to Docusaurus-compatible MDX:
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 
@@ -86,19 +87,41 @@ def enrich_frontmatter(content: str, filepath: Path) -> str:
     return f"---\n{fm_block}\n---\n\n{content}"
 
 
-def rewrite_links(content: str, segment_path: str, base_url: str) -> str:
-    """Rewrite .md links to .mdx for Docusaurus internal linking."""
-    def _replace(m: re.Match[str]) -> str:
-        text = m.group(1)
-        url = m.group(2)
-        if url.startswith(("http://", "https://", "#", "/")):
-            return m.group(0)
-        page, hash_, section = url.partition("#")
-        if page.endswith(".md"):
-            url = f"{page}x{hash_}{section}"
-        return f"[{text}]({url})"
+# Code is matched first, so that the links in it are left alone
+_CODE_OR_LINK = re.compile(
+    r"^[ \t]*(?P<fence>`{3,}|~{3,}).*?(?:^[ \t]*(?P=fence)[`~]*[ \t]*$|\Z)"
+    r"|(?P<ticks>(?<!`)`+(?!`)).*?(?<!`)(?P=ticks)(?!`)"
+    r"|(?P<image>!?)\[(?P<text>(?:[^\[\]]|\[[^\[\]]*\](?:\([^)]*\))?)*)\]"
+    r"\((?P<url>[^)\s]+)(?P<title>[^)]*)\)",
+    re.MULTILINE | re.DOTALL,
+)
 
-    return re.compile(r"\[([^\]]*)\]\(([^)]+)\)").sub(_replace, content)
+
+def rewrite_links(
+    content: str,
+    segment_path: str,
+    base_url: str,
+    resolve: Callable[[str], str | None] | None = None,
+) -> str:
+    """Rewrite .md links to .mdx for Docusaurus internal linking.
+
+    Args:
+        content: Markdown of a page.
+        segment_path: Path of the segment.
+        base_url: Address of the segment.
+        resolve: Gives the new target of a relative path, or None to keep it.
+    """
+    def _replace(m: re.Match[str]) -> str:
+        url = m["url"]
+        if url is None or m["image"] or re.match(r"[a-zA-Z][\w+.-]*:|[#/<]", url):
+            return m[0]
+        page, hash_, section = url.partition("#")
+        target = resolve(page) if resolve else None
+        if target is None:
+            target = f"{page}x" if page.endswith(".md") else page
+        return f"[{m['text']}]({target}{hash_}{section}{m['title']})"
+
+    return _CODE_OR_LINK.sub(_replace, content)
 
 
 def escape_jsx_angles(content: str) -> str:

@@ -58,6 +58,9 @@ pages:
 The control plane writes the builder's configuration file for you, in `.pages/<name>/`. Settings it
 doesn't know go in a raw override: `mkdocs`, `hugo_extra` or `conf_extra`.
 
+With `docusaurus`, a relative link to another page of the segment goes to that page, and a link to any
+other file of the repository opens it on GitHub.
+
 Builds run in stages:
 
 | Builder | Stages |
