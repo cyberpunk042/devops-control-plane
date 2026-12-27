@@ -151,6 +151,7 @@ def _iter_files(root: Path) -> list[Path]:
             d for d in dirnames
             if d not in _SKIP_DIRS
             and not os.path.exists(os.path.join(dirpath, d, "pyvenv.cfg"))  # virtual environment
+            and not os.path.exists(os.path.join(dirpath, d, "CACHEDIR.TAG"))  # cargo's target/
         ]
         result.extend(Path(dirpath) / name for name in filenames)
     return result
