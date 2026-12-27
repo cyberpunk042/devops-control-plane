@@ -12,6 +12,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   part of the site open them on GitHub. Links in code examples are left as written
 - Docusaurus sites have an icon
 - A name or token in the address of the git remote is no longer copied into the site
+- `security scan` checks hidden folders such as `.github` and `.vscode`, and hidden files in the
+  dashboard too
+- `k8s status` and `k8s validate` no longer crash on a manifest with an empty field, such as `metadata:`
+- `pages build`, `merge`, `deploy` and `ci` exit with an error when they fail with `--json` too
+- `posture invalidate` works without the dashboard
+- Projects with only a `Pipfile` are installed with pipenv. With only a `setup.cfg`, the error says what
+  to add
+- `POST /api/vault/import` restores files that aren't text, and reports the variables it removes as
+  `removed` instead of `kept`
+- The `Dockerfile` builds, and runs the dashboard for the project mounted in `/project`
+
+### Added
+- `vault import`, to restore a copy made with `vault export`
 
 ## [0.2.0b3] - 2026-12-27
 

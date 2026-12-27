@@ -26,7 +26,7 @@ Jenkinsfile
 # ── Documentation ───────────────────────────────────────────────
 docs/
 *.md
-LICENSE
+!README.md
 
 # ── Python ──────────────────────────────────────────────────────
 __pycache__

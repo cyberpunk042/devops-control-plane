@@ -32,12 +32,22 @@ def _python_ci_job(version_matrix: list[str] | None = None) -> str:
         with:
           python-version: ${{{{ matrix.python-version }}}}
           cache: pip
+          cache-dependency-path: |
+            **/requirements*.txt
+            **/pyproject.toml
+            **/setup.*
+            **/Pipfile*
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          if [ -f requirements.txt ] && [ ! -f setup.py ] && ! grep -qsE '^[[](project|build-system|tool.poetry)' pyproject.toml; then
+          if [ -f setup.py ] || grep -qsE '^[[](project|build-system|tool.poetry)' pyproject.toml; then
+            pip install -e ".[dev]" 2>/dev/null || pip install -e .
+          elif [ -f requirements.txt ]; then
             pip install -r requirements.txt
+          elif [ -f Pipfile ]; then
+            pip install pipenv
+            pipenv install --system --dev
           else
             pip install -e ".[dev]" 2>/dev/null || pip install -e .
           fi

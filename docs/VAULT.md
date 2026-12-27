@@ -36,8 +36,9 @@ controlplane vault unlock .env           # restore it
 To back up your secrets or move them to another machine, copy `.env.vault`: it is encrypted, and
 opens with the same passphrase.
 
-`controlplane vault export .env` saves a copy with a different password, in `.env.export.json`. Only
-the API can restore that one, with `POST /api/vault/import`.
+`controlplane vault export .env` saves a copy with a different password, in `.env.export.json`.
+`controlplane vault import .env.export.json` restores it. It shows which variables change, and asks
+before it replaces a file.
 
 ## Environments
 

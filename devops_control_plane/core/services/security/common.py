@@ -164,7 +164,12 @@ def _patterns_in(content: str) -> list[tuple[str, re.Pattern[str], str, str]]:
 
 
 # Files / dirs to skip during scanning
+# Hidden folders are scanned: .github, .vscode or .circleci can hold secrets.
+# These only hold caches, installed packages or generated files.
 _SKIP_DIRS = frozenset({
+    ".hg", ".svn", ".nox", ".hypothesis", ".cache", ".direnv", ".state",
+    ".next", ".nuxt", ".svelte-kit", ".docusaurus", ".turbo", ".parcel-cache",
+    ".gradle", ".yarn", ".pnpm-store", ".bundle", ".serverless",
     ".git", ".venv", "venv", "node_modules", "__pycache__",
     ".mypy_cache", ".ruff_cache", ".pytest_cache", ".tox",
     "dist", "build", ".eggs", ".terraform", ".pages",

@@ -429,25 +429,42 @@ def _npm_list(project_root: Path) -> dict:
 # ═══════════════════════════════════════════════════════════════════
 
 
-def _pip_target(project_root: Path) -> list[str]:
-    """What pip should install: the project itself, or its requirements.txt.
+def _python_install_cmd(project_root: Path, *, upgrade: bool = False) -> list[str]:
+    """Command that installs a Python project: itself, or the dependencies it lists.
 
     A pyproject.toml that only holds tool settings doesn't make a package: pip
     would install an empty "UNKNOWN" one, skip the requirements and succeed.
+
+    Raises:
+        ValueError: If the project can't be installed as it is.
     """
-    if not (project_root / "requirements.txt").is_file():
-        return ["-e", "."]
-    if (project_root / "setup.py").is_file():
-        return ["-e", "."]
+    def has(name: str) -> bool:
+        return (project_root / name).is_file()
+
     try:
         pyproject = (project_root / "pyproject.toml").read_text(
             encoding="utf-8", errors="ignore",
         )
     except OSError:
         pyproject = ""
-    if re.search(r"^\[(project|build-system|tool\.poetry)", pyproject, re.MULTILINE):
-        return ["-e", "."]
-    return ["-r", "requirements.txt"]
+    is_package = has("setup.py") or re.search(
+        r"^\[(project|build-system|tool\.poetry)", pyproject, re.MULTILINE,
+    )
+
+    target = ["-e", "."]
+    if not is_package:
+        if has("requirements.txt"):
+            target = ["-r", "requirements.txt"]
+        elif has("Pipfile"):
+            if not shutil.which("pipenv"):
+                raise ValueError("This project has a Pipfile: install pipenv first")
+            return ["pipenv", "update" if upgrade else "install"]
+        elif has("setup.cfg") and not has("pyproject.toml"):
+            raise ValueError(
+                "setup.cfg alone can't be installed. "
+                "Add a pyproject.toml with a [build-system] section."
+            )
+    return _pip_cmd("install", *(["--upgrade"] if upgrade else []), *target)
 
 
 def package_install(project_root: Path, *, manager: str | None = None) -> dict:
@@ -466,7 +483,6 @@ def package_install(project_root: Path, *, manager: str | None = None) -> dict:
         return {"error": f"{manager} not available"}
 
     cmd_map = {
-        "pip": _pip_cmd("install", *_pip_target(project_root)),
         "npm": ["npm", "ci"],
         "go": ["go", "mod", "download"],
         "cargo": ["cargo", "fetch"],
@@ -476,6 +492,11 @@ def package_install(project_root: Path, *, manager: str | None = None) -> dict:
         "bundler": ["bundle", "install"],
     }
 
+    if manager == "pip":
+        try:
+            cmd_map["pip"] = _python_install_cmd(project_root)
+        except ValueError as e:
+            return {"error": str(e)}
     cmd = cmd_map.get(manager)
     if not cmd:
         return {"error": f"Install not implemented for {spec['name']}"}
@@ -515,7 +536,10 @@ def package_update(
         if package:
             cmd = _pip_cmd("install", "--upgrade", package)
         else:
-            cmd = _pip_cmd("install", "--upgrade", *_pip_target(project_root))
+            try:
+                cmd = _python_install_cmd(project_root, upgrade=True)
+            except ValueError as e:
+                return {"error": str(e)}
     elif manager == "npm":
         cmd = ["npm", "update", package] if package else ["npm", "update"]
     elif manager == "go":

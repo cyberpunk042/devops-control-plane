@@ -149,12 +149,10 @@ def import_vault_file(
     except Exception as e:
         raise ValueError("Wrong password or corrupted vault file") from e
 
-    new_content = plaintext.decode("utf-8")
-
     # Diff against current file if it's an .env
     changes: list[dict] = []
     if target_path.name == ".env":
-        new_env = _parse_env_lines(new_content)
+        new_env = _parse_env_lines(plaintext.decode("utf-8"))
         current_env = {}
         if target_path.exists():
             current_env = _parse_env_lines(target_path.read_text("utf-8"))
@@ -167,10 +165,10 @@ def import_vault_file(
                 action = "unchanged" if new_env[k] == current_env[k] else "changed"
                 changes.append({"key": k, "action": action})
             else:
-                changes.append({"key": k, "action": "kept"})
+                changes.append({"key": k, "action": "removed"})
 
     if not dry_run:
-        target_path.write_text(new_content, encoding="utf-8")
+        target_path.write_bytes(plaintext)  # keys and certificates aren't always text
         logger.info("Vault imported — written to %s", target_path.name)
         _audit(
             "📥 Vault Imported",
@@ -183,7 +181,7 @@ def import_vault_file(
     return {
         "success": True,
         "changes": changes,
-        "size": len(new_content),
+        "size": len(plaintext),
     }
 
 

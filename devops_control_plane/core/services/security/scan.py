@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import fnmatch
 import logging
+import os
 from pathlib import Path
 
 from devops_control_plane.core.services.audit_helpers import make_auditor
@@ -127,33 +128,18 @@ def scan_secrets(
 
 
 def _iter_files(root: Path) -> list[Path]:
-    """List the files under root.
+    """List the files under root, hidden ones included.
 
-    Uses ScanView when available (O(1) lookup).  Falls back to
-    os.walk with directory pruning.
+    The dashboard's file index isn't used: it leaves hidden files out.
     """
-    from devops_control_plane.core.services.mediator.registrations.index import get_scan_view
-    view = get_scan_view()
-
-    if view is not None:
-        # ScanView path: all files already indexed
-        return [root / p for p in view._scan]
-
-    import os
-
     result: list[Path] = []
-    try:
-        for dirpath, dirnames, filenames in os.walk(root):
-            # Prune skip directories IN-PLACE
-            dirnames[:] = [
-                d for d in dirnames
-                if d not in _SKIP_DIRS and not d.startswith(".")
-            ]
-            for fname in filenames:
-                fpath = Path(dirpath) / fname
-                result.append(fpath)
-    except PermissionError:
-        pass
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [
+            d for d in dirnames
+            if d not in _SKIP_DIRS
+            and not os.path.exists(os.path.join(dirpath, d, "pyvenv.cfg"))  # virtual environment
+        ]
+        result.extend(Path(dirpath) / name for name in filenames)
     return result
 
 
@@ -187,24 +173,7 @@ def detect_sensitive_files(project_root: Path) -> dict:
             gitignore_content = gitignore_path.read_text(encoding="utf-8")
 
     # Collect all project files once for pattern matching
-    from devops_control_plane.core.services.mediator.registrations.index import get_scan_view
-    view = get_scan_view()
-
-    all_files: list[tuple[Path, str]] = []  # (path, rel_path)
-    if view is not None:
-        for rel in view._scan:
-            all_files.append((project_root / rel, rel))
-    else:
-        import os
-        for dirpath, dirnames, filenames in os.walk(project_root):
-            dirnames[:] = [
-                d for d in dirnames
-                if d not in _SKIP_DIRS and not d.startswith(".")
-            ]
-            for fname in filenames:
-                fpath = Path(dirpath) / fname
-                rel = str(fpath.relative_to(project_root))
-                all_files.append((fpath, rel))
+    all_files = [(path, str(path.relative_to(project_root))) for path in _iter_files(project_root)]
 
     for pattern_idx, (pattern, description) in enumerate(_sensitive_patterns()):
         # ── Yield checkpoint — release GIL for web requests ──

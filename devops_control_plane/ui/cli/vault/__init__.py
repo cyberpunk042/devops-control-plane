@@ -5,7 +5,7 @@ Thin wrappers over ``devops_control_plane.core.services.vault``, ``vault_io``,
 and ``vault_env_ops``.
 
 Sub-modules:
-    crypto.py   — lock, unlock, status, export
+    crypto.py   — lock, unlock, status, export, import
     detect.py   — detect secret files
     env_mgmt.py — keys, templates, create, add/update/delete key, activate
 """

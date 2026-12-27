@@ -25,11 +25,15 @@ detection:
 capabilities:
   - name: install
     adapter: shell
-    # requirements.txt is for projects that are not packages themselves
+    # Dependency files are for projects that are not packages themselves
     command: >-
-      if [ -f requirements.txt ] && [ ! -f setup.py ]
-      && ! grep -qsE '^[[](project|build-system|tool.poetry)' pyproject.toml;
-      then pip install -r requirements.txt;
+      if [ -f setup.py ]
+      || grep -qsE '^[[](project|build-system|tool.poetry)' pyproject.toml;
+      then pip install -e '.[dev]';
+      elif [ -f requirements.txt ]; then pip install -r requirements.txt;
+      elif [ -f Pipfile ]; then pipenv install;
+      elif [ -f setup.cfg ] && [ ! -f pyproject.toml ];
+      then echo "setup.cfg alone can't be installed. Add a pyproject.toml with a [build-system] section." >&2; exit 1;
       else pip install -e '.[dev]'; fi
     description: "Install with dev extras"
   - name: serve

@@ -71,3 +71,23 @@ def test_no_command_prints_before_its_json() -> None:
         for line in _prints_before_json(node)
     ]
     assert not found, "Guard these with `if not as_json:`"
+
+
+@pytest.mark.parametrize(("command", "function", "result"), [
+    ("build docs", "build_segment", None),
+    ("merge", "merge_segments", {"segments_merged": [], "errors": ["docs isn't built"]}),
+    ("deploy", "deploy_to_ghpages", {"ok": False, "error": "nothing to deploy"}),
+    ("ci", "generate_ci_workflow", {"ok": False, "error": "no segment"}),
+])
+def test_failed_pages_command_exits_with_an_error(
+    project: Path, monkeypatch, command: str, function: str, result: dict | None,
+) -> None:
+    from devops_control_plane.core.services import pages_engine
+    from devops_control_plane.core.services.pages_builders.base import BuildResult
+
+    failed = result or BuildResult(ok=False, segment="docs", error="broken")
+    monkeypatch.setattr(pages_engine, function, lambda *_, **__: failed)
+    config = ["--config", str(project / "project.yml")]
+    run = CliRunner().invoke(cli, [*config, "pages", *command.split(), "--json"])
+    assert run.exit_code == 1
+    assert isinstance(json.loads(run.stdout), dict)
