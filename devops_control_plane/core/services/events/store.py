@@ -20,6 +20,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
+from devops_control_plane.core.persistence.state_file import make_state_dir
 from devops_control_plane.core.services.events.models import Event
 
 logger = logging.getLogger(__name__)
@@ -33,7 +34,8 @@ class EventStore:
     def __init__(self, state_dir: Path) -> None:
         self._state_dir = state_dir
         self._events_dir = state_dir / "events"
-        self._events_dir.mkdir(parents=True, exist_ok=True)
+        make_state_dir(self._events_dir.parent)
+        self._events_dir.mkdir(exist_ok=True)
 
         self._lock = threading.Lock()
         self._hot: deque[Event] = deque(maxlen=_HOT_MAX)

@@ -48,6 +48,8 @@ from dataclasses import dataclass, fields
 from pathlib import Path
 from typing import Any
 
+from devops_control_plane.core.persistence.state_file import make_state_dir
+
 logger = logging.getLogger(__name__)
 
 # ── Constants ───────────────────────────────────────────────────────
@@ -188,7 +190,8 @@ def persist_node(project_root: Path, node_path: str, data: Any) -> None:
     """
     try:
         sdir = _state_dir(project_root)
-        sdir.mkdir(parents=True, exist_ok=True)
+        make_state_dir(sdir.parent)
+        sdir.mkdir(exist_ok=True)
         fpath = sdir / f"{node_path}.json"
         tmp = fpath.with_suffix(".tmp")
 

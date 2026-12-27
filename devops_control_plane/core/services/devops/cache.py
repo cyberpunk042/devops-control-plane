@@ -15,6 +15,8 @@ import json
 import logging
 from pathlib import Path
 
+from devops_control_plane.core.persistence.state_file import make_state_dir
+
 logger = logging.getLogger(__name__)
 
 _PREFS_FILE = ".state/devops_prefs.json"
@@ -111,7 +113,7 @@ def save_prefs(project_root: Path, prefs: dict) -> dict:
             merged[k] = v
 
     pf = _prefs_path(project_root)
-    pf.parent.mkdir(parents=True, exist_ok=True)
+    make_state_dir(pf.parent)
     pf.write_text(json.dumps(merged, indent=2), encoding="utf-8")
 
     return merged

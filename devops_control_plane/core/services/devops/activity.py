@@ -12,6 +12,8 @@ import logging
 import time
 from pathlib import Path
 
+from devops_control_plane.core.persistence.state_file import make_state_dir
+
 logger = logging.getLogger(__name__)
 
 _ACTIVITY_FILE = ".state/audit_activity.json"
@@ -726,7 +728,7 @@ def record_scan_activity(
         pass
 
     path = _activity_path(project_root)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    make_state_dir(path.parent)
 
     # Load existing
     entries: list[dict] = []
@@ -796,7 +798,7 @@ def record_event(
         entry["after"] = after_state
 
     path = _activity_path(project_root)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    make_state_dir(path.parent)
 
     entries: list[dict] = []
     if path.exists():

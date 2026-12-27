@@ -14,6 +14,8 @@ import tempfile
 import time
 from pathlib import Path
 
+from devops_control_plane.core.persistence.state_file import make_state_dir
+
 logger = logging.getLogger(__name__)
 
 
@@ -315,7 +317,7 @@ def _load_history(project_root: Path) -> list[dict]:
 def _save_history(project_root: Path, history: list[dict]) -> None:
     """Save score history atomically."""
     path = project_root / _HISTORY_FILE
-    path.parent.mkdir(parents=True, exist_ok=True)
+    make_state_dir(path.parent)
 
     # Trim to max
     if len(history) > _MAX_HISTORY:
