@@ -111,7 +111,7 @@ def register_devops(mediator: QueryMediator) -> None:
         posture = security_ops.security_posture(root)
         return {
             "findings": scan.get("findings", []),
-            "finding_count": scan.get("count", 0),
+            "finding_count": len(scan.get("findings", [])),
             "posture": posture,
         }
 

@@ -298,11 +298,16 @@ def activate_env(
         return {"error": f"No .env.{new_name} or .env.{new_name}.vault found"}
 
     # Step 1: Save current .env → .env.<current>
+    from devops_control_plane.core.services.vault.core import name_passphrase
+
     saved_as, backups = "", []
     if current:
         backups.append(_save_active(project_root, current))
     else:
         saved_as = _save_unnamed(project_root, new_name)
+        same = env_path.exists() and any(p.read_bytes() == env_path.read_bytes() for p in target)
+        if saved_as or same:
+            name_passphrase(env_path, saved_as.removeprefix(".env.") or new_name)
 
     # Both versions of the target can't be active: keep the newest, back up the other
     if len(target) == 2:
