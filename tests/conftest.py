@@ -35,6 +35,16 @@ def _no_background_index(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(index_watcher, "start_index_watcher", lambda *_: None)
 
 
+@pytest.fixture(autouse=True)
+def _no_dashboard_password(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep the password of whoever runs the tests out of them."""
+    from devops_control_plane.core.services import web_password
+
+    file = tmp_path_factory.getbasetemp() / "no-password" / "web-password.json"
+    monkeypatch.setattr(web_password, "_file", lambda: file)
+    monkeypatch.delenv(web_password.ENV_VAR, raising=False)
+
+
 @pytest.fixture
 def project_root() -> Path:
     """Return the project root directory."""

@@ -92,6 +92,18 @@ controlplane config env remove staging      # its .env files stay
 With two or more environments, the Secrets tab works with one file each: `.env.staging`,
 `.env.production`. See [Vault and secrets](VAULT.md#environments).
 
+## Time limit
+
+Commands started by `controlplane run`, or by the dashboard's Commands card, are stopped after 5 minutes.
+To change it, in seconds, or `0` for no limit:
+
+```yaml
+run:
+  timeout: 1800
+```
+
+`controlplane run build --timeout 3600` changes it once. Servers and consoles have no limit.
+
 ## Dashboard server
 
 ```yaml
@@ -105,7 +117,7 @@ web:
 These are the defaults. If the port is taken, the server tries the fallback ports in order.
 `controlplane web --port` and `--host` override them.
 
-> Keep `host` on `127.0.0.1`. The dashboard has no login and can run commands.
+> The dashboard can run commands. Keep `host` on `127.0.0.1`, or [set a password](WEB_ADMIN.md#password).
 
 The dashboard refuses requests that come from another website. It answers to `localhost`, to IP
 addresses and to the name in `host`. To open it under another name, such as behind a reverse proxy or
@@ -115,6 +127,19 @@ as a service in Kubernetes, allow that name and restart:
 web:
   allowed_hosts: [dashboard.example.internal]
 ```
+
+## Artifacts
+
+```yaml
+artifacts:
+  targets:
+    - name: bundle
+      builder: script
+      build_cmd: ./bundle.sh
+      output_dir: dist/
+```
+
+`controlplane artifacts add` writes it. See [Artifacts](ARTIFACTS.md).
 
 ## Content
 
@@ -172,10 +197,11 @@ For information only.
 | `.state/` | Last results, audit log, caches | No |
 | `.ledger/` | Working copy of the shared history branch | No |
 | `.pages/` | Site builds | No |
+| `.artifacts/` | Results of artifact builds | No |
 | `*.vault` | Encrypted secret files | Your choice: unreadable without the passphrase |
 | `.env.active` | Name of the active environment | No |
 
-`.state/` ignores itself. The `.env` files written by the control plane are added to `.gitignore`, unless
+`.state/` and `.artifacts/` ignore themselves. The `.env` files written by the control plane are added to `.gitignore`, unless
 a rule covers them already.
 
 Some actions in the dashboard rewrite `project.yml`, for example when you edit a site segment.

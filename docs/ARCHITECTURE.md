@@ -102,7 +102,7 @@ packages have their own README.
 
 ## Security
 
-- The dashboard listens on `127.0.0.1` and has no login. It must not be exposed.
+- The dashboard listens on `127.0.0.1`. A [password](WEB_ADMIN.md#password) is optional, and needed to open it to a network.
 - Secrets are encrypted with AES-256-GCM. Passphrases stay in memory. See [Vault and secrets](VAULT.md).
 - Lists of variables show masked values, on the command line and in the dashboard.
 

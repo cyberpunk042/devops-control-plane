@@ -94,10 +94,11 @@ def create_app(
                 "Factory reset: failed to clear .state/: %s", _exc
             )
 
-    from devops_control_plane.ui.web import request_guard
+    from devops_control_plane.ui.web import login, request_guard
 
     web_settings = _web_settings(app)
     request_guard.install(app, [web_settings.host, *web_settings.allowed_hosts])
+    login.install(app)
 
     _checkpoint("Flask app created")
 
@@ -652,10 +653,18 @@ def run_server(
 
     # Store resolved values for server_status()
     app.config["SERVER_HOST"] = host
+    from devops_control_plane.ui.web import login
+
     app.config["SERVER_PORT"] = resolved_port
 
     # Install signal handlers for graceful shutdown
     install_signal_handlers()
+
+    if not login.is_on() and not login.is_this_computer(host):
+        logger.warning(
+            "Anyone who can reach %s can run commands on this computer: the dashboard has no "
+            "password. Set one with: controlplane config password", host,
+        )
 
     logger.info("Starting web admin on %s:%d", host, resolved_port)
     app.run(

@@ -49,6 +49,11 @@
                 <div class="settings-panel" id="settings-panel">
                     <div class="settings-panel-header">Preferences</div>
                     <div class="settings-panel-body" id="settings-panel-body"></div>
+                    {% if login_is_on %}
+                    <form method="post" action="/api/logout" style="padding:0 var(--space-md) var(--space-md)">
+                        <button class="btn btn-sm btn-secondary" style="width:100%">Log out</button>
+                    </form>
+                    {% endif %}
                 </div>
             </div>
             <div class="notif-trigger" id="notif-trigger"

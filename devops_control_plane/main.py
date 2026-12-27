@@ -239,11 +239,35 @@ def status(ctx: click.Context, as_json: bool) -> None:
 
 @cli.group()
 def config() -> None:
-    """Check project.yml, and change its modules and environments."""
+    """Check and change project.yml, and set the dashboard's password."""
 
 
 config.add_command(config_module)
 config.add_command(config_env)
+
+
+@config.command("password")
+@click.option("--remove", is_flag=True, help="Open the dashboard without a password.")
+def config_password(remove: bool) -> None:
+    """Set the password of your dashboards.
+
+    It's yours, not the project's: it protects every dashboard you start on this
+    computer, and running ones at once. Changing it logs everyone out.
+    """
+    from devops_control_plane.core.services import web_password
+
+    if remove:
+        removed = web_password.remove()
+        click.echo("✅ Password removed" if removed else "There was no password")
+    else:
+        password = click.prompt("New password", hide_input=True, confirmation_prompt=True)
+        try:
+            web_password.save(password)
+        except ValueError as e:
+            raise click.ClickException(str(e)) from e
+        click.secho("✅ The dashboard now asks for this password", fg="green")
+    if web_password.ENV_VAR in os.environ:
+        click.secho(f"⚠️  {web_password.ENV_VAR} is set, and replaces it", fg="yellow")
 
 
 @config.command("check")

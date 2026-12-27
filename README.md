@@ -79,8 +79,8 @@ change `project.yml`.
 
 The [quick start](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/QUICKSTART.md) goes through this step by step.
 
-> The dashboard has no login and can run commands on your machine. It listens on `127.0.0.1` only:
-> don't expose it to a network.
+> The dashboard can run commands on your machine. It listens on `127.0.0.1` only. Before you open it to
+> a network, set a password with `controlplane config password` and use HTTPS.
 
 ## What it does
 
@@ -120,7 +120,7 @@ It uses the tools you already have, such as `git`, `docker` and `pytest`. Your s
 | Project | `init` `detect` `status` `run` `health` `config` `menu` `web` |
 | Code | `testing` `quality` `packages` `security` `audit` `metrics` `posture` |
 | Delivery | `git` `ci` `docker` `k8s` `terraform` `dns` `infra` |
-| Secrets and files | `vault` `secrets` `content` `backup` |
+| Secrets and files | `vault` `secrets` `content` `backup` `artifacts` |
 | Documentation | `docs` `pages` |
 | Automation | `scripts` |
 
