@@ -12,7 +12,7 @@ from devops_control_plane.core.services.security.posture import security_posture
 from devops_control_plane.core.services.security.scan import scan_secrets
 from devops_control_plane.main import cli
 
-AWS_KEY = "AKIA" + "ABCDEFGHIJKLMNOP"
+AWS_KEY = "AKIA" + "Q3ZK7WNB2XH5TJRM"
 
 
 @pytest.fixture()

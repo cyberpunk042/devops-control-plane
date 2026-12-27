@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import logging
 import re
+from itertools import pairwise
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -140,7 +141,7 @@ _SECRET_PATTERNS: list[tuple[str, re.Pattern[str], str, str]] = [
     # Generic password assignment
     (
         "Password Assignment",
-        re.compile(r"""(?i)(?:password|passwd|pwd)\s*[=:]\s*['"][^'"]{6,}['"]"""),
+        re.compile(r"""(?i)(?:password|passwd|pwd)\s*[=:]\s*['"](?![ ]|\$?\{[^}]*\}['"])[^'"]{6,}['"]"""),
         "medium",
         "Hardcoded password value",
     ),
@@ -161,6 +162,44 @@ def _patterns_in(content: str) -> list[tuple[str, re.Pattern[str], str, str]]:
         if (p[0] not in _LONG_VALUE or _LONG_VALUE[p[0]].search(content))
         and p[1].search(content)
     ]
+
+
+# Made-up values, as documentation and tests use them
+_EXAMPLE_WORDS = re.compile(r"example|placeholder|changeme|change_me|dummy|your[_-]|x{6}", re.IGNORECASE)
+_JWT_IO_SIGNATURE = "SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"  # the sample of jwt.io
+_KEY_BODY = re.compile(r"[A-Za-z0-9+/]{40}")
+_KEY_BODY_LINES = 6  # an encrypted key starts with a few header lines
+
+
+def _has_series(value: str, length: int = 6) -> bool:
+    """Whether characters follow each other, as in ABCDEF or 123456."""
+    run = 1
+    for a, b in pairwise(value):
+        run = run + 1 if a.isalnum() and b.isalnum() and ord(b) == ord(a) + 1 else 1
+        if run >= length:
+            return True
+    return False
+
+
+def _is_example(name: str, match: re.Match[str], following: list[str]) -> bool:
+    """Whether what a pattern found can't be a real secret.
+
+    Only the value counts, never the place: a real key in a test is a leak.
+
+    Args:
+        name: Name of the pattern.
+        match: What it found, in its line.
+        following: The lines after that one.
+    """
+    if name == "Private Key Header":
+        rest = [match.string[match.end():], *following[:_KEY_BODY_LINES]]
+        return not any(_KEY_BODY.search(line) for line in rest)
+    value = match.group(0)
+    return (
+        _EXAMPLE_WORDS.search(value) is not None
+        or _has_series(value)
+        or value.endswith(_JWT_IO_SIGNATURE)
+    )
 
 
 # Files / dirs to skip during scanning
