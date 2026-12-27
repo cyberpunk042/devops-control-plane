@@ -47,6 +47,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   project isn't asked for a type-checker, nor checked with Ruff
 - The risk report lists a low number of tests again, and the CI wizard sees stacks that aren't declared in
   `project.yml`
+- Docusaurus sites build without a repository address: the GitHub link is left out
+- The secret scan no longer reports made-up values such as `AKIAIOSFODNN7EXAMPLE`, or a private key header
+  without a key. It says how many it left out. A real key in a test is still reported
+- The health score finds the README and license in any letter case, only asks Python projects for
+  `pyproject.toml`, and asks for a lock file only where one is usual; dependency advice no longer names Python
+  tools in other projects
+- Docker Compose is seen as installed when it is a plugin of Docker, and as missing when only the old
+  `docker-compose` is there, which the dashboard doesn't use
 - Dependencies window: installing or removing packages of another language no longer runs pip
 
 ## [0.2.0b4] - 2026-12-27

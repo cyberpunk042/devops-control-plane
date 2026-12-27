@@ -298,10 +298,10 @@ def _dependency_findings(project_root: Path) -> list[dict]:
             elif "error" in audit and "not installed" not in str(audit.get("error", "")):
                 findings.append(_make_finding(
                     "dependencies", "info",
-                    "Dependency audit tool unavailable",
+                    "Dependencies not checked for vulnerabilities",
                     str(audit.get("error", "Audit command failed")),
                     "package_ops.package_audit",
-                    recommendation="Install pip-audit or npm audit for vulnerability scanning",
+                    recommendation="Run: controlplane packages audit (for details)",
                 ))
         except Exception as e:
             logger.debug("Package audit failed: %s", e)
@@ -336,7 +336,7 @@ def _dependency_findings(project_root: Path) -> list[dict]:
                         title,
                         f"{len(pkgs)} packages have available updates",
                         "package_ops.package_outdated",
-                        recommendation="Update dependencies to fix bugs and security issues. Run: pip install --upgrade <pkg>",
+                        recommendation="Update dependencies to fix bugs and security issues. Run: controlplane packages update",
                         files=pkg_files,
                     ))
         except Exception as e:

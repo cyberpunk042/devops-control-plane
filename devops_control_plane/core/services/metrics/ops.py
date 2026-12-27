@@ -206,6 +206,8 @@ def _probe_packages(project_root: Path) -> dict:
             if pm["has_lock"]:
                 score += 0.2
                 findings.append(f"  Lock file: {', '.join(pm['lock_files'])}")
+            elif pm["id"] in ("maven", "gradle"):
+                score += 0.2  # Their builds don't usually have one
             else:
                 recommendations.append(f"Generate lock file for {pm['name']}")
 
@@ -332,25 +334,30 @@ def _probe_quality(project_root: Path) -> dict:
 
 def _probe_structure(project_root: Path) -> dict:
     """Project structure health: has project.yml? README? .gitignore?"""
+    from devops_control_plane.core.services.detection import detect_stack_names
+
     score = 0.0
     findings: list[str] = []
     recommendations: list[str] = []
 
-    checks = [
-        ("project.yml", 0.3, "Project configuration"),
-        ("README.md", 0.2, "README documentation"),
-        (".gitignore", 0.2, ".gitignore"),
-        ("LICENSE", 0.1, "License file"),
-        ("pyproject.toml", 0.1, "pyproject.toml"),
-        ("Dockerfile", 0.1, "Dockerfile"),
-    ]
+    names = {p.name.lower() for p in project_root.iterdir() if p.is_file()}
 
-    for filename, weight, label in checks:
-        if (project_root / filename).is_file():
+    checks = [
+        ("project.yml", ("project.yml",), 0.3, "Project configuration"),
+        ("README.md", ("readme.md", "readme.rst", "readme.txt", "readme"), 0.2, "README documentation"),
+        (".gitignore", (".gitignore",), 0.2, ".gitignore"),
+        ("LICENSE", ("license", "license.md", "license.txt", "licence", "copying"), 0.1, "License file"),
+    ]
+    if any(stack.split("-")[0] == "python" for stack in detect_stack_names(project_root)):
+        checks.append(("pyproject.toml", ("pyproject.toml",), 0.1, "pyproject.toml"))
+
+    for wanted, accepted, weight, label in checks:
+        if names.intersection(accepted):
             score += weight
             findings.append(f"✓ {label}")
         else:
-            recommendations.append(f"Add {filename}")
+            recommendations.append(f"Add {wanted}")
+    score /= sum(weight for _, _, weight, _ in checks)
 
     return {"score": min(1.0, score), "findings": findings, "recommendations": recommendations}
 

@@ -233,7 +233,7 @@ def security_posture(project_root: Path) -> dict:
         if "error" in result:
             score = 0.5
             details = f"Audit unavailable: {result['error']}"
-            recs = ["Install audit tool (e.g. pip install pip-audit)"]
+            recs = []
         elif not result.get("available"):
             score = 0.5
             details = "Audit tool not installed"
