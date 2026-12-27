@@ -7,17 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0b4] - 2026-12-27
+
 ### Security
 - **While the dashboard was open, a page on any other website could use it: run commands, change
   files, and read secrets.** It now refuses requests from other sites. All earlier versions are affected
 - The dashboard only answers to `localhost`, IP addresses and the name in `web.host`. To open it under
   another name, add it to the new `web.allowed_hosts`
+- A name or token in the address of the git remote is no longer copied into Docusaurus sites
 
 ### Fixed
 - Docusaurus sites: links to a folder's README work in smart folders, and links to files that aren't
   part of the site open them on GitHub. Links in code examples are left as written
 - Docusaurus sites have an icon
-- A name or token in the address of the git remote is no longer copied into the site
 - `security scan` checks hidden folders such as `.github` and `.vscode`, and hidden files in the
   dashboard too
 - `k8s status` and `k8s validate` no longer crash on a manifest with an empty field, such as `metadata:`
