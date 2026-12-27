@@ -36,6 +36,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   when there is a `mkdocs.yml`, and `run lint` works on Markdown
 
 ### Security
+- A Markdown file, such as the README of a project you didn't write, could run scripts in the dashboard and
+  read your secrets. So could a file with a crafted name, once clicked. Both are now shown as plain content
+- HTML and SVG files opened from the **Content** tab no longer run as a part of the dashboard
+- The dashboard's requests to check an `.env` file or to run a test only accept files of the project
+- `marked` now comes with the package, and the libraries still downloaded are checked against a checksum
 - `.env.<name>`, `.env.active`, backups and `.state/` are kept out of git as they are written. In a project
   that only ignored `.env`, the next `controlplane git commit` included them. If you use environments,
   check with `git ls-files '.env*' .state .backup` that none was committed
@@ -46,6 +51,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `vault keys` and `infra env` hide values shorter than 12 characters entirely
 
 ### Fixed
+- An audit waiting to be saved was lost when git couldn't save it, for example without a name and an email,
+  and the dashboard said nothing. It now stays, and the dashboard says why or asks for the name
+- Files whose name has an apostrophe open in the dashboard
+- A mistake in `project.yml` shows a message instead of a Python traceback, in JSON with `--json`, and the
+  dashboard shows it too. `modules:` or `environments:` with nothing after it is accepted
+- Files and the debug data can be read and edited without internet access, in a plain text box
+- Buttons that did nothing: **Close Test Browser**, the workflow button of the Pages card, **Install
+  git-filter-repo**, **View templates** and **Dispatch All**
+- The chat's sync window no longer says "undefined ahead"
+- `scripts info`, `content inspect` and `pages` print errors as JSON with `--json`
 - Adding an entry or committing from the dashboard erased what `CHANGELOG.md` had under headings such as
   `### Added`. The file is no longer written again as a whole
 - Saving in the dashboard, from the setup wizard to site segments, no longer erases the comments and the
