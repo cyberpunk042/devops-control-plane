@@ -71,6 +71,8 @@ def test_coverage(project_root: Path) -> dict:
     """
     python = project_python(project_root) or "python3"
 
+    problem = "No coverage data"
+
     # Try pytest-cov first (most common for Python projects)
     try:
         result = subprocess.run(
@@ -83,6 +85,12 @@ def test_coverage(project_root: Path) -> dict:
         )
 
         output = result.stdout + result.stderr
+        if "No module named pytest" in output:
+            problem = "pytest isn't installed in this project's Python"
+        elif "unrecognized arguments: --cov" in output:
+            problem = "pytest-cov isn't installed. Add it to this project's Python: pip install pytest-cov"
+        else:
+            problem = output.strip()[-2000:] or problem
         if result.returncode in (0, 1) and "TOTAL" in output:
             parsed = _parse_coverage_output(output)
             parsed["tool"] = "pytest-cov"
@@ -96,8 +104,10 @@ def test_coverage(project_root: Path) -> dict:
             )
             return parsed
 
-    except (subprocess.TimeoutExpired, FileNotFoundError):
-        pass
+    except subprocess.TimeoutExpired:
+        problem = "The tests took more than 2 minutes"
+    except FileNotFoundError:
+        problem = "Python not found"
 
     # Try coverage.py report (if .coverage file exists)
     coverage_file = project_root / ".coverage"
@@ -132,7 +142,7 @@ def test_coverage(project_root: Path) -> dict:
         "tool": None,
         "coverage_percent": None,
         "files": [],
-        "output": "No coverage data available. Run tests with --cov first.",
+        "output": problem,
     }
 
 
