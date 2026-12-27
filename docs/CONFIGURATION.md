@@ -204,5 +204,6 @@ For information only.
 `.state/` and `.artifacts/` ignore themselves. The `.env` files written by the control plane are added to `.gitignore`, unless
 a rule covers them already.
 
-Some actions in the dashboard rewrite `project.yml`, for example when you edit a site segment.
-Comments you added are then lost.
+What you save in the dashboard only changes the values concerned in `project.yml`: your comments and
+layout stay. YAML aliases (`*name`) are the exception. A file that uses them may be written again, and then
+only keeps the comments at its top.
