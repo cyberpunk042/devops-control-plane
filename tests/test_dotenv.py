@@ -80,6 +80,7 @@ def test_push_uses_the_environment_and_skips_local_only(
             calls.append((cmd, kwargs.get("input")))
         return subprocess.CompletedProcess(cmd, 0, "", "")
 
+    monkeypatch.delenv("GITHUB_REPOSITORY", raising=False)  # set by GitHub Actions
     monkeypatch.setattr(gh_ops.shutil, "which", lambda _: "/usr/bin/gh")
     monkeypatch.setattr(gh_ops.subprocess, "run", run)
     gh_ops.push_secrets(
