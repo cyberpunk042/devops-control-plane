@@ -224,6 +224,9 @@ def _probe_packages(project_root: Path) -> dict:
                     score += 0.1
                     findings.append(f"{count} outdated packages")
                     recommendations.append("Run: controlplane packages outdated")
+            else:
+                score += 0.1  # Couldn't check, give partial credit
+                findings.append("Outdated packages not checked")
         except Exception:
             score += 0.1  # Couldn't check, give partial credit
 

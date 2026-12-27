@@ -25,6 +25,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   any of its four names, instead of writing a second one that Docker Compose ignores
 - `docker generate compose` gives each service its own port and image, sets `NODE_ENV` for Node only, and
   leaves out documentation and libraries
+- `quality check`, `lint`, `typecheck`, `test` and `format` exit with an error when a check fails, with
+  `--json` too, so scripts and CI notice
+- `packages outdated` and `packages audit` report a check that couldn't be done, instead of "All packages up
+  to date" or "No vulnerabilities". `cargo outdated` works in workspaces, and `npm audit` no longer counts
+  each vulnerability twice
+- `docs links` checks every Markdown file instead of the first 100. It understands links with a title,
+  spaces or parentheses, HTML anchors and repeated headings, skips examples in code, and lists links to
+  other repositories separately
 - Dependencies window: installing or removing packages of another language no longer runs pip
 
 ## [0.2.0b4] - 2026-12-27

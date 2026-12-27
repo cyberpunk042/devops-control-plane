@@ -133,6 +133,23 @@ def _pip_outdated(project_root: Path) -> dict:
     return {"ok": True, "manager": "pip", "outdated": outdated, "count": len(outdated)}
 
 
+def _npm_json(r: subprocess.CompletedProcess[str]) -> tuple[dict, str | None]:
+    """What an npm command answered, and what went wrong if it failed.
+
+    npm also exits with an error when it finds something to report.
+    """
+    try:
+        data = json.loads(r.stdout) if r.stdout.strip() else {}
+    except json.JSONDecodeError:
+        data = None
+    if data is None or (not data and r.returncode != 0):
+        return {}, r.stderr.strip() or "npm gave an answer that can't be read"
+    error = data.get("error")
+    if isinstance(error, dict) and ("code" in error or "summary" in error):
+        return {}, error.get("summary") or error["code"]
+    return data, None
+
+
 def _npm_outdated(project_root: Path) -> dict:
     """Check outdated npm packages."""
     r = _run(
@@ -141,10 +158,9 @@ def _npm_outdated(project_root: Path) -> dict:
         timeout=30,
     )
     # npm outdated returns exit code 1 when outdated packages exist
-    try:
-        data = json.loads(r.stdout) if r.stdout.strip() else {}
-    except json.JSONDecodeError:
-        data = {}
+    data, problem = _npm_json(r)
+    if problem:
+        return {"error": problem}
 
     outdated = [
         {
@@ -196,36 +212,29 @@ def _go_outdated(project_root: Path) -> dict:
 def _cargo_outdated(project_root: Path) -> dict:
     """Check outdated Cargo dependencies (requires cargo-outdated)."""
     if not shutil.which("cargo-outdated"):
-        # Fallback: just check Cargo.toml exists
-        return {
-            "ok": True,
-            "manager": "cargo",
-            "outdated": [],
-            "count": 0,
-            "note": "Install cargo-outdated for full analysis: cargo install cargo-outdated",
-        }
+        return {"error": "This needs cargo-outdated. Install it with: cargo install cargo-outdated"}
 
     r = _run(
-        ["cargo", "outdated", "--format", "json"],
+        ["cargo", "outdated", "--workspace", "--format", "json"],
         cwd=project_root,
-        timeout=60,
+        timeout=300,
     )
     if r.returncode != 0:
         return {"error": r.stderr.strip() or "cargo outdated failed"}
 
+    # A workspace gives one JSON object per crate, one per line
     try:
-        data = json.loads(r.stdout)
-        deps = data.get("dependencies", [])
+        crates = [json.loads(line) for line in r.stdout.splitlines() if line.strip()]
     except json.JSONDecodeError:
-        deps = []
+        return {"error": "cargo outdated gave an answer that can't be read"}
 
+    found = {
+        (d.get("name", ""), d.get("project", ""), d.get("latest", ""))
+        for crate in crates for d in crate.get("dependencies", [])
+    }
     outdated = [
-        {
-            "name": d.get("name", ""),
-            "current": d.get("project", ""),
-            "latest": d.get("latest", ""),
-        }
-        for d in deps
+        {"name": name, "current": current, "latest": latest}
+        for name, current, latest in sorted(found)
     ]
 
     return {"ok": True, "manager": "cargo", "outdated": outdated, "count": len(outdated)}
@@ -294,7 +303,7 @@ def _pip_audit(project_root: Path) -> dict:
     details: list[dict] = []
     vuln_count = 0
     try:
-        data = json.loads(r.stdout) if r.stdout.strip() else {}
+        data = json.loads(r.stdout)
         for dep in data.get("dependencies", []):
             dep_vulns = dep.get("vulns", [])
             if not dep_vulns:
@@ -310,7 +319,7 @@ def _pip_audit(project_root: Path) -> dict:
                 })
                 vuln_count += 1
     except json.JSONDecodeError:
-        vuln_count = 0
+        return {"error": r.stderr.strip()[-500:] or "pip-audit failed"}
 
     return {
         "ok": True,
@@ -329,12 +338,12 @@ def _npm_audit(project_root: Path) -> dict:
         timeout=60,
     )
 
-    try:
-        data = json.loads(r.stdout) if r.stdout.strip() else {}
-        vuln_count = data.get("metadata", {}).get("vulnerabilities", {})
-        total = sum(vuln_count.values()) if isinstance(vuln_count, dict) else 0
-    except json.JSONDecodeError:
-        total = 0
+    data, problem = _npm_json(r)
+    if problem:
+        return {"error": problem}
+    # One count per severity, and their total
+    counts = data.get("metadata", {}).get("vulnerabilities", {})
+    total = counts.get("total", sum(counts.values()))
 
     return {
         "ok": True,
@@ -363,10 +372,10 @@ def _cargo_audit(project_root: Path) -> dict:
     )
 
     try:
-        data = json.loads(r.stdout) if r.stdout.strip() else {}
+        data = json.loads(r.stdout)
         vuln_count = len(data.get("vulnerabilities", {}).get("list", []))
     except json.JSONDecodeError:
-        vuln_count = 0
+        return {"error": r.stderr.strip()[-500:] or "cargo audit failed"}
 
     return {
         "ok": True,

@@ -156,7 +156,11 @@ def links(ctx: click.Context, file_path: str | None, as_json: bool) -> None:
 
     if as_json:
         click.echo(json.dumps(result, indent=2))
-        return
+        sys.exit(1 if "error" in result else 0)
+
+    if "error" in result:
+        click.secho(f"❌ {result['error']}", fg="red")
+        sys.exit(1)
 
     if result.get("ok"):
         click.secho(
@@ -181,6 +185,12 @@ def links(ctx: click.Context, file_path: str | None, as_json: bool) -> None:
         if len(broken) > 20:
             click.echo(f"\n   ... and {len(broken) - 20} more")
 
+    if outside := result["outside"]:
+        click.secho(
+            f"ℹ️  {len(outside)} link(s) to files outside the project, not checked"
+            f" (first: {outside[0]['file']}:{outside[0]['line']})",
+            fg="yellow",
+        )
     click.echo()
 
 

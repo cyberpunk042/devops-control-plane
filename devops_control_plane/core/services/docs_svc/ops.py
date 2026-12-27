@@ -13,9 +13,11 @@ Complements existing:
 from __future__ import annotations
 
 import logging
+import os
 import re
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote
 
 logger = logging.getLogger(__name__)
 
@@ -77,8 +79,6 @@ def docs_status(project_root: Path) -> dict:
         result["readme"] = {"exists": False}
 
     # Doc directories
-    import os
-
     from devops_control_plane.core.services.mediator.registrations.index import get_scan_view
     view = get_scan_view()
 
@@ -157,12 +157,13 @@ def docs_status(project_root: Path) -> dict:
 
 
 def _find_readme(project_root: Path) -> Path | None:
-    """Find README file (case-insensitive)."""
-    for name in ("README.md", "README.rst", "README.txt", "README", "readme.md"):
-        path = project_root / name
-        if path.is_file():
-            return path
-    return None
+    """Find the README file, in any letter case."""
+    wanted = ("readme.md", "readme.rst", "readme.txt", "readme")
+    try:
+        found = {p.name.lower(): p for p in project_root.iterdir() if p.name.lower() in wanted}
+    except OSError:
+        return None
+    return next((found[n] for n in wanted if n in found and found[n].is_file()), None)
 
 
 def _extract_headings(path: Path) -> list[dict]:
@@ -246,7 +247,10 @@ def docs_coverage(project_root: Path) -> dict:
 
         for module in detection.modules:
             mod_path = project_root / module.path if module.path != "." else project_root
-            has_readme = _find_readme(mod_path) is not None
+            # A documentation module doesn't need a README about itself
+            has_readme = (
+                _find_readme(mod_path) is not None or module.effective_stack == "markdown"
+            )
 
             # Count doc files in module directory
             doc_count = 0
@@ -262,7 +266,6 @@ def docs_coverage(project_root: Path) -> dict:
                     if "." + f.rsplit(".", 1)[-1] in _DOC_EXTENSIONS
                 )
             elif mod_path.is_dir():
-                import os
                 for _dirpath, dirnames, filenames in os.walk(mod_path):
                     dirnames[:] = [
                         d for d in dirnames
@@ -309,8 +312,13 @@ def docs_coverage(project_root: Path) -> dict:
 # ═══════════════════════════════════════════════════════════════════
 
 
-_LINK_PATTERN = re.compile(r"\[([^\]]*)\]\(([^)]+)\)")
-_HEADING_ANCHOR_PATTERN = re.compile(r"^#{1,6}\s+(.+)$", re.MULTILINE)
+# [text](target "title"), where the target may hold one level of parentheses.
+# Not `[text](target)`: a link inside inline code is an example.
+_LINK_PATTERN = re.compile(
+    r"(?:`[^`]*`)|\[([^\]]*)\]\((<[^>]+>|(?:[^()\s]|\([^()\s]*\))+)(?:\s+[\"'(][^)]*)?\)"
+)
+_HEADING_PATTERN = re.compile(r"^ {0,3}#{1,6}\s+(.+?)\s*#*$")
+_HTML_ID_PATTERN = re.compile(r"""<\w+[^>]*\s(?:id|name)=["']([^"']+)["']""")
 
 
 def check_links(project_root: Path, *, file_path: str | None = None) -> dict:
@@ -324,10 +332,13 @@ def check_links(project_root: Path, *, file_path: str | None = None) -> dict:
             "files_checked": int,
             "total_links": int,
             "broken": [{file, line, link, reason}, ...],
+            "outside": same as broken, for links to files that aren't there but
+                       lie outside the project, such as another repository,
             "ok": bool,
         }
     """
     broken: list[dict] = []
+    outside: list[dict] = []
     total_links = 0
     files_checked = 0
 
@@ -336,7 +347,7 @@ def check_links(project_root: Path, *, file_path: str | None = None) -> dict:
         if target.is_file():
             files = [target]
         else:
-            return {"files_checked": 0, "total_links": 0, "broken": [], "ok": True}
+            return {"error": f"File not found: {file_path}"}
     else:
         files = _collect_md_files(project_root)
 
@@ -347,57 +358,25 @@ def check_links(project_root: Path, *, file_path: str | None = None) -> dict:
             continue
 
         files_checked += 1
+        rel_path = str(md_file.relative_to(project_root))
+        lines = _without_code(content)
+        anchors = _anchors(lines)
 
-        # Collect anchors defined in this file
-        defined_anchors = set()
-        for heading_match in _HEADING_ANCHOR_PATTERN.finditer(content):
-            text = heading_match.group(1).strip()
-            anchor = _heading_to_anchor(text)
-            defined_anchors.add(anchor)
-
-        for line_num, line in enumerate(content.splitlines(), 1):
+        for line_num, line in enumerate(lines, 1):
             for match in _LINK_PATTERN.finditer(line):
-                link_text = match.group(1)
                 link_target = match.group(2)
+                if not link_target:  # inline code
+                    continue
                 total_links += 1
-
-                # Skip external URLs
-                if link_target.startswith(("http://", "https://", "mailto:", "ftp://")):
-                    continue
-
-                # Skip image data URIs
-                if link_target.startswith("data:"):
-                    continue
-
-                rel_path = str(md_file.relative_to(project_root))
-
-                # Anchor-only link (#heading)
-                if link_target.startswith("#"):
-                    anchor = link_target[1:]
-                    if anchor not in defined_anchors:
-                        broken.append({
-                            "file": rel_path,
-                            "line": line_num,
-                            "link": link_target,
-                            "text": link_text,
-                            "reason": "Anchor not found in file",
-                        })
-                    continue
-
-                # Relative file link
-                # Split off anchor if present
-                file_part = link_target.split("#")[0]
-                if not file_part:
-                    continue  # Pure anchor, already handled
-
-                target_path = md_file.parent / file_part
-                if not target_path.exists():
-                    broken.append({
+                problem = _link_problem(link_target, md_file, project_root, anchors)
+                if problem:
+                    found, reason = problem
+                    (outside if found == "outside" else broken).append({
                         "file": rel_path,
                         "line": line_num,
                         "link": link_target,
-                        "text": link_text,
-                        "reason": f"File not found: {file_part}",
+                        "text": match.group(1),
+                        "reason": reason,
                     })
 
     return {
@@ -405,16 +384,76 @@ def check_links(project_root: Path, *, file_path: str | None = None) -> dict:
         "total_links": total_links,
         "broken": broken,
         "broken_count": len(broken),
+        "outside": outside,
         "ok": len(broken) == 0,
     }
 
 
+def _link_problem(
+    link: str, md_file: Path, project_root: Path, anchors: set[str],
+) -> tuple[str, str] | None:
+    """What's wrong with a link: ("broken" or "outside", reason), or None."""
+    link = link.strip().strip("<>")
+    if link.startswith("file:"):
+        return "outside", "Path on one computer"
+    if re.match(r"[a-zA-Z][a-zA-Z0-9+.-]+:", link):  # https:, mailto:, data:…
+        return None
+
+    path, _, anchor = link.partition("#")
+    path = unquote(path.partition("?")[0])
+    if not path:
+        if not anchor or unquote(anchor).lower() in anchors:
+            return None
+        return "broken", "Anchor not found in file"
+
+    # GitHub reads a leading slash as the root of the repository
+    target = project_root / path.lstrip("/") if path.startswith("/") else md_file.parent / path
+    if target.exists():
+        return None
+    if not Path(os.path.normpath(target)).is_relative_to(project_root):
+        return "outside", f"Outside the project: {path}"
+    return "broken", f"File not found: {path}"
+
+
+def _without_code(content: str) -> list[str]:
+    """Lines of a Markdown file, with code left blank: links in it are examples."""
+    lines: list[str] = []
+    fence = ""
+    for line in content.splitlines():
+        marker = re.match(r"\s*(`{3,}|~{3,})", line)
+        if fence:
+            if marker and marker.group(1).startswith(fence):
+                fence = ""
+            lines.append("")
+        elif marker:
+            fence = marker.group(1)
+            lines.append("")
+        else:
+            lines.append(line)
+    return lines
+
+
+def _anchors(lines: list[str]) -> set[str]:
+    """Anchors a Markdown file defines: its headings, and ids set in HTML."""
+    anchors: set[str] = set()
+    seen: dict[str, int] = {}
+    for line in lines:
+        anchors.update(i.lower() for i in _HTML_ID_PATTERN.findall(line))
+        heading = _HEADING_PATTERN.match(line)
+        if not heading:
+            continue
+        anchor = _heading_to_anchor(heading.group(1))
+        count = seen.get(anchor, 0)
+        seen[anchor] = count + 1
+        anchors.add(f"{anchor}-{count}" if count else anchor)
+    return anchors
+
+
 def _heading_to_anchor(text: str) -> str:
-    """Convert heading text to GitHub-style anchor."""
-    anchor = text.lower()
-    anchor = re.sub(r"[^\w\s-]", "", anchor)
-    anchor = re.sub(r"\s+", "-", anchor)
-    return anchor.strip("-")
+    """Convert heading text to a GitHub-style anchor."""
+    text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)  # keep the text of links
+    text = re.sub(r"<[^>]+>", "", text).strip().lower()
+    return re.sub(r"[^\w\s-]", "", text).replace(" ", "-")
 
 
 def _collect_md_files(project_root: Path) -> list[Path]:
@@ -424,9 +463,8 @@ def _collect_md_files(project_root: Path) -> list[Path]:
 
     if view is not None:
         md_paths = view.files_with_ext("md")
-        return [project_root / p for p in md_paths[:100]]
+        return [project_root / p for p in md_paths]
 
-    import os
 
     files: list[Path] = []
     for dirpath, dirnames, filenames in os.walk(project_root):
@@ -437,8 +475,6 @@ def _collect_md_files(project_root: Path) -> list[Path]:
         for fname in filenames:
             if fname.endswith(".md"):
                 files.append(Path(dirpath) / fname)
-                if len(files) >= 100:
-                    return files
     return files
 
 

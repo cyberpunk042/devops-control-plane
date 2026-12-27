@@ -103,7 +103,10 @@ def status(ctx: click.Context, as_json: bool) -> None:
 @click.option("--json-output", "--json", "as_json", is_flag=True, help="Output as JSON.")
 @click.pass_context
 def check(ctx: click.Context, tool: str | None, category: str | None, fix: bool, as_json: bool) -> None:
-    """Run quality checks (all, by category, or specific tool)."""
+    """Run quality checks (all, by category, or specific tool).
+
+    Exits with an error when a check fails.
+    """
     from devops_control_plane.core.services.quality.ops import quality_run
 
     project_root = _resolve_project_root(ctx)
@@ -111,7 +114,7 @@ def check(ctx: click.Context, tool: str | None, category: str | None, fix: bool,
 
     if as_json:
         click.echo(json.dumps(result, indent=2))
-        return
+        sys.exit(1 if result.get("error") or result.get("failed") else 0)
 
     if "error" in result:
         click.secho(f"❌ {result['error']}", fg="red")
@@ -146,6 +149,8 @@ def check(ctx: click.Context, tool: str | None, category: str | None, fix: bool,
     total = result.get("total", 0)
     color = "green" if result.get("all_passed") else "red"
     click.secho(f"{'✅' if result.get('all_passed') else '❌'} {passed}/{total} passed", fg=color, bold=True)
+    if not result.get("all_passed"):
+        sys.exit(1)
 
 
 @quality.command("lint")
@@ -202,11 +207,13 @@ def gen_config(ctx: click.Context, stack_name: str, write: bool) -> None:
         click.secho(f"❌ {result['error']}", fg="red")
         sys.exit(1)
 
+    failed = False
     for file_data in result.get("files", []):
         if write:
             wr = write_generated_file(project_root, file_data)
             if "error" in wr:
                 click.secho(f"❌ {wr['error']}", fg="red")
+                failed = True
             else:
                 click.secho(f"✅ Written: {wr['path']}", fg="green", bold=True)
         else:
@@ -219,3 +226,5 @@ def gen_config(ctx: click.Context, stack_name: str, write: bool) -> None:
 
     if not write:
         click.secho("\n   (use --write to save to disk)", fg="yellow")
+    if failed:
+        sys.exit(1)
