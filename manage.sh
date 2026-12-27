@@ -2,10 +2,10 @@
 # ──────────────────────────────────────────────────────────────────
 # manage.sh — DevOps Control Plane operator console
 #
-# Interactive TUI menu + direct command invocation.
+# The menu and the commands of this checkout, without installing it.
 #
 # Usage:
-#     ./manage.sh               # Interactive menu
+#     ./manage.sh               # Interactive menu (controlplane menu)
 #     ./manage.sh status        # Direct invocation
 #     ./manage.sh run test      # Direct invocation with args
 #     ./manage.sh --help        # Pass-through to CLI
@@ -188,83 +188,6 @@ web_auto() {
     done
 }
 
-# ── Menu ────────────────────────────────────────────────────────
-
-show_menu() {
-    echo "  ${BOLD}Commands${RESET}"
-    echo ""
-    echo "  ${CYAN}i${RESET})  ${BOLD}init${RESET}         — Create project.yml"
-    echo "  ${CYAN}1${RESET})  ${BOLD}status${RESET}       — Project status overview"
-    echo "  ${CYAN}2${RESET})  ${BOLD}detect${RESET}       — Scan for modules & stacks"
-    echo "  ${CYAN}3${RESET})  ${BOLD}run test${RESET}     — Run tests (mock)"
-    echo "  ${CYAN}4${RESET})  ${BOLD}run lint${RESET}     — Run linter (mock)"
-    echo "  ${CYAN}5${RESET})  ${BOLD}health${RESET}       — System health check"
-    echo "  ${CYAN}6${RESET})  ${BOLD}config check${RESET} — Validate project.yml"
-    echo "  ${CYAN}7${RESET})  ${BOLD}web${RESET}          — Start web dashboard"
-    echo ""
-    echo "  ${BOLD}Vault / Content / Pages${RESET}"
-    echo ""
-    echo "  ${CYAN}8${RESET})  ${BOLD}vault${RESET}        — Secrets Vault commands"
-    echo "  ${CYAN}9${RESET})  ${BOLD}content${RESET}      — Content Vault commands"
-    echo "  ${CYAN}10${RESET}) ${BOLD}pages${RESET}        — GitHub Pages commands"
-    echo "  ${CYAN}11${RESET}) ${BOLD}git${RESET}          — Git & GitHub commands"
-    echo "  ${CYAN}12${RESET}) ${BOLD}backup${RESET}       — Backup & Restore commands"
-    echo "  ${CYAN}13${RESET}) ${BOLD}secrets${RESET}      — Secrets & environment management"
-    echo ""
-    echo "  ${DIM}q)  quit${RESET}"
-    echo ""
-}
-
-handle_choice() {
-    case "$1" in
-        i|I) run_cli init ;;
-        1)  run_cli status ;;
-        2)  run_cli detect ;;
-        3)  run_cli run test --mock ;;
-        4)  run_cli run lint --mock ;;
-        5)  run_cli health ;;
-        6)  run_cli config check ;;
-        7)  run_cli web --mock ;;
-        8)  run_cli vault --help ;;
-        9)  run_cli content --help ;;
-        10) run_cli pages --help ;;
-        11) run_cli git --help ;;
-        12) run_cli backup --help ;;
-        13) run_cli secrets --help ;;
-        q|Q|exit)
-            echo ""
-            ok "Goodbye!"
-            echo ""
-            exit 0
-            ;;
-        *)
-            warn "Unknown option: $1"
-            ;;
-    esac
-}
-
-interactive_loop() {
-    banner
-    while true; do
-        show_menu
-        printf "  ${MAGENTA}❯${RESET} "
-        if ! read -r choice; then
-            # EOF (piped input, CI, etc.)
-            echo ""
-            exit 0
-        fi
-        echo ""
-
-        if [[ -z "${choice}" ]]; then
-            continue
-        fi
-
-        # A command that fails must not close the menu
-        handle_choice "${choice}" || true
-        echo ""
-    done
-}
-
 # ── Main ────────────────────────────────────────────────────────
 
 main() {
@@ -337,7 +260,7 @@ main() {
         exit 1
     fi
 
-    interactive_loop
+    run_cli menu
 }
 
 main "$@"

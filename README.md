@@ -73,7 +73,8 @@ controlplane run test --dry-run   # show what would run
 controlplane run test             # run it
 ```
 
-`controlplane web` starts the dashboard on <http://127.0.0.1:8000>. Its **Setup** tab can also create or
+`controlplane menu` lists every command, to choose instead of remembering. `controlplane web` starts the
+dashboard on <http://127.0.0.1:8000>. Its **Setup** tab can also create or
 change `project.yml`.
 
 The [quick start](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/QUICKSTART.md) goes through this step by step.
@@ -116,7 +117,7 @@ It uses the tools you already have, such as `git`, `docker` and `pytest`. Your s
 
 | Purpose | Commands |
 |---|---|
-| Project | `init` `detect` `status` `run` `health` `config` `web` |
+| Project | `init` `detect` `status` `run` `health` `config` `menu` `web` |
 | Code | `testing` `quality` `packages` `security` `audit` `metrics` `posture` |
 | Delivery | `git` `ci` `docker` `k8s` `terraform` `dns` `infra` |
 | Secrets and files | `vault` `secrets` `content` `backup` |
@@ -143,7 +144,7 @@ cd devops-control-plane
 python3 -m venv .venv
 .venv/bin/pip install -e ".[dev]"
 make check      # lint, types and tests
-./manage.sh     # menu with the common commands
+./manage.sh     # the menu, for this checkout
 ```
 
 See the [development guide](https://github.com/cyberpunk042/devops-control-plane/blob/main/docs/DEVELOPMENT.md).

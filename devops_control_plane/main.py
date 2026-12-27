@@ -29,6 +29,7 @@ from devops_control_plane.ui.cli.docs import docs
 from devops_control_plane.ui.cli.git import git
 from devops_control_plane.ui.cli.infra import infra
 from devops_control_plane.ui.cli.k8s import k8s
+from devops_control_plane.ui.cli.menu import menu
 from devops_control_plane.ui.cli.metrics import metrics
 from devops_control_plane.ui.cli.packages import packages
 from devops_control_plane.ui.cli.pages import pages
@@ -575,6 +576,7 @@ def web(ctx: click.Context, host: str | None, port: int | None, mock: bool, timi
 # ── Register sub-command groups from devops_control_plane/ui/cli/ ──────────────────
 
 
+cli.add_command(menu)
 cli.add_command(vault)
 cli.add_command(content)
 cli.add_command(pages)

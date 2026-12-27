@@ -253,7 +253,7 @@ devops_control_plane/ui/cli/
 | `backup list` | `__init__.py` | `backup_ops` | List available backups |
 | `backup restore` | `__init__.py` | `backup_ops` | Restore from backup |
 | `backup delete` | `__init__.py` | `backup_ops` | Delete a backup |
-| `backup info` | `__init__.py` | `backup_ops` | Show backup details |
+| `backup preview` | `__init__.py` | `backup_ops` | List the files of a backup |
 
 ### `controlplane ci` — CI/CD Pipelines
 
