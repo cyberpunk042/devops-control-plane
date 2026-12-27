@@ -1,7 +1,7 @@
 # project.yml
 
 `project.yml` describes your project. It sits in the project's main folder, and commands find it from
-any subfolder. The dashboard's **Setup** tab writes it, and you can edit it by hand.
+any subfolder. `controlplane init` and the dashboard's **Setup** tab write it, and you can edit it by hand.
 
 ```bash
 controlplane config check
@@ -160,6 +160,9 @@ For information only.
 | `.pages/` | Site builds | No |
 | `*.vault` | Encrypted secret files | Your choice: unreadable without the passphrase |
 | `.env.active` | Name of the active environment | No |
+
+`.state/` ignores itself. The `.env` files written by the control plane are added to `.gitignore`, unless
+a rule covers them already.
 
 Some actions in the dashboard rewrite `project.yml`, for example when you edit a site segment.
 Comments you added are then lost.

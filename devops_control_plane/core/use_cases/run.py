@@ -13,7 +13,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from devops_control_plane.adapters.registry import AdapterRegistry
-from devops_control_plane.core.config.loader import ConfigError, find_project_file, load_project
+from devops_control_plane.core.config.loader import (
+    NO_PROJECT,
+    ConfigError,
+    find_project_file,
+    load_project,
+)
 from devops_control_plane.core.config.stack_loader import discover_stacks
 from devops_control_plane.core.engine.executor import (
     ExecutionPlan,
@@ -97,7 +102,7 @@ def run_automation(
         if config_path is None:
             config_path = find_project_file()
         if config_path is None:
-            result.error = "No project.yml found."
+            result.error = NO_PROJECT
             return result
 
         project = load_project(config_path)

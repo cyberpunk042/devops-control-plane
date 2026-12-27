@@ -790,25 +790,11 @@ class DocusaurusBuilder(PageBuilder):
         except Exception:
             pass
 
-        # Try git remote
-        try:
-            result = subprocess.run(
-                ["git", "config", "--get", "remote.origin.url"],
-                capture_output=True, text=True, timeout=5,
-            )
-            if result.returncode == 0:
-                url = result.stdout.strip()
-                if url.startswith("git@"):
-                    url = url.replace(":", "/").replace("git@", "https://")
-                # This is published: leave out any name or token used to clone
-                url = re.sub(r"^(https?://)[^/@]*@", r"\1", url)
-                if url.endswith(".git"):
-                    url = url[:-4]
-                return url
-        except Exception:
-            pass
+        # Then the git remote
+        from devops_control_plane.core.services.git.auth import get_web_url
 
-        return ""
+        source = Path(segment.source).resolve()
+        return get_web_url(next(p for p in (source, *source.parents) if p.is_dir()))
 
     def _stage_install(self, segment: SegmentConfig, workspace: Path) -> LogStream:
         """Run npm install, with caching based on package.json hash."""

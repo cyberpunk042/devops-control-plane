@@ -7,7 +7,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from devops_control_plane.core.config.loader import ConfigError, find_project_file, load_project
+from devops_control_plane.core.config.loader import (
+    NO_PROJECT,
+    ConfigError,
+    find_project_file,
+    load_project,
+)
 from devops_control_plane.core.models.project import Project
 from devops_control_plane.core.models.state import ProjectState
 from devops_control_plane.core.persistence.state_file import default_state_path, load_state
@@ -95,10 +100,7 @@ def get_status(config_path: Path | None = None) -> StatusResult:
             config_path = find_project_file()
 
         if config_path is None:
-            result.error = (
-                "No project.yml found. "
-                "Run 'controlplane web' to create one with the setup wizard."
-            )
+            result.error = NO_PROJECT
             return result
 
         project = load_project(config_path)
@@ -145,7 +147,7 @@ def get_capabilities(
     if config_path is None:
         config_path = find_project_file(project_root)
     if config_path is None:
-        return {"error": "No project.yml found"}
+        return {"error": NO_PROJECT}
 
     project = load_project(config_path)
     stacks = discover_stacks()

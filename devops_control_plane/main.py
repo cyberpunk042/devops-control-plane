@@ -94,6 +94,80 @@ def cli(
 
 
 @cli.command()
+@click.option("--name", default="", help="Project name (default: the folder's).")
+@click.option("--yes", "-y", is_flag=True, help="Don't ask, write the file.")
+@click.option("--dry-run", is_flag=True, help="Show what would be written, and stop.")
+@click.option("--json-output", "--json", "as_json", is_flag=True,
+              help="Output as JSON. Writes only with --yes.")
+@click.pass_context
+def init(ctx: click.Context, name: str, yes: bool, dry_run: bool, as_json: bool) -> None:
+    """Create project.yml for the current folder, from the modules found in it."""
+    from devops_control_plane.core.context import set_project_root
+    from devops_control_plane.core.use_cases.init import plan_init, write_project
+
+    def fail(message: str) -> None:
+        if as_json:
+            click.echo(json.dumps({"error": message}, indent=2))
+        else:
+            click.secho(f"❌ {message}", fg="red")
+        sys.exit(1)
+
+    if ctx.obj.get("config_path"):
+        fail("init works on the current folder: --config doesn't apply")
+
+    # The folder may be inside another project, which must not get the records
+    set_project_root(Path.cwd())
+    try:
+        plan = plan_init(Path.cwd(), name)
+    except FileExistsError as e:
+        fail(str(e))
+        return
+
+    write = yes and not dry_run
+    if as_json:
+        output = {"path": str(plan.path), "written": write, "config": plan.config()}
+        if write:
+            result = write_project(plan)
+            if "error" in result:
+                fail(result["error"])
+        click.echo(json.dumps(output, indent=2))
+        return
+
+    click.secho(f"\n📋 {plan.name}", fg="cyan", bold=True)
+    if plan.repository:
+        click.echo(f"   📦 {plan.repository}")
+    click.echo()
+    if plan.modules:
+        click.secho(f"   Modules found: {len(plan.modules)}", bold=True)
+        for module in plan.modules:
+            click.echo(f"     • {module.name} [{module.effective_stack}]  → {module.path}")
+    else:
+        click.secho("   No modules found. You can add them to project.yml yourself.", fg="yellow")
+    if plan.parent:
+        click.echo()
+        click.secho(f"   ⚠️  This folder is part of the project in {plan.parent}", fg="yellow")
+    click.echo()
+
+    if dry_run:
+        click.echo("   Nothing was written (dry run).\n")
+        return
+    if not yes:
+        if not name:
+            plan.name = click.prompt("   Project name", default=plan.name).strip()
+        if not click.confirm(f"   Write {plan.path.name}?", default=True):
+            click.echo("   Nothing was written.")
+            return
+
+    result = write_project(plan)
+    if "error" in result:
+        fail(result["error"])
+    click.secho(f"✅ Created {plan.path}", fg="green", bold=True)
+    click.echo("   Next: controlplane detect              # check the modules")
+    click.echo("         controlplane run test --dry-run  # see what can run")
+    click.echo("         controlplane web                 # open the dashboard\n")
+
+
+@cli.command()
 @click.option("--json-output", "--json", "as_json", is_flag=True, help="Output as JSON.")
 @click.pass_context
 def status(ctx: click.Context, as_json: bool) -> None:

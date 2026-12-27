@@ -193,6 +193,7 @@ web_auto() {
 show_menu() {
     echo "  ${BOLD}Commands${RESET}"
     echo ""
+    echo "  ${CYAN}i${RESET})  ${BOLD}init${RESET}         — Create project.yml"
     echo "  ${CYAN}1${RESET})  ${BOLD}status${RESET}       — Project status overview"
     echo "  ${CYAN}2${RESET})  ${BOLD}detect${RESET}       — Scan for modules & stacks"
     echo "  ${CYAN}3${RESET})  ${BOLD}run test${RESET}     — Run tests (mock)"
@@ -216,6 +217,7 @@ show_menu() {
 
 handle_choice() {
     case "$1" in
+        i|I) run_cli init ;;
         1)  run_cli status ;;
         2)  run_cli detect ;;
         3)  run_cli run test --mock ;;
@@ -257,7 +259,8 @@ interactive_loop() {
             continue
         fi
 
-        handle_choice "${choice}"
+        # A command that fails must not close the menu
+        handle_choice "${choice}" || true
         echo ""
     done
 }

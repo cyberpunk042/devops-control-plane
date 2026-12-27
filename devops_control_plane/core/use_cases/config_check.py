@@ -7,7 +7,12 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from devops_control_plane.core.config.loader import ConfigError, find_project_file, load_project
+from devops_control_plane.core.config.loader import (
+    NO_PROJECT,
+    ConfigError,
+    find_project_file,
+    load_project,
+)
 from devops_control_plane.core.models.project import Project
 
 
@@ -50,7 +55,7 @@ def check_config(config_path: Path | None = None) -> ConfigCheckResult:
             config_path = find_project_file()
 
         if config_path is None:
-            result.errors.append("No project.yml found.")
+            result.errors.append(NO_PROJECT)
             return result
 
         result.config_path = config_path

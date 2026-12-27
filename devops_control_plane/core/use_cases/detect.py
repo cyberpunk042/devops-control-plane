@@ -12,7 +12,12 @@ from dataclasses import dataclass
 from datetime import UTC
 from pathlib import Path
 
-from devops_control_plane.core.config.loader import ConfigError, find_project_file, load_project
+from devops_control_plane.core.config.loader import (
+    NO_PROJECT,
+    ConfigError,
+    find_project_file,
+    load_project,
+)
 from devops_control_plane.core.config.stack_loader import discover_stacks
 from devops_control_plane.core.models.project import Project
 from devops_control_plane.core.persistence.state_file import (
@@ -88,7 +93,7 @@ def run_detect(
             )
         if config_path is None or (fallback_root and not config_path.is_file()):
             if fallback_root is None:
-                result.error = "No project.yml found."
+                result.error = NO_PROJECT
                 return result
             stacks = discover_stacks(stacks_dir)
             result.stacks_loaded = len(stacks)
