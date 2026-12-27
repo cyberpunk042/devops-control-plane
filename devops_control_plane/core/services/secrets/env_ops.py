@@ -154,6 +154,14 @@ def cleanup_environment(
                 "error": "gh CLI unavailable or GITHUB_REPOSITORY not set",
             }
 
+    if results["github"] and not results["github"]["success"]:
+        results["error"] = f"GitHub environment not deleted: {results['github']['error']}"
+        if results["files"]:
+            results["error"] += f" (deleted here: {', '.join(results['files'])})"
+        return results
+    if not results["files"] and not results["github"]:
+        return {"error": f"Nothing to clean up: there is no .env.{env_name}"}
+
     _audit(
         "🧹 Environment Cleaned",
         f"Environment '{env_name}' cleaned up",

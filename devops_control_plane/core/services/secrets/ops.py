@@ -68,7 +68,7 @@ def read_env_values(env_path: Path) -> dict[str, str]:
 
 def gh_status() -> dict:
     """Get gh CLI status (installed, authenticated)."""
-    result = {"installed": False, "authenticated": False}
+    result: dict = {"installed": False, "authenticated": False}
 
     if not shutil.which("gh"):
         return result
@@ -83,6 +83,11 @@ def gh_status() -> dict:
             timeout=10,
         )
         result["authenticated"] = auth_check.returncode == 0
+        version = subprocess.run(
+            ["gh", "--version"], capture_output=True, text=True, timeout=10,
+        ).stdout.split()
+        if version[:2] == ["gh", "version"]:
+            result["version"] = version[2]
     except Exception:
         pass
 
@@ -132,6 +137,14 @@ def gh_auto_detect(project_root: Path) -> dict:
 # ═══════════════════════════════════════════════════════════════════
 
 
+# Command and package needed by each type of key
+_KEY_TOOLS = {
+    "ssh-ed25519": ("ssh-keygen", "openssh-client"),
+    "ssh-rsa": ("ssh-keygen", "openssh-client"),
+    "cert-selfsigned": ("openssl", "openssl"),
+}
+
+
 def generate_key(
     gen_type: str = "password",
     length: int = 32,
@@ -155,6 +168,10 @@ def generate_key(
         value = _secrets.token_urlsafe(length)
         result["value"] = value
         result["meta_tags"] = f"@generated:token @length:{length}"
+
+    elif gen_type in _KEY_TOOLS and not shutil.which(_KEY_TOOLS[gen_type][0]):
+        tool, package = _KEY_TOOLS[gen_type]
+        return {"error": f"{tool} isn't installed (package: {package})"}
 
     elif gen_type in ("ssh-ed25519", "ssh-rsa"):
         key_type = "ed25519" if gen_type == "ssh-ed25519" else "rsa"
