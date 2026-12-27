@@ -227,7 +227,6 @@ def save_audit(project_root: Path, snapshot_id: str) -> dict[str, Any]:
       1. Find the snapshot in staging.
       2. Write to ``.ledger/audits/<snapshot_id>.json`` + commit + tag.
       3. Remove from staging.
-      4. Persist.
 
     Returns:
         Metadata dict (snapshot_id, card_key, iso, summary) suitable for
@@ -235,26 +234,19 @@ def save_audit(project_root: Path, snapshot_id: str) -> dict[str, Any]:
 
     Raises:
         ValueError: If ``snapshot_id`` is not found in staging.
+        LedgerError: Git can't save it. It stays in staging.
     """
-    with _file_lock:
-        pending = _load_pending(project_root)
-        # Find by snapshot_id (value lookup since key is card_key)
-        match_key = None
-        for ck, s in pending.items():
-            if s.get("snapshot_id") == snapshot_id:
-                match_key = ck
-                break
-
-        if match_key is None:
-            raise ValueError(f"Pending audit not found: {snapshot_id}")
-
-        snapshot = pending.pop(match_key)
-        _save_pending(project_root, pending)
+    snapshot = get_pending(project_root, snapshot_id)
+    if snapshot is None:
+        raise ValueError(f"Pending audit not found: {snapshot_id}")
 
     # Write to ledger (outside the file lock — ledger has its own locking)
     from devops_control_plane.core.services.ledger.ledger_ops import save_audit_snapshot
 
     save_audit_snapshot(project_root, snapshot_id, snapshot)
+
+    # Only once it's saved. A newer audit of the same card stays
+    discard_audit(project_root, snapshot_id)
 
     logger.info("Saved audit snapshot to ledger: %s", snapshot_id)
 
@@ -267,36 +259,34 @@ def save_audit(project_root: Path, snapshot_id: str) -> dict[str, Any]:
     }
 
 
-def save_all_pending(project_root: Path) -> list[str]:
+def save_all_pending(project_root: Path) -> tuple[list[str], dict[str, str]]:
     """Save all pending snapshots to the ledger.
 
     Returns:
-        List of saved ``snapshot_id`` values.
-    """
-    with _file_lock:
-        pending = _load_pending(project_root)
-        to_save = dict(pending)
-        pending.clear()
-        _save_pending(project_root, pending)
+        The saved ``snapshot_id`` values, and why the others are still pending.
 
-    from devops_control_plane.core.services.ledger.ledger_ops import save_audit_snapshot
+    Raises:
+        GitIdentityError: Git needs a name and an email, so none can be saved.
+    """
+    return save_audits(project_root, [s["snapshot_id"] for s in list_pending(project_root)])
+
+
+def save_audits(project_root: Path, snapshot_ids: list[str]) -> tuple[list[str], dict[str, str]]:
+    """Save these pending snapshots to the ledger. Same results as ``save_all_pending``."""
+    from devops_control_plane.core.services.ledger.worktree import GitIdentityError
 
     saved: list[str] = []
-    for card_key, snapshot in to_save.items():
-        sid = snapshot.get("snapshot_id", "")
+    failed: dict[str, str] = {}
+    for sid in snapshot_ids:
         try:
-            save_audit_snapshot(project_root, sid, snapshot)
+            save_audit(project_root, sid)
             saved.append(sid)
-            logger.info("Saved audit snapshot to ledger: %s", sid)
-        except Exception:
+        except GitIdentityError:
+            raise
+        except Exception as e:
             logger.warning("Failed to save audit snapshot: %s", sid, exc_info=True)
-            # Put it back in staging so we don't lose it
-            with _file_lock:
-                pending = _load_pending(project_root)
-                pending[card_key] = snapshot
-                _save_pending(project_root, pending)
-
-    return saved
+            failed[sid] = str(e)
+    return saved, failed
 
 
 # ═══════════════════════════════════════════════════════════════════════

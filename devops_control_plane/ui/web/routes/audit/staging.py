@@ -48,24 +48,23 @@ def audits_save():
     """Save pending snapshots to the git ledger.
 
     Body: ``{"snapshot_ids": ["id1", "id2"]}`` or ``{"snapshot_ids": "all"}``
+
+    What can't be saved stays pending, and ``failed`` says why.
     """
-    from devops_control_plane.core.services.audit_staging import save_all_pending, save_audit
+    from devops_control_plane.core.services.audit_staging import save_all_pending, save_audits
 
     body = request.get_json(silent=True) or {}
     ids = body.get("snapshot_ids", "all")
 
     if ids == "all":
-        saved = save_all_pending(_project_root())
+        saved, failed = save_all_pending(_project_root())
     else:
-        saved = []
-        for sid in ids:
-            try:
-                save_audit(_project_root(), sid)
-                saved.append(sid)
-            except (ValueError, Exception):
-                pass  # skip missing/failed — log is handled in audit_staging
+        saved, failed = save_audits(_project_root(), ids)
 
-    return jsonify({"saved": saved, "count": len(saved)})
+    result = {"saved": saved, "count": len(saved), "failed": failed}
+    if failed and not saved:
+        return jsonify({**result, "error": next(iter(failed.values()))}), 500
+    return jsonify(result)
 
 
 @audit_bp.route("/audits/discard", methods=["POST"])
