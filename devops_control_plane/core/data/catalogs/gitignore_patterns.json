@@ -55,18 +55,20 @@
             "vendor/"
         ],
         "rust": [
-            "target/",
-            "Cargo.lock"
+            "target/"
         ],
         "java": [
             "*.class",
-            "*.jar",
             "*.war",
             "*.ear",
-            "target/",
-            "build/",
-            ".gradle/",
             "*.iml"
+        ],
+        "java-maven": [
+            "target/"
+        ],
+        "java-gradle": [
+            "build/",
+            ".gradle/"
         ],
         "dotnet": [
             "bin/",

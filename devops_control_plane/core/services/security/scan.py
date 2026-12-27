@@ -243,6 +243,22 @@ def _gitignore_catalog() -> dict:
     return get_registry().gitignore_patterns
 
 
+def _stack_patterns(stack_names: list[str] | None) -> dict[str, list[str]]:
+    """Patterns to ignore for some stacks, by language: python-flask → python.
+
+    A build tool can add its own to those of its language: java-gradle → java.
+    """
+    catalog = _gitignore_catalog()["stacks"]
+    found: dict[str, list[str]] = {}
+    for stack in stack_names or []:
+        base = stack.split("-")[0]
+        for key, patterns in catalog.items():
+            if stack == key or stack.startswith(f"{key}-"):
+                known = found.setdefault(base, [])
+                known.extend(p for p in patterns if p not in known)
+    return found
+
+
 def gitignore_analysis(project_root: Path, *, stack_names: list[str] | None = None) -> dict:
     """Analyze .gitignore completeness for detected stacks.
 
@@ -278,16 +294,14 @@ def gitignore_analysis(project_root: Path, *, stack_names: list[str] | None = No
     # Build expected patterns
     expected: list[tuple[str, str, str]] = []  # (pattern, category, reason)
 
-    catalog = _gitignore_catalog()
-
-    for pattern in catalog["universal"]:
+    for pattern in _gitignore_catalog()["universal"]:
         expected.append((pattern, "security", "Universal security pattern"))
 
-    if stack_names:
-        for stack in stack_names:
-            base = stack.split("-")[0]  # python-flask → python
-            patterns = catalog["stacks"].get(base, [])
-            for p in patterns:
+    seen: set[str] = set()
+    for base, patterns in _stack_patterns(stack_names).items():
+        for p in patterns:
+            if p not in seen:
+                seen.add(p)
                 expected.append((p, base, f"Required for {base} projects"))
 
     # Check which are missing
@@ -355,17 +369,7 @@ def generate_gitignore(
     sections.append("")
 
     # Stack sections
-    seen_bases: set[str] = set()
-    for stack in stack_names:
-        base = stack.split("-")[0]
-        if base in seen_bases:
-            continue
-        seen_bases.add(base)
-
-        patterns = _gitignore_catalog()["stacks"].get(base)
-        if not patterns:
-            continue
-
+    for base, patterns in _stack_patterns(stack_names).items():
         sections.append(f"# ── {base.title()} {'─' * (60 - len(base))}")
         for p in patterns:
             sections.append(p)
