@@ -87,7 +87,10 @@ def inspect(file: str, as_json: bool) -> None:
             click.echo(f"   Encrypted size: {meta.get('encrypted_size', 0):,} bytes")
             click.echo(f"   SHA-256: {meta.get('original_hash', '?')[:16]}...")
     except Exception as e:
-        click.secho(f"❌ {e}", fg="red")
+        if as_json:
+            click.echo(json.dumps({"error": str(e)}, indent=2))
+        else:
+            click.secho(f"❌ {e}", fg="red")
         sys.exit(1)
 
 
