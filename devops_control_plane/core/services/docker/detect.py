@@ -195,7 +195,7 @@ def docker_status(project_root: Path) -> dict:
         "daemon_running": daemon_running,
         "compose_available": compose_available,
         "compose_version": compose_version,
-        "missing_tools": check_required_tools(["docker", "docker-compose"]),
+        "missing_tools": [] if compose_available else check_required_tools(["docker-compose"]),
         **file_info,
     }
 

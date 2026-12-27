@@ -203,6 +203,8 @@ def _detect_tools() -> list[dict]:
     but `.venv/bin` is NOT on PATH — falls back to checking the venv
     bin directory directly.
     """
+    from devops_control_plane.core.services.docker.common import compose_installed
+
     # Pre-compute venv bin path for fallback lookups
     venv_bin: str | None = None
     if sys.prefix != sys.base_prefix:
@@ -212,8 +214,11 @@ def _detect_tools() -> list[dict]:
     for tool in _TOOLS:
         cli_name = tool["cli"]
 
-        # 1. Standard PATH lookup
-        path = shutil.which(cli_name)
+        # 1. Standard PATH lookup (Compose is a plugin of docker)
+        if tool["id"] == "docker-compose":
+            path = "docker compose" if compose_installed() else None
+        else:
+            path = shutil.which(cli_name)
 
         # 2. Venv bin fallback (covers pip-installed tools not on PATH)
         if path is None and venv_bin:

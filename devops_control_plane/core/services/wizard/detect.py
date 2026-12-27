@@ -73,6 +73,7 @@ def wizard_detect(root: Path) -> dict:
     """
     from devops_control_plane.core.config.source_layout import code_path
     from devops_control_plane.core.services.devops import cache as devops_cache
+    from devops_control_plane.core.services.docker.common import compose_installed
     from devops_control_plane.core.services.docker.detect import find_compose_file
     from devops_control_plane.core.services.project_probes import run_all_probes
 
@@ -81,7 +82,7 @@ def wizard_detect(root: Path) -> dict:
         "git":             shutil.which("git"),
         "gh":              shutil.which("gh"),
         "docker":          shutil.which("docker"),
-        "docker-compose":  shutil.which("docker-compose"),
+        "docker-compose":  compose_installed() or None,
         "kubectl":         shutil.which("kubectl"),
         "terraform":       shutil.which("terraform"),
         "helm":            shutil.which("helm"),
