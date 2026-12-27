@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "devops-control-plane"
-version = "0.2.0b4"  # keep in step with devops_control_plane/__init__.py
+version = "0.2.0b5"  # keep in step with devops_control_plane/__init__.py
 description = "A general-purpose project control plane for DevOps automation"
 readme = "README.md"
 license = "MIT"
