@@ -52,7 +52,7 @@ def _prints_before_json(function: ast.FunctionDef) -> list[int]:
     """Lines that print, whatever the options, before the function looks at as_json."""
     lines = []
     for statement in function.body:
-        if isinstance(statement, ast.If) and "if as_json:" in ast.unparse(statement):
+        if "if as_json:" in ast.unparse(statement):
             break
         if isinstance(statement, ast.Expr):
             code = ast.unparse(statement)
