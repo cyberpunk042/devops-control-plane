@@ -13,6 +13,8 @@ from pathlib import Path
 
 from flask import Flask
 
+from devops_control_plane.core.models.project import WebSettings
+
 logger = logging.getLogger(__name__)
 
 # Package directory for templates and static files
@@ -91,6 +93,11 @@ def create_app(
             logging.getLogger(__name__).error(
                 "Factory reset: failed to clear .state/: %s", _exc
             )
+
+    from devops_control_plane.ui.web import request_guard
+
+    web_settings = _web_settings(app)
+    request_guard.install(app, [web_settings.host, *web_settings.allowed_hosts])
 
     _checkpoint("Flask app created")
 
@@ -504,6 +511,17 @@ def create_app(
     return app
 
 
+def _web_settings(app: Flask) -> WebSettings:
+    """The ``web:`` section of project.yml, or its defaults if it can't be read."""
+    from devops_control_plane.core.config.loader import load_project
+
+    config_path = app.config["CONFIG_PATH"] or app.config["PROJECT_ROOT"] / "project.yml"
+    try:
+        return load_project(Path(config_path)).web
+    except Exception:
+        return WebSettings()
+
+
 def run_server(
     app: Flask,
     host: str | None = None,
@@ -528,17 +546,13 @@ def run_server(
     project_root = app.config["PROJECT_ROOT"]
 
     # ── Load web settings from project config ──
-    try:
-        from devops_control_plane.core.config.loader import load_project
-        project = load_project(project_root / "project.yml")
-        web_cfg = project.web
-    except Exception:
-        from devops_control_plane.core.models.project import WebSettings
-        web_cfg = WebSettings()
+    web_cfg = _web_settings(app)
 
     # Use config host if CLI didn't specify
     if host is None:
         host = web_cfg.host
+    if host:
+        app.config["ALLOWED_HOSTS"].add(host.lower())
 
     # ── Resolve port ──
     cli_override = port  # None if user didn't pass --port
