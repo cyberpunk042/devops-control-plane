@@ -103,7 +103,7 @@
             "reason_ok": "Ready",
             "reason_fail_keys": {
                 "gem_cli": "gem",
-                "gem_credentials": "~/.gem/credentials"
+                "gem_credentials": "GEM_HOST_API_KEY"
             }
         }
     ],

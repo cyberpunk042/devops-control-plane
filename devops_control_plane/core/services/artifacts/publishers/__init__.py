@@ -24,10 +24,13 @@ def _register_defaults() -> None:
     from .github_release import GitHubReleasePublisher
     from .npm_publisher import NpmPublisher
     from .pypi import PyPIPublisher
+    from .registries import CratesPublisher, RubyGemsPublisher
 
     _PUBLISHERS["github-release"] = GitHubReleasePublisher
     _PUBLISHERS["pypi"] = PyPIPublisher
     _PUBLISHERS["npm"] = NpmPublisher
+    _PUBLISHERS["crates-io"] = CratesPublisher
+    _PUBLISHERS["rubygems"] = RubyGemsPublisher
 
 
 def get_publisher(name: str) -> ArtifactPublisher | None:

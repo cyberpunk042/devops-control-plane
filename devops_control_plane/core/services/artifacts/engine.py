@@ -314,7 +314,12 @@ def detect_publish_capabilities(project_root: Path) -> dict:
 
     Stack-agnostic — detects all possible publish tools across every stack.
     """
-    from .publishers.tokens import find_token, npm_is_signed_in
+    from .publishers.tokens import (
+        cargo_is_signed_in,
+        find_token,
+        gem_is_signed_in,
+        npm_is_signed_in,
+    )
 
     caps: dict = {
         # Git / GitHub
@@ -332,14 +337,14 @@ def detect_publish_capabilities(project_root: Path) -> dict:
         "npm_token": npm_is_signed_in() or bool(find_token(project_root, "NPM_TOKEN")),
         # Rust
         "cargo_cli": shutil.which("cargo") is not None,
-        "cargo_token": bool(
+        "cargo_token": cargo_is_signed_in() or bool(
             find_token(project_root, "CARGO_REGISTRY_TOKEN") or find_token(project_root, "CRATES_TOKEN")
         ),
         # Go
         "go_cli": shutil.which("go") is not None,
         # Ruby
         "gem_cli": shutil.which("gem") is not None,
-        "gem_credentials": False,
+        "gem_credentials": gem_is_signed_in() or bool(find_token(project_root, "GEM_HOST_API_KEY")),
         # Java
         "mvn_cli": shutil.which("mvn") is not None or shutil.which("gradle") is not None,
         # .NET
@@ -376,11 +381,6 @@ def detect_publish_capabilities(project_root: Path) -> dict:
     venv_twine = project_root / ".venv" / "bin" / "twine"
     if venv_twine.exists() or shutil.which("twine"):
         caps["twine_available"] = True
-
-    # Check gem credentials
-    gem_creds = Path.home() / ".gem" / "credentials"
-    if gem_creds.exists():
-        caps["gem_credentials"] = True
 
     return caps
 
@@ -651,6 +651,9 @@ def publish_target_stream(
         files = [f for f in sorted(output_dir.iterdir())
                  if f.is_file() and not f.name.startswith(".")
                  and (not only or f.name in only)]
+    if not only:
+        chosen = set(publisher.choose([f.name for f in files], version))
+        files = [f for f in files if f.name in chosen]
 
     # Run the publisher
     gen = publisher.publish(

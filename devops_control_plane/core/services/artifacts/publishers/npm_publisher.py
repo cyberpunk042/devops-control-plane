@@ -31,6 +31,8 @@ from .tokens import find_token, npm_is_signed_in
 class NpmPublisher(ArtifactPublisher):
     """Publishes Node packages to the npm registry."""
 
+    packs_itself = True
+
     def name(self) -> str:
         return "npm"
 

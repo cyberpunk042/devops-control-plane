@@ -250,7 +250,7 @@ def build(ctx: click.Context, names: tuple[str, ...], as_json: bool) -> None:
 @artifacts.command()
 @click.argument("name")
 @click.option("--to", "destination", default=None,
-              help="github-release, pypi, testpypi or npm. Without it, shows where it can go.")
+              help="github-release, pypi, testpypi, npm, crates-io or rubygems. Without it, shows where it can go.")
 @click.option("--version", default="", help="Version (default: the project's).")
 @click.option("--tag", default="", help="Tag of the GitHub release (default: v<version>).")
 @click.option("--notes", default=None,
@@ -272,6 +272,7 @@ def publish(
         get_publishable_artifacts,
         publish_target_stream,
     )
+    from devops_control_plane.core.services.artifacts.publishers import get_publisher
     from devops_control_plane.core.services.artifacts.release_notes import generate_release_notes
 
     root = _resolve_project_root(ctx)
@@ -292,13 +293,16 @@ def publish(
     names = [a["name"] for a in info["artifacts"]]
     if missing := [f for f in only if f not in names]:
         _fail(f"Not in the output folder: {', '.join(missing)}")
-    files = [a for a in info["artifacts"] if not only or a["name"] in only]
     version = version or info["version"]
+    publisher = get_publisher(destination)
+    assert publisher is not None  # it's in the options
+    chosen = only or publisher.choose(names, version)
+    files = [a for a in info["artifacts"] if a["name"] in chosen]
     release = destination == "github-release"
 
     click.secho(f"🚀 {name} → {destination}", fg="cyan", bold=True)
-    if destination == "npm":  # npm builds the package itself
-        click.echo("   The package of package.json, with its version")
+    if publisher.packs_itself:
+        click.echo(f"   Version: {version}, packed from the sources")
     else:
         if not files:
             _fail(f"Nothing to publish. Build it first: controlplane artifacts build {name}")
