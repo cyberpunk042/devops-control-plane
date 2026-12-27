@@ -21,6 +21,7 @@ from devops_control_plane.core.observability.logging_config import setup_logging
 from devops_control_plane.ui.cli.audit import audit
 from devops_control_plane.ui.cli.backup import backup
 from devops_control_plane.ui.cli.ci import ci
+from devops_control_plane.ui.cli.config import env as config_env, module as config_module
 from devops_control_plane.ui.cli.content import content
 from devops_control_plane.ui.cli.dns import dns
 from devops_control_plane.ui.cli.docker import docker
@@ -236,7 +237,11 @@ def status(ctx: click.Context, as_json: bool) -> None:
 
 @cli.group()
 def config() -> None:
-    """Project configuration commands."""
+    """Check project.yml, and change its modules and environments."""
+
+
+config.add_command(config_module)
+config.add_command(config_env)
 
 
 @config.command("check")

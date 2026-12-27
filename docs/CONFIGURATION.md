@@ -64,6 +64,14 @@ A module is a folder with its own technology.
 | `domain` | `service` | One of your `domains` |
 | `description` | empty | Free text |
 
+```bash
+controlplane config module add services/api
+controlplane config module remove api
+```
+
+`add` recognises the stack, unless you give it with `--stack`. Both change only the lines of that module:
+your comments and layout stay. No folder is touched.
+
 The dashboard can add version decisions to a module: `version_strategy` (`latest` or
 `compatibility`), `version_note`, `version_plan` and `deferral`.
 
@@ -74,6 +82,12 @@ The dashboard can add version decisions to a module: `version_strategy` (`latest
 | `name` | required | For example `staging` |
 | `description` | empty | Free text |
 | `default` | `false` | The environment used when none is chosen |
+
+```bash
+controlplane config env add staging
+controlplane config env add production --default
+controlplane config env remove staging      # its .env files stay
+```
 
 With two or more environments, the Secrets tab works with one file each: `.env.staging`,
 `.env.production`. See [Vault and secrets](VAULT.md#environments).
