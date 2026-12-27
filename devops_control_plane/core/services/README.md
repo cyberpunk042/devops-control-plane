@@ -408,8 +408,8 @@ once all consumers are migrated.
 The codebase has been restructured from ~80 flat files into 27 domain
 folders. Progress is tracked in `.agent/plans/refactor/`:
 
-- **[Progress Tracker](../../.agent/plans/refactor/02-progress-tracker.md)** — per-domain status
-- **[README Audit](../../.agent/plans/refactor/readme-audit.md)** — per-domain README verification
+- **[Progress Tracker](../../../.agent/plans/refactor/02-progress-tracker.md)** — per-domain status
+- **[README Audit](../../../.agent/plans/refactor/readme-audit.md)** — per-domain README verification
 
 **All 27 domain packages** are complete with `__init__.py` re-exports,
 internal SRP splits, backward-compat shims, and audited README documentation.

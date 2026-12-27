@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Docusaurus sites: links to a folder's README work in smart folders, and links to files that aren't
+  part of the site open them on GitHub. Links in code examples are left as written
+- Docusaurus sites have an icon
+- A name or token in the address of the git remote is no longer copied into the site
+
 ## [0.2.0b3] - 2026-12-27
 
 ### Fixed
