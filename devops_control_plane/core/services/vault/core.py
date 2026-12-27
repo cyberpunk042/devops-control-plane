@@ -52,16 +52,57 @@ VAULT_SUFFIX = ".vault"
 
 # ── In-memory session state ──────────────────────────────────────────
 # Passphrases are stored per-env-file so each vault can have its own
-# password.  Key = str(path.resolve()), value = passphrase.
-_session_passphrases: dict[str, str] = {}
+# password.  .env holds another environment after a switch, so its key
+# also has the name of the environment (see _pp_key).
+_session_passphrases: dict[tuple[str, str], str] = {}
 _auto_lock_timer: Timer | None = None
 _auto_lock_minutes: int = 30
 _lock = ThreadLock()
 
 
-def _pp_key(path: Path) -> str:
-    """Canonical dict key for a secret-file path."""
-    return str(path.resolve())
+def _pp_key(path: Path) -> tuple[str, str]:
+    """Canonical dict key for a secret-file path.
+
+    The second part is the active environment for ``.env``, else empty. It is
+    read from disk each time: another process can switch the environment.
+    """
+    from devops_control_plane.core.services.vault.env_ops import read_active_env
+
+    path = path.resolve()
+    return str(path), read_active_env(path.parent) if path.name == ".env" else ""
+
+
+def _file_for_key(key: tuple[str, str]) -> Path | None:
+    """Where the contents protected by a stored passphrase are now."""
+    path, env = Path(key[0]), key[1]
+    if _pp_key(path) == key:
+        return path
+    # Switched since: the contents were saved under the environment's name
+    return path.with_name(f".env.{env}") if env else None
+
+
+def _set_passphrase(secret_path: Path, passphrase: str | None) -> None:
+    """Store or forget (None) the passphrase of a file."""
+    path = secret_path.resolve()
+    with _lock:
+        if path.name.startswith(".env."):
+            # Forget the one this environment had in .env before a switch
+            dotenv, env = path.with_name(".env"), path.name.removeprefix(".env.")
+            if _pp_key(dotenv)[1] != env:
+                _session_passphrases.pop((str(dotenv), env), None)
+        if passphrase is None:
+            _session_passphrases.pop(_pp_key(path), None)
+        else:
+            _session_passphrases[_pp_key(path)] = passphrase
+
+
+def name_passphrase(env_path: Path, env: str) -> None:
+    """Tie the passphrase of an unnamed .env to the environment it turned out to be."""
+    path = str(env_path.resolve())
+    with _lock:
+        passphrase = _session_passphrases.pop((path, ""), None)
+        if passphrase is not None:
+            _session_passphrases[(path, env)] = passphrase
 
 
 def get_passphrase(secret_path: Path) -> str | None:
@@ -327,9 +368,8 @@ def lock_vault(secret_path: Path, passphrase: str) -> dict:
 
         _secure_delete(secret_path)
 
-        with _lock:
-            # Remove passphrase for this file — it's locked now
-            _session_passphrases.pop(_pp_key(secret_path), None)
+        # Remove passphrase for this file — it's locked now
+        _set_passphrase(secret_path, None)
 
         if not _session_passphrases:
             _cancel_auto_lock_timer()
@@ -417,8 +457,7 @@ def unlock_vault(secret_path: Path, passphrase: str) -> dict:
     with contextlib.suppress(Exception):
         vault_path.unlink()
 
-    with _lock:
-        _session_passphrases[_pp_key(secret_path)] = passphrase
+    _set_passphrase(secret_path, passphrase)
 
     _start_auto_lock_timer()
 
@@ -439,7 +478,8 @@ def auto_lock() -> dict:
     """Auto-lock ALL unlocked vaults using their stored passphrases.
 
     Called by the inactivity timer. Iterates every registered
-    passphrase and locks the corresponding file.
+    passphrase and locks the corresponding file. After a switch, that is
+    the file where the environment was saved, and not the new ``.env``.
     """
     with _lock:
         snapshot = dict(_session_passphrases)
@@ -457,8 +497,12 @@ def auto_lock() -> dict:
     locked = []
     skipped = []
 
-    for path_key, passphrase in snapshot.items():
-        env_path = Path(path_key)
+    for key, passphrase in snapshot.items():
+        env_path = _file_for_key(key)
+        own_key = env_path is not None and _pp_key(env_path)
+        if env_path is None or (own_key != key and own_key in snapshot):
+            skipped.append(Path(key[0]).name)
+            continue
         if not env_path.exists():
             skipped.append(env_path.name)
             continue
@@ -543,8 +587,7 @@ def register_passphrase(passphrase: str, secret_path: Path) -> dict:
 
         _reset_rate_limit()
 
-    with _lock:
-        _session_passphrases[_pp_key(secret_path)] = passphrase
+    _set_passphrase(secret_path, passphrase)
 
     _start_auto_lock_timer()
 

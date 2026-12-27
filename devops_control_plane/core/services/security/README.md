@@ -24,9 +24,9 @@ new files.
 ┌──────────────────────────────────────────────────────────────────┐
 │ SCAN — Find hardcoded secrets in source code                      │
 │                                                                   │
-│  scan_secrets(project_root, *, max_files=500, max_file_size=512KB)│
+│  scan_secrets(project_root, *, max_file_size=512KB)               │
 │    │                                                              │
-│    ├── _iter_files(root, 500) → collect up to 500 files via rglob │
+│    ├── _iter_files(root) → collect every file                     │
 │    │                                                              │
 │    ├── Filter: _should_scan(path, root)?                          │
 │    │     ├── Skip if any path part is in _SKIP_DIRS (17 dirs)     │
@@ -298,6 +298,7 @@ try/except so it degrades gracefully if detection fails.
         "medium": 1,
     },
     "files_scanned": 150,
+    "files_skipped": [],
 }
 ```
 
@@ -594,7 +595,7 @@ The foundation module. Everything else imports from here.
 
 | Function | What It Does |
 |----------|-------------|
-| `scan_secrets(root, *, max_files=500, max_file_size=512_000)` | Scan source code for hardcoded secrets. Iterates files, applies filters, tests each line against 18 patterns. One finding per line (first match wins). Redacts match preview. |
+| `scan_secrets(root, *, max_file_size=512_000)` | Scan source code for hardcoded secrets. Iterates files, applies filters, tests each line against 18 patterns. One finding per line (first match wins). Redacts match preview. |
 | `detect_sensitive_files(root)` | Find files matching sensitive patterns from DataRegistry. Check each against `.gitignore`. Returns found files with `gitignored` flag and `unprotected` count. |
 | `gitignore_analysis(root, *, stack_names=None)` | Analyze `.gitignore` completeness against universal + stack-specific patterns from DataRegistry. Returns coverage ratio and missing patterns list. |
 | `generate_gitignore(root, stack_names)` | Build a `.gitignore` with sections: Security (`.env`, keys), OS (`.DS_Store`), Editor (swap files), Per-stack (from catalog). Returns `GeneratedFile` model dump. |

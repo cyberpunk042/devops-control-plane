@@ -193,6 +193,9 @@ def seed_environments(
         marker = project_root / ".env.active"
         marker.write_text(default.strip().lower(), encoding="utf-8")
         results["active"] = default.strip().lower()
+
+        from devops_control_plane.core.services.vault.core import name_passphrase
+        name_passphrase(dotenv, default.strip().lower())
         logger.info("Set active env -> %s", default)
 
     _audit(

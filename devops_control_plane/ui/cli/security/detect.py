@@ -9,6 +9,17 @@ import click
 from . import _resolve_project_root, security
 
 
+def _show_skipped(files: list[str]) -> None:
+    """Name the files the scan couldn't check."""
+    if not files:
+        return
+    click.secho(f"⚠️  Not checked, too large: {len(files)} file(s)", fg="yellow")
+    for name in files[:5]:
+        click.echo(f"      {name}")
+    if len(files) > 5:
+        click.echo(f"      ... and {len(files) - 5} more (use --json for full list)")
+
+
 @security.command("scan")
 @click.option("--json-output", "--json", "as_json", is_flag=True, help="Output as JSON.")
 @click.pass_context
@@ -34,6 +45,7 @@ def scan(ctx: click.Context, as_json: bool) -> None:
             fg="green",
             bold=True,
         )
+        _show_skipped(result["files_skipped"])
         return
 
     # Group by severity
@@ -70,6 +82,7 @@ def scan(ctx: click.Context, as_json: bool) -> None:
         click.echo(f"\n   ... and {len(findings) - 20} more (use --json for full list)")
 
     click.echo(f"\n   Files scanned: {result['files_scanned']}")
+    _show_skipped(result["files_skipped"])
 
 
 @security.command("files")

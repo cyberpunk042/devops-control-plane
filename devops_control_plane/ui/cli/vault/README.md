@@ -208,19 +208,20 @@ controlplane vault status .env
 
 ### `controlplane vault export FILE`
 
-Export a vault file as a portable JSON envelope.
+Save an encrypted copy of a secret file, with its own password (at least 8 characters). The
+secret file stays as it is, and must be unlocked.
 
 ```bash
-controlplane vault export .env.vault -p mypassphrase
-controlplane vault export .env.vault --json
+controlplane vault export .env                      # .env.export.json
+controlplane vault export .env -o ~/backup.json
+controlplane vault export .env --json > backup.json # questions go to stderr
 ```
 
 **Output:**
 
 ```
-✅ Exported: .env.vault
-   Format: json
-   Entries: 12
+✅ Exported: .env
+   Saved as: /project/.env.export.json
 ```
 
 ---

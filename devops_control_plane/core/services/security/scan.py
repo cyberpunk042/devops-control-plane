@@ -10,9 +10,9 @@ from pathlib import Path
 from devops_control_plane.core.services.audit_helpers import make_auditor
 
 from .common import (
-    _SECRET_PATTERNS,
     _SKIP_DIRS,
     _has_nosec,
+    _patterns_in,
     _should_scan,
 )
 
@@ -25,7 +25,6 @@ _audit = make_auditor("security")
 def scan_secrets(
     project_root: Path,
     *,
-    max_files: int = 500,
     max_file_size: int = 512_000,  # 512KB
 ) -> dict:
     """Scan source code for hardcoded secrets.
@@ -38,20 +37,25 @@ def scan_secrets(
             }, ...],
             "summary": {total, critical, high, medium},
             "files_scanned": int,
+            "files_skipped": [files over max_file_size, not checked],
         }
     """
+    files_skipped: list[str] = []
     findings: list[dict] = []
     files_scanned = 0
     suppressed = 0
     severity_counts = {"critical": 0, "high": 0, "medium": 0}
 
-    for path in _iter_files(project_root, max_files):
+    for path in _iter_files(project_root):
         if not _should_scan(path, project_root):
             continue
 
         try:
             size = path.stat().st_size
-            if size > max_file_size or size == 0:
+            if size > max_file_size:
+                files_skipped.append(str(path.relative_to(project_root)))
+                continue
+            if size == 0:
                 continue
 
             content = path.read_text(encoding="utf-8", errors="ignore")
@@ -72,6 +76,11 @@ def scan_secrets(
             except ImportError:
                 pass
 
+        # Most files match nothing: check them whole before going line by line
+        patterns = _patterns_in(content)
+        if not patterns:
+            continue
+
         rel_path = str(path.relative_to(project_root))
 
         for line_num, line in enumerate(content.splitlines(), 1):
@@ -82,11 +91,11 @@ def scan_secrets(
 
             # Inline false-positive suppression: # nosec or // nosec
             if _has_nosec(stripped):
-                if any(pattern.search(line) for _, pattern, _, _ in _SECRET_PATTERNS):
+                if any(pattern.search(line) for _, pattern, _, _ in patterns):
                     suppressed += 1
                 continue
 
-            for name, pattern, severity, description in _SECRET_PATTERNS:
+            for name, pattern, severity, description in patterns:
                 match = pattern.search(line)
                 if match:
                     # Redact most of the match for safety
@@ -113,11 +122,12 @@ def scan_secrets(
             **severity_counts,
         },
         "files_scanned": files_scanned,
+        "files_skipped": files_skipped,
     }
 
 
-def _iter_files(root: Path, max_count: int) -> list[Path]:
-    """Iterate files under root, respecting max count.
+def _iter_files(root: Path) -> list[Path]:
+    """List the files under root.
 
     Uses ScanView when available (O(1) lookup).  Falls back to
     os.walk with directory pruning.
@@ -127,8 +137,7 @@ def _iter_files(root: Path, max_count: int) -> list[Path]:
 
     if view is not None:
         # ScanView path: all files already indexed
-        all_paths = list(view._scan.keys())[:max_count]
-        return [root / p for p in all_paths]
+        return [root / p for p in view._scan]
 
     import os
 
@@ -143,8 +152,6 @@ def _iter_files(root: Path, max_count: int) -> list[Path]:
             for fname in filenames:
                 fpath = Path(dirpath) / fname
                 result.append(fpath)
-                if len(result) >= max_count:
-                    return result
     except PermissionError:
         pass
     return result
