@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" width="1000" height="300" role="img" aria-labelledby="t d" font-family="Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<title id="t">Installing a missing tool</title><desc id="d">Resolve a recipe for this machine, plan ordered steps, run them, verify. On failure, choose a remedy and retry.</desc>
+<defs><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4aa3ff"/></marker><marker id="a-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a78bfa"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#34d27b"/></marker><marker id="a-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f7b13c"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f26d6d"/></marker><marker id="a-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7c869b"/></marker></defs>
+<rect width="1000" height="300" rx="14" fill="#0f1219"/>
+<rect x="30" y="40" width="172" height="92" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="31" y="50" width="4" height="72" rx="2" fill="#4aa3ff"/>
+<text x="116.0" y="72.0" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle">Detect</text>
+<text x="116.0" y="92.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">system, architecture,</text>
+<text x="116.0" y="111.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">package managers</text>
+<path d="M202 86 L220 86" fill="none" stroke="#7c869b" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-grey)"/>
+<rect x="222" y="40" width="172" height="92" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="223" y="50" width="4" height="72" rx="2" fill="#4aa3ff"/>
+<text x="308.0" y="72.0" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle">Resolve</text>
+<text x="308.0" y="92.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">recipe and method</text>
+<text x="308.0" y="111.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">that fit</text>
+<path d="M394 86 L412 86" fill="none" stroke="#7c869b" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-grey)"/>
+<rect x="414" y="40" width="172" height="92" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="415" y="50" width="4" height="72" rx="2" fill="#4aa3ff"/>
+<text x="500.0" y="72.0" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle">Plan</text>
+<text x="500.0" y="92.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">ordered steps with</text>
+<text x="500.0" y="111.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">dependencies</text>
+<path d="M586 86 L604 86" fill="none" stroke="#7c869b" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-grey)"/>
+<rect x="606" y="40" width="172" height="92" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="607" y="50" width="4" height="72" rx="2" fill="#a78bfa"/>
+<text x="692.0" y="72.0" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle">Run</text>
+<text x="692.0" y="92.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">each step, with</text>
+<text x="692.0" y="111.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">live progress</text>
+<path d="M778 86 L796 86" fill="none" stroke="#7c869b" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-grey)"/>
+<rect x="798" y="40" width="172" height="92" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="799" y="50" width="4" height="72" rx="2" fill="#34d27b"/>
+<text x="884.0" y="72.0" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle">Verify</text>
+<text x="884.0" y="92.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">the tool answers</text>
+<text x="884.0" y="111.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">with its version</text>
+<rect x="500" y="204" width="284" height="66" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="501" y="214" width="4" height="46" rx="2" fill="#f7b13c"/>
+<text x="642.0" y="232.5" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle">Failure analysis</text>
+<text x="642.0" y="252.5" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">suggests remedies for the error</text>
+<path d="M692 132 L692 202" fill="none" stroke="#f26d6d" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-red)"/>
+<text x="706" y="172" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="start">fails</text>
+<path d="M500 237 L308 237 L308 134" fill="none" stroke="#f7b13c" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-amber)"/>
+<text x="318" y="226" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="start">choose a remedy, retry</text>
+</svg>

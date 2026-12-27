@@ -1,47 +1,29 @@
-# Example: Multi-Service Project
+# Example: several services
 
-> A typical microservices project managed by the Control Plane.
+A mono-repo with two Python services, a web client and two Docker Compose stacks.
 
----
-
-## Project Structure
-
-```
+```text
 my-platform/
-├── project.yml              # Control Plane config
-├── manage.sh                # → copy from devops-control-plane
-├── stacks/
-│   ├── python/
-│   │   └── stack.yml
-│   ├── node/
-│   │   └── stack.yml
-│   └── docker-compose/
-│       └── stack.yml
+├── project.yml
 ├── services/
-│   ├── api/                 # Python FastAPI service
-│   │   ├── pyproject.toml
-│   │   └── src/
-│   ├── auth/                # Python auth service
-│   │   ├── pyproject.toml
-│   │   └── src/
-│   └── dashboard/           # React frontend
-│       ├── package.json
-│       └── src/
+│   ├── api/            pyproject.toml, uses FastAPI
+│   ├── auth/           pyproject.toml
+│   └── dashboard/      package.json, uses React
 ├── infra/
-│   ├── gateway/             # Docker Compose stack
-│   │   └── docker-compose.yml
-│   └── monitoring/
-│       └── docker-compose.yml
+│   ├── gateway/        docker-compose.yml
+│   └── monitoring/     docker-compose.yml
 └── docs/
-    └── README.md
 ```
 
-## `project.yml`
+## project.yml
 
 ```yaml
+version: 1
 name: my-platform
-description: E-commerce platform with microservices
-repository: github.com/org/my-platform
+description: Shop platform
+repository: github.com/acme/my-platform
+
+domains: [backend, frontend, infrastructure]
 
 modules:
   - name: api
@@ -76,51 +58,32 @@ environments:
   - name: production
 ```
 
-## Usage
+The stacks are built in: there is nothing else to add. `api` is declared as `python`, and becomes
+`python-fastapi` because its dependencies mention FastAPI. `dashboard` becomes `node-react`.
+
+## Work across services
 
 ```bash
-# Install the control plane (from pip or local)
-pip install devops-control-plane
-# — or —
-pip install -e /path/to/devops-control-plane
-
-# Detect all modules
-python -m devops_control_plane.main --config project.yml detect
-
-# Run tests across all services
-python -m devops_control_plane.main run test
-
-# Lint only backend services
-python -m devops_control_plane.main run lint -m api -m auth
-
-# Dry run to see what would happen
-python -m devops_control_plane.main run build --dry-run
-
-# Check system health
-python -m devops_control_plane.main health
-
-# Launch dashboard
-python -m devops_control_plane.main web
+controlplane detect                    # check the five modules
+controlplane run test --dry-run        # see what would run
+controlplane run test                  # api, auth and dashboard
+controlplane run lint -m api -m auth   # only the Python services
+controlplane run build                 # dashboard, gateway and monitoring
+controlplane run up -m gateway         # start one Compose stack
 ```
 
-## Cross-Cutting Operations
+A module takes part when its stack has the capability:
 
-The power of the control plane is running the same capability across all modules:
+| Capability | `api`, `auth` | `dashboard` | `gateway`, `monitoring` |
+|---|---|---|---|
+| `test` | `pytest` | `npm test` | |
+| `lint` | `ruff check .` | `npm run lint` | |
+| `build` | | `npm run build` | `docker compose build` |
+| `up` | | | `docker compose up -d` |
 
-```bash
-# Test everything
-python -m devops_control_plane.main run test
-# → api: pytest ✓
-# → auth: pytest ✓
-# → dashboard: npm test ✓
-# → gateway: docker compose run test ✓
-# → monitoring: docker compose run test ✓
+[Stacks](../STACKS.md) lists the capabilities of every stack.
 
-# Lint everything
-python -m devops_control_plane.main run lint
-# → api: ruff check . ✓
-# → auth: ruff check . ✓
-# → dashboard: npm run lint ✓
-```
+## See also
 
-Each module uses the capabilities defined in its matched stack, so `test` runs `pytest` for Python modules and `npm test` for Node modules.
+- [project.yml](../CONFIGURATION.md): every setting
+- [Vault and secrets](../VAULT.md): one `.env` file for each environment

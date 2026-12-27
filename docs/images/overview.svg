@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" width="1000" height="560" role="img" aria-labelledby="t d" font-family="Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<title id="t">How the control plane fits together</title><desc id="d">Three interfaces call the same core services. The core reads project.yml, writes .state and calls the tools of the project, directly or through adapters.</desc>
+<defs><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4aa3ff"/></marker><marker id="a-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a78bfa"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#34d27b"/></marker><marker id="a-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f7b13c"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f26d6d"/></marker><marker id="a-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7c869b"/></marker></defs>
+<rect width="1000" height="560" rx="14" fill="#0f1219"/>
+<rect x="30" y="24" width="940" height="112" rx="12" fill="none" stroke="#4aa3ff" stroke-opacity=".45" stroke-dasharray="5 5"/>
+<text x="46" y="47" font-size="13" fill="#4aa3ff" font-weight="600" text-anchor="start">Interfaces</text>
+<rect x="60" y="56" width="280" height="64" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="61" y="66" width="4" height="44" rx="2" fill="#4aa3ff"/>
+<text x="200.0" y="83.5" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle">Web dashboard</text>
+<text x="200.0" y="103.5" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">controlplane web</text>
+<rect x="360" y="56" width="280" height="64" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="361" y="66" width="4" height="44" rx="2" fill="#4aa3ff"/>
+<text x="500.0" y="83.5" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle">Command line</text>
+<text x="500.0" y="103.5" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">controlplane &lt;command&gt;</text>
+<rect x="660" y="56" width="280" height="64" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="661" y="66" width="4" height="44" rx="2" fill="#4aa3ff"/>
+<text x="800.0" y="83.5" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle">manage.sh</text>
+<text x="800.0" y="103.5" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">menu, in a checkout</text>
+<path d="M500 136 L500 170" fill="none" stroke="#7c869b" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-grey)"/>
+<rect x="30" y="226" width="170" height="84" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="31" y="236" width="4" height="64" rx="2" fill="#f7b13c"/>
+<text x="115.0" y="254.0" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">project.yml</text>
+<text x="115.0" y="274.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">modules, stacks,</text>
+<text x="115.0" y="293.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">environments</text>
+<rect x="800" y="226" width="170" height="84" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="801" y="236" width="4" height="64" rx="2" fill="#f7b13c"/>
+<text x="885.0" y="254.0" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">.state/</text>
+<text x="885.0" y="274.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">last results,</text>
+<text x="885.0" y="293.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">audit log</text>
+<rect x="236" y="172" width="528" height="192" rx="12" fill="none" stroke="#a78bfa" stroke-opacity=".45" stroke-dasharray="5 5"/>
+<text x="252" y="195" font-size="13" fill="#a78bfa" font-weight="600" text-anchor="start">Core services</text>
+<rect x="254" y="206" width="158" height="42" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="255" y="216" width="4" height="22" rx="2" fill="#a78bfa"/>
+<text x="333.0" y="232.0" font-size="14" fill="#eef1f6" font-weight="600" text-anchor="middle">Detection</text>
+<rect x="420" y="206" width="158" height="42" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="421" y="216" width="4" height="22" rx="2" fill="#a78bfa"/>
+<text x="499.0" y="232.0" font-size="14" fill="#eef1f6" font-weight="600" text-anchor="middle">Run engine</text>
+<rect x="586" y="206" width="158" height="42" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="587" y="216" width="4" height="22" rx="2" fill="#a78bfa"/>
+<text x="665.0" y="232.0" font-size="14" fill="#eef1f6" font-weight="600" text-anchor="middle">Vault</text>
+<rect x="254" y="256" width="158" height="42" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="255" y="266" width="4" height="22" rx="2" fill="#a78bfa"/>
+<text x="333.0" y="282.0" font-size="14" fill="#eef1f6" font-weight="600" text-anchor="middle">Audit</text>
+<rect x="420" y="256" width="158" height="42" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="421" y="266" width="4" height="22" rx="2" fill="#a78bfa"/>
+<text x="499.0" y="282.0" font-size="14" fill="#eef1f6" font-weight="600" text-anchor="middle">Content</text>
+<rect x="586" y="256" width="158" height="42" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="587" y="266" width="4" height="22" rx="2" fill="#a78bfa"/>
+<text x="665.0" y="282.0" font-size="14" fill="#eef1f6" font-weight="600" text-anchor="middle">Pages</text>
+<rect x="254" y="306" width="158" height="42" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="255" y="316" width="4" height="22" rx="2" fill="#a78bfa"/>
+<text x="333.0" y="332.0" font-size="14" fill="#eef1f6" font-weight="600" text-anchor="middle">Generators</text>
+<rect x="420" y="306" width="158" height="42" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="421" y="316" width="4" height="22" rx="2" fill="#a78bfa"/>
+<text x="499.0" y="332.0" font-size="14" fill="#eef1f6" font-weight="600" text-anchor="middle">Setup wizard</text>
+<rect x="586" y="306" width="158" height="42" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="587" y="316" width="4" height="22" rx="2" fill="#a78bfa"/>
+<text x="665.0" y="332.0" font-size="14" fill="#eef1f6" font-weight="600" text-anchor="middle">Tool install</text>
+<path d="M200 268 L234 268" fill="none" stroke="#f7b13c" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-amber)"/>
+<path d="M764 268 L798 268" fill="none" stroke="#f7b13c" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-amber)" marker-start="url(#a-amber)"/>
+<path d="M330 364 L330 400" fill="none" stroke="#7c869b" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-grey)"/>
+<text x="346" y="386" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="start">run</text>
+<path d="M690 364 L690 462" fill="none" stroke="#7c869b" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-grey)"/>
+<text x="706" y="418" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="start">everything else</text>
+<rect x="140" y="402" width="440" height="46" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="141" y="412" width="4" height="26" rx="2" fill="#34d27b"/>
+<text x="360.0" y="430.0" font-size="14" fill="#eef1f6" font-weight="600" text-anchor="middle">Adapters: shell, filesystem, git, docker, python, node</text>
+<path d="M330 448 L330 462" fill="none" stroke="#7c869b" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-grey)"/>
+<rect x="30" y="464" width="940" height="72" rx="12" fill="none" stroke="#34d27b" stroke-opacity=".45" stroke-dasharray="5 5"/>
+<text x="46" y="487" font-size="13" fill="#34d27b" font-weight="600" text-anchor="start">Your tools</text>
+<text x="500" y="512" font-size="15" fill="#eef1f6" font-weight="400" text-anchor="middle">git   ·   gh   ·   docker   ·   kubectl   ·   terraform   ·   pytest   ·   npm   ·   mkdocs   ·   …</text>
+</svg>

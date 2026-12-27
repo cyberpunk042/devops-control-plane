@@ -7,7 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.2.0b1] - Unreleased
+### Documentation
+- New README and quick start, based on the package published on PyPI, with captures and diagrams
+- New reference for `project.yml`
+- Guides corrected against the code: commands, API, stacks, vault, content, sites and audit
+
+## [0.2.0b1] - 2026-12-27
 
 First beta meant to be installed with `uv` or `pip`, instead of run from a checkout.
 

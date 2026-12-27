@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 392" width="1000" height="392" role="img" aria-labelledby="t d" font-family="Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<title id="t">How a module gets its stack</title><desc id="d">A declared stack is used when its family matches the files. Otherwise the highest priority wins, then the family in alphabetical order, then variants before their base.</desc>
+<defs><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4aa3ff"/></marker><marker id="a-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a78bfa"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#34d27b"/></marker><marker id="a-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f7b13c"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f26d6d"/></marker><marker id="a-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7c869b"/></marker></defs>
+<rect width="1000" height="392" rx="14" fill="#0f1219"/>
+<rect x="30" y="140" width="170" height="84" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="31" y="150" width="4" height="64" rx="2" fill="#f7b13c"/>
+<text x="115.0" y="168.0" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle">Module folder</text>
+<text x="115.0" y="188.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">files and their</text>
+<text x="115.0" y="207.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">content</text>
+<rect x="250" y="140" width="190" height="84" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="251" y="150" width="4" height="64" rx="2" fill="#4aa3ff"/>
+<text x="345.0" y="168.0" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle">Test the 47 stacks</text>
+<text x="345.0" y="188.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">keep those whose</text>
+<text x="345.0" y="207.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">rules all match</text>
+<rect x="490" y="40" width="220" height="84" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="491" y="50" width="4" height="64" rx="2" fill="#a78bfa"/>
+<text x="600.0" y="68.0" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle">Stack declared?</text>
+<text x="600.0" y="88.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">the project.yml stack, if its</text>
+<text x="600.0" y="107.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">family matches the files</text>
+<rect x="490" y="240" width="220" height="84" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="491" y="250" width="4" height="64" rx="2" fill="#a78bfa"/>
+<text x="600.0" y="268.0" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle">Several matches?</text>
+<text x="600.0" y="288.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">highest priority, then name,</text>
+<text x="600.0" y="307.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">variant before base</text>
+<rect x="770" y="40" width="200" height="84" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="771" y="50" width="4" height="64" rx="2" fill="#34d27b"/>
+<text x="870.0" y="68.0" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle">Declared stack</text>
+<text x="870.0" y="88.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">python may be refined</text>
+<text x="870.0" y="107.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">to python-flask</text>
+<rect x="770" y="240" width="200" height="84" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="771" y="250" width="4" height="64" rx="2" fill="#34d27b"/>
+<text x="870.0" y="268.0" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle">Detected stack</text>
+<text x="870.0" y="288.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">its capabilities feed</text>
+<text x="870.0" y="307.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">controlplane run</text>
+<path d="M200 182 L248 182" fill="none" stroke="#7c869b" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-grey)"/>
+<path d="M440 170 L464 170 L464 82 L488 82" fill="none" stroke="#7c869b" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-grey)"/>
+<path d="M600 124 L600 238" fill="none" stroke="#7c869b" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-grey)"/>
+<text x="614" y="186" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="start">no</text>
+<path d="M710 82 L768 82" fill="none" stroke="#34d27b" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-green)"/>
+<text x="738" y="72" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">yes</text>
+<path d="M710 282 L768 282" fill="none" stroke="#34d27b" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-green)"/>
+<rect x="250" y="290" width="190" height="66" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="251" y="300" width="4" height="46" rx="2" fill="#7c869b"/>
+<text x="345.0" y="309.0" font-size="14" fill="#eef1f6" font-weight="600" text-anchor="middle">Nothing matches</text>
+<text x="345.0" y="329.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">try fallback files, like</text>
+<text x="345.0" y="348.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">a Makefile</text>
+<path d="M345 224 L345 288" fill="none" stroke="#7c869b" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-grey)" stroke-dasharray="5 5"/>
+<path d="M440 323 L464 323 L464 290 L488 290" fill="none" stroke="#7c869b" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-grey)" stroke-dasharray="5 5"/>
+</svg>

@@ -1,7 +1,7 @@
 # Solution Control Plane — Design Document
 
 > **Status:** Living document — reflects design philosophy and product direction.
-> **Note:** For the current file layout, see [ARCHITECTURE.md](ARCHITECTURE.md).
+> **Note:** For the current file layout, see [Architecture](ARCHITECTURE.md).
 
 ---
 
@@ -45,7 +45,7 @@ These are the product capabilities that define the control plane.
 See your solution at a glance — what technologies are in use, what state
 things are in, what needs attention.
 
-- Technology detection (20 stack definitions)
+- Technology detection, with [built-in stacks](STACKS.md)
 - Unified project status
 - Health checks and diagnostics
 - Audit trail of all operations
@@ -78,7 +78,7 @@ documentation, and data safety.
 
 - **Environment management** — create, switch, compare configurations
   across dev/staging/production
-- **Backup system** — create, restore, export, and archive project state
+- **Backup system** — create, restore, export, and archive folders
 - **Documentation sites** — build and deploy with 6 SSG builders
   (Docusaurus, MkDocs, Hugo, Sphinx, Raw, Custom)
 - **Content management** — file browser, media optimization, GitHub Release
@@ -121,18 +121,19 @@ Handles the complexity of real-world solutions:
 
 ## 3. Three-Interface Parity
 
-Every capability is accessible from all three interfaces. They are
-**functionally equivalent** — all driving the same core services.
+The goal is that every capability is accessible from all three interfaces, all
+driving the same core services. Today the dashboard offers the most: the setup
+wizard, chat and vault unlocking, for example, only exist there. `manage.sh` is a
+menu for a checkout of this repository.
 
 | Interface | How | Best For |
 |---|---|---|
 | `./manage.sh` | Interactive terminal menu | Daily ops, guided workflows |
-| CLI | `python -m devops_control_plane.main <command>` | Scripting, CI, automation |
+| CLI | `controlplane <command>` | Scripting, CI, automation |
 | Web Dashboard | Flask SPA at localhost | Visual management, content, setup wizard |
 
 **Iron rule:** No business logic in the interface layer. All actions route
-through core services. CLI, Web, and manage.sh must remain functionally
-equivalent.
+through core services.
 
 ---
 
@@ -157,7 +158,8 @@ Interfaces (ui/)  →  Core Services  →  Adapters
 ```
 
 Core never imports from interfaces. Interfaces never skip core to call
-adapters directly.
+adapters directly. Adapters serve `controlplane run`; the services of each domain
+call their own tools, such as `docker` or `kubectl`.
 
 ### 4.4 Pluggable integrations
 
@@ -175,7 +177,7 @@ inactivity. Secrets are masked in all interfaces.
 
 | Component | Technology | Why |
 |---|---|---|
-| Language | Python 3.12+ | Ecosystem breadth, proven in production |
+| Language | Python 3.11+ | Ecosystem breadth, proven in production |
 | Models | Pydantic 2+ | Validation, serialization |
 | CLI | Click 8+ | Composable command groups |
 | Web | Flask 3+ | Blueprint architecture, local-only SPA |
@@ -303,15 +305,22 @@ The platform today covers:
 | Content | ✅ | ✅ | ✅ | ✅ |
 | Pages / SSG | ✅ | ✅ | ✅ | ✅ |
 | Backups | ✅ | ✅ | — | ✅ |
-| Docker | ✅ | — | — | — |
-| Kubernetes | ✅ | — | — | — |
-| CI/CD | partial | partial | — | partial |
-| Stacks (20) | ✅ | — | — | — |
+| Docker | ✅ | ✅ | ✅ | ✅ |
+| Kubernetes | ✅ | ✅ | ✅ | ✅ |
+| CI/CD | ✅ | ✅ | ✅ | partial |
+| Terraform | ✅ | ✅ | ✅ | ✅ |
+| Packages | ✅ | ✅ | — | ✅ |
+| Testing and quality | ✅ | ✅ | ✅ | ✅ |
+| Security | ✅ | ✅ | partial | — |
+| DNS / CDN | ✅ | ✅ | ✅ | — |
+| Documentation | ✅ | ✅ | ✅ | ✅ |
+| Stacks | ✅ | ✅ | — | ✅ |
 
-Everything else in §7.1 is the growth path.
+A ✅ means that the phase exists, not that every item of §7.1 is covered. The rest
+of §7.1 is the growth path.
 
 ---
 
 *This document defines what the Solution Control Plane is and where it's
-going. For implementation details, see [ARCHITECTURE.md](ARCHITECTURE.md).*
+going. For implementation details, see [Architecture](ARCHITECTURE.md).*
 

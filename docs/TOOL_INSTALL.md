@@ -1,217 +1,84 @@
-# Tool Install System
+# Tool install
 
-> Automated tool installation with recipes, platform detection, failure
-> remediation, and rollback support.
+Install the command-line tools a project needs, such as `kubectl`, `terraform` or `trivy`, in a way
+that fits your system.
 
----
+![Detect, resolve, plan, run and verify. On failure, choose a remedy and retry](images/tool-install.svg)
 
-## Overview
+## In the dashboard
 
-The tool-install system manages the installation of CLI tools required by
-the DevOps Control Plane. When the Audit system detects a missing tool
-(e.g., `docker`, `kubectl`, `terraform`), the tool-install system can:
+Missing tools have an **Install** button, for example in the Dashboard's **Toolchain Status**. You see
+the plan before it runs, then each step as it happens. If a step fails, the dashboard explains the
+error and suggests remedies.
 
-1. **Detect** the target platform (OS, architecture, package managers)
-2. **Resolve** the best installation method for that environment
-3. **Execute** the installation with progress tracking
-4. **Verify** the tool is working after installation
-5. **Remediate** failures automatically when possible
-6. **Rollback** if installation leaves the system in a bad state
+## On the command line
 
----
-
-## How It Works
-
-```
-Missing tool detected (by Audit L0)
-        │
-        ▼
-   ┌─────────┐
-   │ Resolver │  Select best recipe for this platform
-   └────┬────┘
-        │
-        ▼
-   ┌─────────────┐
-   │ Plan Builder │  Build ordered install steps with deps
-   └──────┬──────┘
-          │
-          ▼
-   ┌────────────┐
-   │  Executor  │  Run steps, track progress, verify
-   └─────┬──────┘
-         │
-    ┌────┴────┐
-    │ Success │ → Verify tool works → Done
-    │ Failure │ → Remediation handler → Retry or rollback
-    └─────────┘
+```bash
+controlplane audit install --list             # every tool, by category
+controlplane audit install kubectl --dry-run  # show the plan
+controlplane audit install kubectl            # run it
+controlplane audit plans                      # plans that stopped before the end
+controlplane audit resume PLAN_ID
 ```
 
----
+> Some steps run as administrator and ask for your password. Read the plan first. In scripts, set the
+> `SUDO_PASSWORD` environment variable rather than using `--sudo-password`, which stays in your
+> shell's history.
 
-## Recipes
+## How it works
 
-A **recipe** defines how to install a tool on a specific platform.
-Recipes are organized by domain:
+1. **Detect.** System, distribution, processor, package managers, network and hardware.
+2. **Resolve.** Each tool has a **recipe** with several methods, such as `apt`, `brew`, `pip`, a
+   download or a build from source. The best one available here is chosen, with its dependencies.
+   Some recipes ask you to choose, for example between versions.
+3. **Plan.** The steps are ordered by dependency and rated by risk.
+4. **Run.** Progress is saved in `.state/`, so a plan can resume after a restart.
+5. **Verify.** The tool must answer with its version.
 
-```
-data/recipes/
-├── core/              # Essential system tools
-│   ├── shell.py       #   jq, ripgrep, fd, bat, eza, fzf
-│   └── system.py      #   curl, wget, git, make
-│
-├── languages/         # Programming language runtimes
-│   ├── jvm.py         #   java, gradle, maven
-│   ├── ruby.py        #   ruby, bundler, gem
-│   └── wasm.py        #   wasm toolchains
-│
-├── devops/            # DevOps tooling
-│   ├── containers.py  #   docker, docker-compose, podman, buildx
-│   ├── k8s.py         #   kubectl, helm, helmfile, k9s, kustomize
-│   ├── monitoring.py  #   prometheus, grafana
-│   ├── cicd.py        #   act, argocd-cli, gh
-│   └── cloud.py       #   aws-cli, az-cli, gcloud
-│
-├── security/          # Security tools
-│   ├── scanners.py    #   trivy, grype, semgrep, snyk, gitleaks
-│   └── crypto.py      #   mkcert, step-cli, age
-│
-├── data_ml/           # Data and ML
-│   ├── databases.py   #   psql, mongosh, redis-cli, sqlite3
-│   ├── data_packs.py  #   data processing tools
-│   ├── gpu.py         #   CUDA, GPU toolchains
-│   └── ml.py          #   ML frameworks
-│
-├── network/           # Network tools
-│
-└── specialized/       # Specialized tools
-    ├── devtools.py    #   tmux, starship, zoxide
-    ├── build_tools.py #   cmake, ninja, meson
-    ├── media_docs.py  #   ffmpeg, pandoc, imagemagick
-    └── config.py      #   Configuration tools
-```
+When a step fails, the error is compared with known causes: a missing library, an old compiler, a
+full disk, a refused permission. Each cause has its remedies, and you choose which one to apply.
 
-Each recipe specifies:
-- **Platform conditions** — which OS/arch/package managers it supports
-- **Install steps** — ordered commands to run
-- **Verification** — how to check the tool was installed correctly
-- **Dependencies** — other tools that must be installed first
+## Tool sheets
 
----
+[tool_install/tools/](tool_install/tools/) has a sheet for each tool studied in depth: its methods, its
+dependencies and how its failures are handled.
 
-## Remediation Handlers
+## In the code
 
-When installation fails, **remediation handlers** analyze the error and
-attempt corrective action:
+`devops_control_plane/core/services/tool_install/`:
 
-```
-data/remediation_handlers/        # 25 handlers
-data/tool_failure_handlers/       # 13 tool-specific failure handlers
+| Folder | Role |
+|---|---|
+| `detection/` | What this machine is and has |
+| `resolver/` | From a tool to a plan |
+| `domain/` | Ordering, risk, rollback, error analysis. No side effects |
+| `execution/` | Steps, downloads, backups, saved plans |
+| `orchestration/` | The whole sequence, with live progress |
+| `data/recipes/` | Recipes, by category |
+| `data/remediation_handlers/` | Remedies by installation method |
+| `data/tool_failure_handlers/` | Remedies for one tool |
+
+To add a tool, add its recipe to the right category in `data/recipes/`, then run:
+
+```bash
+.venv/bin/pytest tests/tool_install tests/test_remediation_coverage.py
 ```
 
-Remediation strategies include:
-- **Retry with different method** — try an alternative recipe
-- **Fix prerequisites** — install missing system dependencies first
-- **Clear caches** — purge corrupted package caches
-- **Adjust permissions** — fix file/directory permission issues
-- **Rollback** — undo partial installations
+[The tool install package](../devops_control_plane/core/services/tool_install/README.md) and the README
+of each folder explain the formats.
 
----
+## API
 
-## Architecture
+| Request | Purpose |
+|---|---|
+| `POST /api/audit/install-plan` | Make a plan |
+| `POST /api/audit/install-plan/execute` | Run it, with live progress |
+| `GET /api/audit/install-plan/pending`, `POST /api/audit/install-plan/resume` | Continue a plan |
+| `POST /api/audit/install-plan/cancel` | Stop one |
+| `POST /api/audit/remediate` | Apply a remedy |
+| `GET /api/tools/status` | Installed and missing tools |
 
-```
-devops_control_plane/core/services/tool_install/
-├── __init__.py              # Public API
-├── path_refresh.py          # PATH refresh after installation
-│
-├── detection/               # Platform analysis
-│   ├── environment.py       #   OS, distro, package managers
-│   ├── hardware.py          #   CPU architecture, memory
-│   ├── network.py           #   Network availability
-│   ├── tool_version.py      #   Installed tool version detection
-│   ├── system_deps.py       #   System dependency checking
-│   ├── recipe_deps.py       #   Recipe dependency resolution
-│   ├── install_failure.py   #   Failure analysis
-│   ├── service_status.py    #   Service health checking
-│   ├── condition.py         #   Platform condition evaluation
-│   └── deep.py              #   Extended detection
-│
-├── resolver/                # Method selection
-│   ├── plan_resolution.py   #   Build install plan from recipe
-│   ├── method_selection.py  #   Choose best install method
-│   ├── choice_resolution.py #   Resolve user choices
-│   ├── dependency_collection.py # Collect all dependencies
-│   └── dynamic_dep_resolver.py  # Runtime dependency resolution
-│
-├── domain/                  # Business logic
-│   ├── dag.py               #   Dependency graph ordering
-│   ├── risk.py              #   Installation risk assessment
-│   ├── rollback.py          #   Rollback support
-│   ├── restart.py           #   Service restart management
-│   ├── remediation_planning.py # Failure remediation
-│   ├── handler_matching.py  #   Match failures to handlers
-│   ├── error_analysis.py    #   Error classification
-│   ├── input_validation.py  #   Input sanitization
-│   ├── download_helpers.py  #   File download utilities
-│   └── version_constraint.py #  Version comparison/matching
-│
-├── execution/               # Runtime
-│   ├── step_executors.py    #   Execute install steps
-│   ├── subprocess_runner.py #   Subprocess management
-│   ├── plan_state.py        #   Track plan progress
-│   ├── chain_state.py       #   Multi-step chain state
-│   ├── config.py            #   Execution configuration
-│   ├── backup.py            #   Pre-install backups
-│   ├── download.py          #   File downloads
-│   ├── build_helpers.py     #   Build-from-source support
-│   ├── offline_cache.py     #   Offline package caching
-│   ├── script_verify.py     #   Script verification
-│   └── tool_management.py   #   Tool lifecycle management
-│
-├── orchestration/           # End-to-end flow
-│   ├── orchestrator.py      #   Install orchestrator
-│   └── stream.py            #   SSE progress streaming
-│
-└── data/                    # Static data
-    ├── constants.py         #   System constants
-    ├── profile_maps.py      #   Platform profiles
-    ├── recipe_schema.py     #   Recipe validation schema
-    ├── restart_triggers.py  #   Post-install restart triggers
-    ├── undo_catalog.py      #   Rollback recipes
-    ├── cuda_matrix.py       #   CUDA version compatibility
-    ├── recipes/             #   44 recipe modules (by domain)
-    ├── remediation_handlers/#   25 error-specific handlers
-    └── tool_failure_handlers/ # 13 tool-specific failure handlers
-```
+## See also
 
----
-
-## Tool Specification Sheets
-
-Each tool has a comprehensive spec sheet in `docs/tool_install/tools/`:
-
-- **94 tool specs** covering all supported tools
-- ~17,600 total lines of documentation
-- Each spec includes: identity, recipe coverage, verification methods,
-  remediation strategies, scenario coverage, and data shapes
-
-See `docs/tool_install/tools/<tool-id>.md` for any specific tool.
-
----
-
-## Integration Points
-
-| Consumer | How It Uses tool_install |
-|----------|------------------------|
-| **Audit Tab** | Detects missing tools → offers install buttons |
-| **CLI** | `./manage.sh audit install` for headless installation |
-| **Web Routes** | `/api/audit/install-plan/*` endpoints |
-| **Wizard** | Suggests tool installations during setup |
-
----
-
-## See Also
-
-- [AUDIT.md](AUDIT.md) — Audit system (triggers tool detection)
-- [STACKS.md](STACKS.md) — Stack definitions (declare tool requirements)
-- `docs/tool_install/tools/` — Individual tool specification sheets
+- [Audit](AUDIT.md): where missing tools are found
+- [Stacks](STACKS.md): the tools each stack uses

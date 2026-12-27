@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" width="1000" height="300" role="img" aria-labelledby="t d" font-family="Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<title id="t">From folders to a published site</title><desc id="d">Each segment is a folder with its own builder. Built segments are merged and deployed to GitHub Pages.</desc>
+<defs><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4aa3ff"/></marker><marker id="a-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a78bfa"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#34d27b"/></marker><marker id="a-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f7b13c"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f26d6d"/></marker><marker id="a-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7c869b"/></marker></defs>
+<rect width="1000" height="300" rx="14" fill="#0f1219"/>
+<rect x="30" y="40" width="140" height="60" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="31" y="50" width="4" height="40" rx="2" fill="#f7b13c"/>
+<text x="100.0" y="75.0" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">docs/</text>
+<rect x="220" y="40" width="250" height="60" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="221" y="50" width="4" height="40" rx="2" fill="#4aa3ff"/>
+<text x="345.0" y="65.5" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle">Docusaurus</text>
+<text x="345.0" y="85.5" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">builds .pages/docs/build</text>
+<path d="M170 70 L218 70" fill="none" stroke="#7c869b" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-grey)"/>
+<path d="M470 70 L500 70 L500 150 L528 150" fill="none" stroke="#7c869b" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-grey)"/>
+<rect x="30" y="120" width="140" height="60" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="31" y="130" width="4" height="40" rx="2" fill="#f7b13c"/>
+<text x="100.0" y="155.0" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">blog/</text>
+<rect x="220" y="120" width="250" height="60" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="221" y="130" width="4" height="40" rx="2" fill="#4aa3ff"/>
+<text x="345.0" y="145.5" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle">Hugo</text>
+<text x="345.0" y="165.5" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">builds .pages/blog/build</text>
+<path d="M170 150 L218 150" fill="none" stroke="#7c869b" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-grey)"/>
+<path d="M470 150 L528 150" fill="none" stroke="#7c869b" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-grey)"/>
+<rect x="30" y="200" width="140" height="60" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="31" y="210" width="4" height="40" rx="2" fill="#f7b13c"/>
+<text x="100.0" y="235.0" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">api/</text>
+<rect x="220" y="200" width="250" height="60" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="221" y="210" width="4" height="40" rx="2" fill="#4aa3ff"/>
+<text x="345.0" y="225.5" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle">MkDocs, Sphinx, raw or custom</text>
+<text x="345.0" y="245.5" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">builds .pages/api/build</text>
+<path d="M170 230 L218 230" fill="none" stroke="#7c869b" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-grey)"/>
+<path d="M470 230 L500 230 L500 150 L528 150" fill="none" stroke="#7c869b" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-grey)"/>
+<rect x="530" y="102" width="190" height="96" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="531" y="112" width="4" height="76" rx="2" fill="#a78bfa"/>
+<text x="625.0" y="136.0" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle">Merge</text>
+<text x="625.0" y="156.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">one folder per segment</text>
+<text x="625.0" y="175.0" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">and an index page</text>
+<rect x="780" y="60" width="190" height="72" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="781" y="70" width="4" height="52" rx="2" fill="#34d27b"/>
+<text x="875.0" y="91.5" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle">Deploy</text>
+<text x="875.0" y="111.5" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">push to gh-pages</text>
+<rect x="780" y="168" width="190" height="72" rx="10" fill="#1b1e2b" stroke="#343a50"/><rect x="781" y="178" width="4" height="52" rx="2" fill="#34d27b"/>
+<text x="875.0" y="199.5" font-size="15" fill="#eef1f6" font-weight="600" text-anchor="middle">or GitHub Actions</text>
+<text x="875.0" y="219.5" font-size="13" fill="#a3acbd" font-weight="400" text-anchor="middle">generated workflow</text>
+<path d="M720 150 L750 150 L750 96 L778 96" fill="none" stroke="#7c869b" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-grey)"/>
+<path d="M720 150 L750 150 L750 204 L778 204" fill="none" stroke="#7c869b" stroke-width="2" stroke-linejoin="round" marker-end="url(#a-grey)"/>
+</svg>
