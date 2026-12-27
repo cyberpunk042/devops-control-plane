@@ -40,6 +40,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `testing run` shows the reason of each failure and import error, says when pytest is missing, and no longer
   reports 0 passed when a test failed
 - `run`, `quality` and `testing` find the tools of the project's virtual environment first
+- `.gitignore` and `.dockerignore` advice keeps `Cargo.lock` and the Gradle and Maven wrappers, and lists the
+  folders of the build tool in use
+- Rust tests are counted, wherever they are, and `testing status` and `testing inventory` agree
+- `quality` commands, the dashboard and the health score only use the tools for the project's stacks: a Rust
+  project isn't asked for a type-checker, nor checked with Ruff
+- The risk report lists a low number of tests again, and the CI wizard sees stacks that aren't declared in
+  `project.yml`
 - Dependencies window: installing or removing packages of another language no longer runs pip
 
 ## [0.2.0b4] - 2026-12-27

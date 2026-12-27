@@ -293,38 +293,35 @@ def _probe_quality(project_root: Path) -> dict:
     try:
         status = _card(project_root, "quality")
 
-        score = 0.0
+        score = total = 0.0
         findings: list[str] = []
         recommendations: list[str] = []
 
-        if not status.get("has_quality"):
-            findings.append("No quality tools available")
-            recommendations.append("Install quality tools: pip install ruff mypy pytest")
-            return {"score": 0, "findings": findings, "recommendations": recommendations}
+        # Only the kinds of checks that exist for this project's stacks count
+        tools: dict[str, list[dict]] = {}
+        for tool in status["tools"]:
+            if tool["relevant"]:
+                tools.setdefault(tool["category"], []).append(tool)
+        if not tools:
+            findings.append("No quality checks known for this project's stacks")
+            return {"score": 0.5, "findings": findings, "recommendations": recommendations}
 
-        categories = status.get("categories", {})
-
-        if categories.get("lint", 0) > 0:
-            score += 0.3
-            findings.append("Linter available")
-        else:
-            recommendations.append("Add linter (ruff, eslint)")
-
-        if categories.get("typecheck", 0) > 0:
-            score += 0.25
-            findings.append("Type-checker available")
-        else:
-            recommendations.append("Add type-checker (mypy, tsc)")
-
-        if categories.get("test", 0) > 0:
-            score += 0.25
-            findings.append("Test framework available")
-        else:
-            recommendations.append("Add test framework (pytest, jest)")
-
-        if categories.get("format", 0) > 0:
-            score += 0.2
-            findings.append("Formatter available")
+        for category, weight, label in (
+            ("lint", 0.3, "Linter"),
+            ("typecheck", 0.25, "Type-checker"),
+            ("test", 0.25, "Test framework"),
+            ("format", 0.2, "Formatter"),
+        ):
+            if category not in tools:
+                continue
+            total += weight
+            if any(tool["cli_available"] for tool in tools[category]):
+                score += weight
+                findings.append(f"{label} available")
+            else:
+                names = " or ".join(tool["name"] for tool in tools[category])
+                recommendations.append(f"Add {label.lower()} ({names})")
+        score /= total
 
         return {"score": min(1.0, score), "findings": findings, "recommendations": recommendations}
 

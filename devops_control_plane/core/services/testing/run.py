@@ -16,11 +16,7 @@ from devops_control_plane.core.config.source_layout import source_dir
 from devops_control_plane.core.services.audit_helpers import make_auditor
 from devops_control_plane.core.services.dependency_mgr.venv_info import project_python
 
-from .ops import (
-    _FRAMEWORK_MARKERS,
-    _SKIP_DIRS,
-    testing_status,
-)
+from .ops import find_tests, testing_status
 
 logger = logging.getLogger(__name__)
 
@@ -44,63 +40,7 @@ def test_inventory(project_root: Path) -> dict:
             "total_functions": int,
         }
     """
-    status = testing_status(project_root)
-    frameworks = status.get("frameworks", [])
-
-    files: list[dict] = []
-    total_functions = 0
-    seen_paths: set[str] = set()
-
-    for fw in frameworks:
-        marker = _FRAMEWORK_MARKERS.get(fw["name"], {})
-        pattern = marker.get("test_pattern")
-        func_pattern = marker.get("function_pattern")
-        class_pattern = marker.get("class_pattern")
-
-        if not pattern:
-            continue
-
-        for dir_name in marker.get("dirs", ["."]):
-            dir_path = project_root / dir_name
-            if not dir_path.is_dir():
-                continue
-
-            for f in dir_path.rglob("*"):
-                if not f.is_file() or not pattern.match(f.name):
-                    continue
-
-                rel_path = str(f.relative_to(project_root))
-
-                # Deduplicate across frameworks
-                if rel_path in seen_paths:
-                    continue
-                seen_paths.add(rel_path)
-
-                skip = False
-                for part in f.relative_to(project_root).parts:
-                    if part in _SKIP_DIRS:
-                        skip = True
-                        break
-                if skip:
-                    continue
-
-                try:
-                    content = f.read_text(encoding="utf-8", errors="ignore")
-                    lines = len(content.splitlines())
-
-                    func_count = len(func_pattern.findall(content)) if func_pattern else 0
-                    class_count = len(class_pattern.findall(content)) if class_pattern else 0
-                    total_functions += func_count
-
-                    files.append({
-                        "path": rel_path,
-                        "functions": func_count,
-                        "classes": class_count,
-                        "lines": lines,
-                        "framework": fw["name"],
-                    })
-                except OSError:
-                    pass
+    files, _ = find_tests(project_root, testing_status(project_root)["frameworks"])
 
     # Sort by function count descending
     files.sort(key=lambda x: x["functions"], reverse=True)
@@ -108,7 +48,7 @@ def test_inventory(project_root: Path) -> dict:
     return {
         "files": files,
         "total_files": len(files),
-        "total_functions": total_functions,
+        "total_functions": sum(f["functions"] for f in files),
     }
 
 

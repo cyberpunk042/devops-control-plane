@@ -466,7 +466,7 @@ def _testing_findings(project_root: Path) -> list[dict]:
             src_files = stats.get("source_files", 0)
             if ratio < 0.1 and src_files > 10:
                 frameworks = status.get("frameworks", [])
-                fw_str = ", ".join(frameworks) if frameworks else "unknown"
+                fw_str = ", ".join(fw["name"] for fw in frameworks) if frameworks else "unknown"
 
                 # Include key ratio data as file-level detail
                 test_detail = [
@@ -484,7 +484,7 @@ def _testing_findings(project_root: Path) -> list[dict]:
                     "Low test coverage",
                     f"Test-to-source ratio: {ratio:.1%} ({test_files} test files vs {src_files} source files). Framework: {fw_str}",
                     "testing_ops.testing_status",
-                    recommendation="Add tests for the largest source modules. Run: pytest --co to see existing test inventory",
+                    recommendation="Add tests for the largest source modules. Run: controlplane testing inventory",
                     files=test_detail,
                 ))
 

@@ -605,6 +605,19 @@ def detect_modules(
     return result
 
 
+def detect_stack_names(project_root: Path) -> list[str]:
+    """Stacks used in a project, each once. Empty when the project can't be read."""
+    from devops_control_plane.core.config.loader import ConfigError, load_project
+    from devops_control_plane.core.config.stack_loader import discover_stacks
+
+    try:
+        project = load_project(project_root / "project.yml")
+    except ConfigError:
+        return []
+    modules = detect_modules(project, project_root, discover_stacks()).modules
+    return list(dict.fromkeys(m.effective_stack for m in modules if m.effective_stack))
+
+
 def _is_workspace(root: Path) -> bool:
     """Whether the root builds its members itself (Cargo, npm, pnpm, Go, Gradle, uv)."""
     return (

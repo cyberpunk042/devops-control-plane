@@ -35,24 +35,18 @@ def _auto_detect_modules(project_root: Path) -> list[dict]:
     project = load_project(project_root / "project.yml")
     stacks = discover_stacks()
     detection = detect_modules(project, project_root, stacks)
-    return [m.model_dump() for m in detection.modules]
+    return [
+        {**m.model_dump(), "effective_stack": m.effective_stack} for m in detection.modules
+    ]
 
 
 def _auto_detect_stack_names(project_root: Path) -> tuple[list[str], str]:
     """Return (unique_stack_names, project_name) from auto-detected modules."""
     from devops_control_plane.core.config.loader import load_project
-
-    modules = _auto_detect_modules(project_root)
-    seen: set[str] = set()
-    names: list[str] = []
-    for m in modules:
-        stack = m.get("effective_stack", m.get("stack_name", ""))
-        if stack and stack not in seen:
-            names.append(stack)
-            seen.add(stack)
+    from devops_control_plane.core.services.detection import detect_stack_names
 
     project = load_project(project_root / "project.yml")
-    return names, project.name
+    return detect_stack_names(project_root), project.name
 
 
 # CI providers we can detect
