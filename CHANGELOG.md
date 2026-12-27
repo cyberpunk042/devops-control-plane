@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `controlplane init` creates `project.yml` from the modules it finds, without the dashboard. `--dry-run`
   shows what it would write, `--yes` doesn't ask, and an existing file is never replaced
+- `controlplane config password` sets a password for the dashboard. Without one, the dashboard warns when
+  it listens on a network
+- `controlplane artifacts` finds, adds, builds and publishes what a project distributes, as the dashboard
+  does. **+ Target** in the dashboard now works too
+- `run --timeout`, or `run.timeout` in `project.yml`, changes the 5 minutes given to each command
 - `controlplane menu` lists every command, asks for what it needs and runs it. `./manage.sh` now opens the
   same menu, whose tests, lint and dashboard entries are no longer simulated
 - `backup restore` puts the files of a backup back. It shows what is new and what would be replaced, and
@@ -45,6 +50,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and the dashboard. What was encrypted while the key had this mark needs the key written as
   `CONTENT_VAULT_ENC_KEY="<key>  # local-only"`
 - `git status` works before the first commit
+- Publishing to PyPI no longer shows the token to other users of the computer, and finds it in `.env`
+- Publishing to npm works with `NPM_TOKEN` alone
+- A GitHub release with missing files is reported as failed
+- Destinations that can't be used yet, such as crates.io, are no longer offered as ready
+- Adding or removing an artifact target keeps the comments of `project.yml`
 - The **Commands** card shows modules whose stack is detected, not only those with a stack in `project.yml`
 - `run` stops everything a command started when its time is up. A server could stay behind
 - `run --dry-run` and **Preview** are no longer recorded as the last operation, nor in the audit log
