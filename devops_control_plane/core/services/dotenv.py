@@ -47,8 +47,9 @@ def parse_line(line: str) -> EnvLine | None:
     key = key.strip()
 
     if key == ENC_KEY:
-        raw, marker, _ = raw.partition(LOCAL_ONLY)
-        value, comment = raw.strip(), marker
+        value, comment = raw.strip(), ""
+        if value.endswith(LOCAL_ONLY):
+            value, comment = value.removesuffix(LOCAL_ONLY).rstrip(), LOCAL_ONLY
         if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
             value = value[1:-1]
     elif quoted := _QUOTED.fullmatch(raw):

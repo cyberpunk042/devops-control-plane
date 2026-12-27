@@ -26,6 +26,7 @@ from devops_control_plane.core.services.vault.env_ops import add_keys, create_en
     ("A=k  # local-only", "k", "# local-only"),
     ("CONTENT_VAULT_ENC_KEY=k  # Made", "k  # Made", ""),
     ("CONTENT_VAULT_ENC_KEY=k  # local-only", "k", "# local-only"),
+    ('CONTENT_VAULT_ENC_KEY="k  # local-only"', "k  # local-only", ""),
 ])
 def test_parse_line(line: str, value: str, comment: str) -> None:
     parsed = dotenv.parse_line(line)
