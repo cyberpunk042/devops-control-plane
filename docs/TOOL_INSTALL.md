@@ -64,7 +64,7 @@ To add a tool, add its recipe to the right category in `data/recipes/`, then run
 .venv/bin/pytest tests/tool_install tests/test_remediation_coverage.py
 ```
 
-[tool_install/README.md](../devops_control_plane/core/services/tool_install/README.md) and the README
+[The tool install package](../devops_control_plane/core/services/tool_install/README.md) and the README
 of each folder explain the formats.
 
 ## API
@@ -80,5 +80,5 @@ of each folder explain the formats.
 
 ## See also
 
-- [AUDIT.md](AUDIT.md): where missing tools are found
-- [STACKS.md](STACKS.md): the tools each stack uses
+- [Audit](AUDIT.md): where missing tools are found
+- [Stacks](STACKS.md): the tools each stack uses

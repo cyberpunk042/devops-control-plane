@@ -21,4 +21,4 @@ It shows:
 - **A documentation site**: the `docs/` folder is published with the `docusaurus` builder
 
 To test a change, prefer `make check`: it runs the same checks as CI. See
-[DEVELOPMENT.md](../DEVELOPMENT.md).
+[Development](../DEVELOPMENT.md).

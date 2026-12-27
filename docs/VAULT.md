@@ -105,5 +105,5 @@ Add `?env=<name>` to work on `.env.<name>`.
 
 ## See also
 
-- [CONTENT.md](CONTENT.md): encrypt documents and media, in another format
-- [CONFIGURATION.md](CONFIGURATION.md#environments): declare environments
+- [Content](CONTENT.md): encrypt documents and media, in another format
+- [project.yml reference](CONFIGURATION.md#environments): declare environments

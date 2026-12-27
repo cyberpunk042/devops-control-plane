@@ -40,7 +40,7 @@ make check
 | Stacks | `devops_control_plane/core/data/stacks/` |
 | Tests | `tests/` |
 
-[ARCHITECTURE.md](ARCHITECTURE.md) explains how they fit together.
+[Architecture](ARCHITECTURE.md) explains how they fit together.
 
 ## Tests
 
@@ -77,10 +77,10 @@ machine, on the network or on your settings.
 
 **A dashboard page or card.** Add a route in `ui/web/routes/<domain>/` that calls the service, and
 register its blueprint in `ui/web/server.py`. Add the HTML in `templates/partials/` and the
-JavaScript in `templates/scripts/<domain>/`. See [WEB_ADMIN.md](WEB_ADMIN.md#how-it-is-built).
+JavaScript in `templates/scripts/<domain>/`. See [Web dashboard](WEB_ADMIN.md#how-it-is-built).
 
-**A stack, an adapter, a site builder or an installable tool.** See [STACKS.md](STACKS.md#add-or-change-a-stack),
-[ADAPTERS.md](ADAPTERS.md), [PAGES.md](PAGES.md#add-a-builder) and [TOOL_INSTALL.md](TOOL_INSTALL.md#in-the-code).
+**A stack, an adapter, a site builder or an installable tool.** See [Stacks](STACKS.md#add-or-change-a-stack),
+[Adapters](ADAPTERS.md), [Documentation sites](PAGES.md#add-a-builder) and [Tool install](TOOL_INSTALL.md#in-the-code).
 
 Keep one rule in mind: interfaces only parse input and show results. If the command line and the
 dashboard would both need some code, it belongs in `core/services/`.
@@ -93,7 +93,7 @@ the decision and its consequences. [ADR-001](adr/001-python-version.md) is an ex
 ## Before a pull request
 
 1. `make check` passes.
-2. The documentation matches the change. [README.md](README.md#writing-documentation) has the rules.
+2. The documentation matches the change. [Writing documentation](README.md#writing-documentation) has the rules.
 3. `CHANGELOG.md` has a line under **Unreleased**, if users will notice.
 
-To publish a version, see [RELEASING.md](RELEASING.md).
+To publish a version, see [Releasing](RELEASING.md).

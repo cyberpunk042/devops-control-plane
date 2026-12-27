@@ -54,7 +54,7 @@ when files change, and tells the page through an event stream.
 
 | Path | Contents |
 |---|---|
-| `project.yml` | The description of the project. See [CONFIGURATION.md](CONFIGURATION.md) |
+| `project.yml` | The description of the project. See the [project.yml reference](CONFIGURATION.md) |
 | `.state/current.json` | Last detection and last run |
 | `.state/audit.ndjson` | Every action, one JSON object per line, only added to |
 | `.state/` (the rest) | Caches, scores, saved installation plans, server log |
@@ -97,13 +97,13 @@ The main domains in `core/services/`:
 | Set up | `wizard`, `generators`, `tool_install` |
 | Record | `ledger`, `trace`, `chat`, `timeline`, `events`, `mediator` |
 
-[core/services/README.md](../devops_control_plane/core/services/README.md) describes them, and most
+[Core services](../devops_control_plane/core/services/README.md) describes them, and most
 packages have their own README.
 
 ## Security
 
 - The dashboard listens on `127.0.0.1` and has no login. It must not be exposed.
-- Secrets are encrypted with AES-256-GCM. Passphrases stay in memory. See [VAULT.md](VAULT.md).
+- Secrets are encrypted with AES-256-GCM. Passphrases stay in memory. See [Vault and secrets](VAULT.md).
 - Lists of variables show masked values, on the command line and in the dashboard.
 
 ## Technology
@@ -120,6 +120,6 @@ packages have their own README.
 
 ## See also
 
-- [DESIGN.md](DESIGN.md): why it is built this way
-- [ADAPTERS.md](ADAPTERS.md) and [STACKS.md](STACKS.md): extend `run`
-- [WEB_ADMIN.md](WEB_ADMIN.md): inside the dashboard
+- [Design](DESIGN.md): why it is built this way
+- [Adapters](ADAPTERS.md) and [Stacks](STACKS.md): extend `run`
+- [Web dashboard](WEB_ADMIN.md): inside the dashboard

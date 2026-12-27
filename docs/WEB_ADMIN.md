@@ -35,13 +35,13 @@ Review. Nothing is saved before **Finish**. A project without `project.yml` open
 
 ![Secrets tab](images/secrets.png)
 
-Variables of each environment, encryption, and GitHub secrets. See [VAULT.md](VAULT.md).
+Variables of each environment, encryption, and GitHub secrets. See [Vault and secrets](VAULT.md).
 
 ## Content
 
 ![Content tab](images/content.png)
 
-Documents, media, archives and chat, with editing and encryption. See [CONTENT.md](CONTENT.md).
+Documents, media, archives and chat, with editing and encryption. See [Content](CONTENT.md).
 
 ## Integrations
 
@@ -60,7 +60,7 @@ Documents, media, archives and chat, with editing and encryption. See [CONTENT.m
 | Artifacts | Build and publish release files |
 | DNS and CDN | Look up records and certificates, generate configuration |
 
-A missing tool can be installed from its card. See [TOOL_INSTALL.md](TOOL_INSTALL.md).
+A missing tool can be installed from its card. See [Tool install](TOOL_INSTALL.md).
 
 ## DevOps
 
@@ -75,7 +75,7 @@ by themselves, on demand or not at all.
 ![Audit tab](images/audit.png)
 
 Complexity and quality scores, dependencies, structure, code health and risks. See
-[AUDIT.md](AUDIT.md).
+[Audit](AUDIT.md).
 
 ## Debugging
 
@@ -114,10 +114,10 @@ Three rules keep it maintainable:
 
 The page receives updates from the server through one event stream, `GET /api/events`.
 
-[web/README.md](../devops_control_plane/ui/web/README.md) and the README of each folder give the
+[The web package](../devops_control_plane/ui/web/README.md) and the README of each folder give the
 details.
 
 ## See also
 
-- [ARCHITECTURE.md](ARCHITECTURE.md): where the dashboard fits
-- [CONFIGURATION.md](CONFIGURATION.md#dashboard-server): port, host and log file
+- [Architecture](ARCHITECTURE.md): where the dashboard fits
+- [project.yml reference](CONFIGURATION.md#dashboard-server): port, host and log file

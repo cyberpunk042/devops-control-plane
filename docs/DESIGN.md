@@ -1,7 +1,7 @@
 # Solution Control Plane — Design Document
 
 > **Status:** Living document — reflects design philosophy and product direction.
-> **Note:** For the current file layout, see [ARCHITECTURE.md](ARCHITECTURE.md).
+> **Note:** For the current file layout, see [Architecture](ARCHITECTURE.md).
 
 ---
 
@@ -322,5 +322,5 @@ of §7.1 is the growth path.
 ---
 
 *This document defines what the Solution Control Plane is and where it's
-going. For implementation details, see [ARCHITECTURE.md](ARCHITECTURE.md).*
+going. For implementation details, see [Architecture](ARCHITECTURE.md).*
 

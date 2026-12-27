@@ -76,7 +76,7 @@ The dashboard can add version decisions to a module: `version_strategy` (`latest
 | `default` | `false` | The environment used when none is chosen |
 
 With two or more environments, the Secrets tab works with one file each: `.env.staging`,
-`.env.production`. See [VAULT.md](VAULT.md#environments).
+`.env.production`. See [Vault and secrets](VAULT.md#environments).
 
 ## Dashboard server
 
@@ -110,7 +110,7 @@ smart_folders:
 - `content_folders`: folders shown in the Content tab. By default, those that exist among `docs`,
   `content`, `media`, `assets` and `archive`.
 - `smart_folders`: a virtual folder that gathers matching files from several places. See
-  [CONTENT.md](CONTENT.md#smart-folders).
+  [Content](CONTENT.md#smart-folders).
 
 ## Documentation sites
 
@@ -127,7 +127,7 @@ pages:
         theme: material
 ```
 
-See [PAGES.md](PAGES.md).
+See [Documentation sites](PAGES.md).
 
 ## Links
 

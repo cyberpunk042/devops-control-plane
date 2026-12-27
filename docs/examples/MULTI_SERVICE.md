@@ -81,7 +81,7 @@ A module takes part when its stack has the capability:
 | `build` | | `npm run build` | `docker compose build` |
 | `up` | | | `docker compose up -d` |
 
-[STACKS.md](../STACKS.md) lists the capabilities of every stack.
+[Stacks](../STACKS.md) lists the capabilities of every stack.
 
 ## See also
 

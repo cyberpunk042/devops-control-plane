@@ -54,7 +54,7 @@ modules:
     path: services/api
 ```
 
-[CONFIGURATION.md](CONFIGURATION.md) describes every setting. Check the file with
+The [project.yml reference](CONFIGURATION.md) describes every setting. Check the file with
 `controlplane config check`.
 
 </details>

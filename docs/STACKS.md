@@ -170,7 +170,7 @@ In a variant, `files_any_of` and `content_any_of` replace those of the parent. `
 |---|---|
 | `name` | Required. Use the common names, `install`, `lint`, `format`, `test`, `build`, so that one command works across modules |
 | `command` | Required. Runs in the module's folder |
-| `adapter` | `shell` by default. See [ADAPTERS.md](ADAPTERS.md) |
+| `adapter` | `shell` by default. See [Adapters](ADAPTERS.md) |
 | `description` | Shown to people |
 
 Then run the detection tests:
@@ -181,5 +181,5 @@ Then run the detection tests:
 
 ## See also
 
-- [CONFIGURATION.md](CONFIGURATION.md#modules): declare modules
+- [project.yml reference](CONFIGURATION.md#modules): declare modules
 - [Example: several services](examples/MULTI_SERVICE.md)

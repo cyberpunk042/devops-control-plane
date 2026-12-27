@@ -130,5 +130,5 @@ there when you have finished. A built segment is also served at `/pages/site/<se
 
 ## See also
 
-- [CONTENT.md](CONTENT.md): the files a site is built from
-- [CONFIGURATION.md](CONFIGURATION.md): the rest of `project.yml`
+- [Content](CONTENT.md): the files a site is built from
+- [project.yml reference](CONFIGURATION.md): the rest of `project.yml`

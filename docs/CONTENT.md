@@ -110,5 +110,5 @@ All paths start with `/api/content`.
 
 ## See also
 
-- [VAULT.md](VAULT.md): protect `.env` files, with another format
-- [PAGES.md](PAGES.md): publish these folders as a site
+- [Vault and secrets](VAULT.md): protect `.env` files, with another format
+- [Documentation sites](PAGES.md): publish these folders as a site

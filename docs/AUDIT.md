@@ -93,5 +93,5 @@ controlplane packages audit       # known vulnerabilities
 | `scoring.py` | Factors and weights |
 | `models.py` | Shape of the results |
 
-[audit/README.md](../devops_control_plane/core/services/audit/README.md) gives the details. The
+[The audit package](../devops_control_plane/core/services/audit/README.md) gives the details. The
 original [design](AUDIT_ARCHITECTURE.md) and [plan](AUDIT_PLAN.md) are kept as historical documents.
