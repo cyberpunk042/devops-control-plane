@@ -338,9 +338,8 @@ def run(
                 click.secho(f"   ✗ {module_name}", fg="red", nl=False)
                 timing = f" ({receipt.duration_ms}ms)" if receipt.duration_ms else ""
                 click.echo(f"{timing}")
-                if receipt.error:
-                    for line in receipt.error.split("\n")[:5]:
-                        click.echo(f"     │ {line}")
+                for line in receipt.explain(None if ctx.obj.get("verbose") else 20):
+                    click.echo(f"     │ {line}")
             else:
                 click.secho(f"   ⊘ {module_name} ", fg="yellow", nl=False)
                 click.echo(f"({receipt.output})")
@@ -350,8 +349,14 @@ def run(
     status_color = {"ok": "green", "partial": "yellow", "failed": "red"}.get(
         report.status, "white"
     )
+    ran = report.total - report.skipped
+    summary = f"{report.succeeded}/{ran} succeeded" if ran else "nothing was run"
+    if dry_run and report.skipped:
+        summary = f"{report.skipped} command(s) would run"
+        if report.failed:
+            summary += f", {report.failed} can't"
     click.secho(
-        f"   Result: {report.succeeded}/{report.total} succeeded",
+        f"   Result: {summary}",
         fg=status_color,
         bold=True,
     )

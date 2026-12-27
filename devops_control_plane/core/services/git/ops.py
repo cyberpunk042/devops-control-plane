@@ -242,7 +242,9 @@ def repo_slug(project_root: Path) -> str | None:
 def default_branch(project_root: Path) -> str:
     """The branch a project's work lands on, from what the local clone knows.
 
-    The default branch of ``origin``, else ``main`` or ``master``, else the current branch.
+    The default branch of ``origin``, else ``main`` or ``master``, else the current branch
+    of a project without a remote. With a remote, an unknown default branch is most likely
+    ``main``, and the current one just somebody's work.
     """
     remote = run_git("symbolic-ref", "--short", "refs/remotes/origin/HEAD", cwd=project_root)
     if remote.returncode == 0 and "/" in remote.stdout:
@@ -251,6 +253,8 @@ def default_branch(project_root: Path) -> str:
         for ref in (f"refs/remotes/origin/{name}", f"refs/heads/{name}"):
             if run_git("show-ref", "--verify", "--quiet", ref, cwd=project_root).returncode == 0:
                 return name
+    if run_git("remote", "get-url", "origin", cwd=project_root).returncode == 0:
+        return "main"
     current = run_git("symbolic-ref", "--short", "HEAD", cwd=project_root)
     return current.stdout.strip() if current.returncode == 0 else "main"
 

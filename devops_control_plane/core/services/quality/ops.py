@@ -11,11 +11,13 @@ Does NOT run builds. Focuses on fast, incremental quality checks.
 from __future__ import annotations
 
 import logging
+import os
 import shutil
 import subprocess
 from pathlib import Path
 
 from devops_control_plane.core.config.source_layout import code_path
+from devops_control_plane.core.services.dependency_mgr.venv_info import tool_path
 
 logger = logging.getLogger(__name__)
 
@@ -194,6 +196,7 @@ def _run(
         capture_output=True,
         text=True,
         timeout=timeout,
+        env={**os.environ, "PATH": tool_path(cwd)},
     )
 
 
@@ -226,8 +229,9 @@ def quality_status(project_root: Path, *, stack_names: list[str] | None = None) 
     tools: list[dict] = []
     categories: dict[str, int] = {"lint": 0, "typecheck": 0, "test": 0, "format": 0}
 
+    path = tool_path(project_root)
     for tool_id, spec in _QUALITY_TOOLS.items():
-        cli_available = shutil.which(spec["cli"]) is not None
+        cli_available = shutil.which(spec["cli"], path=path) is not None
 
         # Check config files
         config_found = False
@@ -325,8 +329,9 @@ def quality_run(
             tools_to_run.append((tid, spec))
 
     code = code_path(project_root)
+    path = tool_path(project_root)
     for tool_id, spec in tools_to_run:
-        if not shutil.which(spec["cli"]):
+        if not shutil.which(spec["cli"], path=path):
             continue
 
         args = spec["fix_args"] if fix and spec.get("fix_args") else spec["run_args"]

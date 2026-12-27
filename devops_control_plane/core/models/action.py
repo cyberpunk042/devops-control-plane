@@ -69,6 +69,24 @@ class Receipt(BaseModel):
         """Whether the action failed."""
         return self.status == "failed"
 
+    def explain(self, max_lines: int | None = 20) -> list[str]:
+        """The command of a failure and what it printed, to show to a person.
+
+        Many tools write their errors to the standard output and just a line,
+        or nothing, to the error output, so both are needed. The end of the
+        first and the start of the second say the most.
+        """
+        lines = [f"$ {self.metadata['command']}"] if self.metadata.get("command") else []
+        output = [ln for ln in str(self.metadata.get("stdout") or "").splitlines() if ln.strip()]
+        error = [ln for ln in (self.error or "").splitlines() if ln.strip()]
+        if max_lines and len(output) > max_lines:
+            lines.append(f"… ({len(output) - max_lines} earlier lines)")
+            output = output[-max_lines:]
+        lines += output
+        if max_lines and len(error) > max_lines:
+            error = [*error[:max_lines], f"… ({len(error) - max_lines} more lines)"]
+        return lines + error
+
     @classmethod
     def success(
         cls,

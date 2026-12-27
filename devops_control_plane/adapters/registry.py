@@ -170,11 +170,12 @@ class AdapterRegistry:
 
         # Dry run — validated but not executed
         if dry_run:
+            command = action.params.get("command") or f"{action.adapter}:{action.id}"
             return Receipt.skip(
                 adapter=action.adapter,
                 action_id=action.id,
-                reason=f"[dry-run] Would execute {action.adapter}:{action.id}",
-                metadata={"dry_run": True},
+                reason=f"[dry-run] Would run: {command}",
+                metadata={"dry_run": True, "command": command},
             )
 
         # ── Circuit breaker check ────────────────────────────────

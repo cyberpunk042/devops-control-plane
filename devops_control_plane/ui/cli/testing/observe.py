@@ -113,6 +113,10 @@ def run_tests(
             click.secho("   Failures:", fg="red")
             for f in failures[:10]:
                 click.echo(f"      ❌ {f['name']}")
+                for line in f["output"].splitlines()[:None if verbose else 5]:
+                    click.echo(f"         {line}")
+            if len(failures) > 10:
+                click.echo(f"      … and {len(failures) - 10} more")
 
         sys.exit(1)
 

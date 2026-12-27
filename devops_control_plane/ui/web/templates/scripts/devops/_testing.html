@@ -147,7 +147,7 @@
             let h = `<div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:var(--space-sm)">
                 <span style="font-size:1.4rem;font-weight:700;color:${allGood ? 'var(--success)' : 'var(--error)'}">${allGood ? '✅' : '❌'}</span>
                 <div>
-                    <div style="font-size:0.85rem;font-weight:600;color:var(--text-primary)">${allGood ? 'All tests passed' : `${f} test${f!==1?'s':''} failed`}</div>
+                    <div style="font-size:0.85rem;font-weight:600;color:var(--text-primary)">${allGood ? 'All tests passed' : `${f} test${f!==1?'s':''} failed${e ? `, ${e} error${e!==1?'s':''}` : ''}`}</div>
                     <div style="font-size:0.72rem;color:var(--text-muted)">Duration: ${dur} · Total: ${total}</div>
                 </div>
             </div>`;

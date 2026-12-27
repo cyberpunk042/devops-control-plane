@@ -67,6 +67,13 @@ def test_default_branch_when_nothing_tells(tmp_path):
     assert default_branch(tmp_path) == "trunk"
 
 
+def test_default_branch_is_not_the_one_in_progress(tmp_path):
+    """A clone of one feature branch doesn't know the default one."""
+    _repo(tmp_path, "feature")
+    _git(tmp_path, "remote", "add", "origin", "https://example.com/x.git")
+    assert default_branch(tmp_path) == "main"
+
+
 @pytest.mark.parametrize("name", ["main", "1.20", "yes", "a, b", "release/1", "x: y", "#1"])
 def test_branch_filter_is_yaml(name):
     assert yaml.safe_load(f"branches: {branch_filter(name)}") == {"branches": [name]}

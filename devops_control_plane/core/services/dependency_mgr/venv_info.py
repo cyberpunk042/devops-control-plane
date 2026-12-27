@@ -72,6 +72,15 @@ def project_python(project_root: Path) -> str | None:
     return sys.executable if sys.prefix == sys.base_prefix else None
 
 
+def tool_path(project_root: Path) -> str:
+    """The PATH to find tools with: those in the project's virtual environment come first."""
+    path = os.environ.get("PATH", os.defpath)
+    python = project_python(project_root)
+    if python and (Path(python).parent.parent / "pyvenv.cfg").is_file():
+        return os.pathsep.join([str(Path(python).parent), path])
+    return path
+
+
 def pip_command(python: str, *args: str) -> list[str]:
     """A pip command that works on the environment of *python*.
 

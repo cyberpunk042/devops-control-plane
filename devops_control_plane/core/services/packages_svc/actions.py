@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import re
 import shutil
 import subprocess
@@ -24,6 +23,7 @@ from devops_control_plane.core.services.dependency_mgr.venv_info import (
     NO_ENVIRONMENT,
     pip_command,
     project_python,
+    tool_path,
 )
 
 from .ops import (
@@ -278,8 +278,7 @@ def _pip_audit(project_root: Path) -> dict:
         return {"error": NO_ENVIRONMENT}
 
     # The project may have its own copy
-    path = os.pathsep.join([str(Path(python).parent), os.environ.get("PATH", "")])
-    pip_audit = shutil.which("pip-audit", path=path)
+    pip_audit = shutil.which("pip-audit", path=tool_path(project_root))
     if not pip_audit:
         return {
             "ok": True,

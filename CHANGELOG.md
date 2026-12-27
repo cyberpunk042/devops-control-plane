@@ -35,6 +35,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   other repositories separately
 - Generated workflows, from the commands and the wizards, run on the project's default branch and check its
   real source folder, instead of `main` and `src/`
+- `run` shows why a command failed, from both its outputs (`-v` shows all of it), and `run --dry-run` shows
+  the commands that would run
+- `testing run` shows the reason of each failure and import error, says when pytest is missing, and no longer
+  reports 0 passed when a test failed
+- `run`, `quality` and `testing` find the tools of the project's virtual environment first
 - Dependencies window: installing or removing packages of another language no longer runs pip
 
 ## [0.2.0b4] - 2026-12-27
