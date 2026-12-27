@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 
 def _run_captured(
-    args: str | list[str], shell: bool, cwd: str, env: dict[str, str], timeout: float,
+    args: str | list[str], shell: bool, cwd: str, env: dict[str, str], timeout: float | None,
 ) -> subprocess.CompletedProcess[str]:
     """Run a command and keep its output.
 
@@ -65,7 +65,7 @@ class ShellCommandAdapter(Adapter):
     Action params:
         command (str): The command to execute.
         shell (bool): Whether to run through shell (default: True).
-        timeout (int): Timeout in seconds (default: 300).
+        timeout (int): Timeout in seconds (default: 300). None = no limit.
         cwd (str): Override working directory (default: context.working_dir).
         interactive (bool): Give the terminal to the command, which can then
             show its output, read the keyboard and run until it's stopped.
@@ -142,7 +142,8 @@ class ShellCommandAdapter(Adapter):
             return Receipt.failure(
                 adapter=self.name,
                 action_id=context.action.id,
-                error=f"Command timed out after {timeout}s",
+                error=f"Stopped after {timeout}s, its time limit. For a longer one: "
+                      "'controlplane run --timeout', or run.timeout in project.yml",
                 metadata={"command": command, "timeout": timeout},
             )
         except Exception as e:

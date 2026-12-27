@@ -25,6 +25,7 @@ from .base import (
     evt_stage_error,
     evt_stage_start,
 )
+from .tokens import find_token, npm_is_signed_in
 
 
 class NpmPublisher(ArtifactPublisher):
@@ -101,18 +102,8 @@ class NpmPublisher(ArtifactPublisher):
             )
 
         # Check auth token
-        token = os.environ.get("NPM_TOKEN", "")
-        if not token:
-            # Check .npmrc
-            npmrc = Path.home() / ".npmrc"
-            if npmrc.exists():
-                try:
-                    if "_authToken" in npmrc.read_text():
-                        token = "(from .npmrc)"
-                except OSError:
-                    pass
-
-        if not token:
+        token = find_token(project_root, "NPM_TOKEN")
+        if not token and not npm_is_signed_in():
             yield evt_log("NPM_TOKEN not set and no .npmrc auth found", "validate")
             yield evt_stage_error("validate", "Missing NPM_TOKEN")
             yield evt_pipeline_done(ok=False, error="Missing NPM_TOKEN")
@@ -123,7 +114,7 @@ class NpmPublisher(ArtifactPublisher):
 
         yield evt_log(f"npm: {npm_cmd}", "validate")
         yield evt_log(f"Package: {pkg_name}@{pkg_version}", "validate")
-        yield evt_log(f"Auth: {'NPM_TOKEN set' if token != '(from .npmrc)' else '.npmrc configured'}", "validate")
+        yield evt_log(f"Auth: {'NPM_TOKEN set' if token else '.npmrc configured'}", "validate")
 
         validate_ms = int((time.time() - validate_start) * 1000)
         yield evt_stage_done("validate", validate_ms)
@@ -134,8 +125,9 @@ class NpmPublisher(ArtifactPublisher):
         publish_start = time.time()
 
         env = {**os.environ}
-        if token and token != "(from .npmrc)":
-            env["NODE_AUTH_TOKEN"] = token
+        if token:
+            env["NODE_AUTH_TOKEN"] = token  # for an .npmrc that refers to it
+            env["npm_config_//registry.npmjs.org/:_authToken"] = token
 
         try:
             proc = subprocess.Popen(

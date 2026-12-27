@@ -14,8 +14,25 @@ to stop. If a vault passphrase is in memory, the vault is locked first.
 In a checkout of this repository, `./manage.sh web --auto` also restarts the server when you press
 **Space**, and stops it with **q**.
 
-> The dashboard has no login, and anyone who can reach it can run commands on your machine. Keep it
-> on `127.0.0.1`.
+> Anyone who can use the dashboard can run commands on your machine. Keep it on `127.0.0.1`, or
+> [set a password](#password).
+
+## Password
+
+```bash
+controlplane config password            # asks for it
+controlplane config password --remove
+```
+
+It protects every dashboard you start on this computer, running ones too. Sessions last 30 days, and
+changing the password ends them. **Log out** is in the ⚙️ menu. After 5 wrong passwords, an address waits
+30 seconds.
+
+- The password is kept hashed in `~/.config/controlplane/`, outside your projects.
+- In a container, give it in the `CONTROLPLANE_WEB_PASSWORD` environment variable instead.
+- Scripts can send it with each request: `curl -u :password http://127.0.0.1:8000/api/status`.
+- The dashboard speaks HTTP, which others on the network can read. To open it to them, put it behind a
+  reverse proxy with HTTPS.
 
 ## Dashboard
 
@@ -57,7 +74,7 @@ Documents, media, archives and chat, with editing and encryption. See [Content](
 | Terraform | Init, validate, plan, apply, workspaces, generate |
 | Scripts | Run the project's scripts and keep their results |
 | Pages | Build and publish [documentation sites](PAGES.md) |
-| Artifacts | Build and publish release files |
+| Artifacts | Build and publish release files. See [Artifacts](ARTIFACTS.md) |
 | DNS and CDN | Look up records and certificates, generate configuration |
 
 A missing tool can be installed from its card. See [Tool install](TOOL_INSTALL.md).
@@ -90,7 +107,8 @@ Complexity and quality scores, dependencies, structure, code health and risks. S
 | Traces | Recorded sequences of actions |
 | Mediator | Internal cache and refresh activity |
 
-**Commands** runs one thing at a time, and stops a command after 5 minutes, like `controlplane run`.
+**Commands** runs one thing at a time, and stops a command after 5 minutes, like `controlplane run`,
+unless `project.yml` gives [another limit](CONFIGURATION.md#time-limit).
 Servers and consoles, such as `serve`, need a terminal: the card gives the command to type there.
 `controlplane web --mock` starts a dashboard that only simulates.
 

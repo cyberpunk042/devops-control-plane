@@ -104,6 +104,13 @@ class WebSettings(BaseModel):
     log_file: str = ".state/web.log"
 
 
+class RunSettings(BaseModel):
+    """How ``controlplane run`` and the dashboard run commands."""
+
+    # Seconds given to each command. 0: as long as it takes
+    timeout: int = Field(default=300, ge=0)
+
+
 class Project(BaseModel):
     """Root project identity — loaded from project.yml.
 
@@ -122,6 +129,7 @@ class Project(BaseModel):
     modules: list[ModuleRef] = Field(default_factory=list)
     external: ExternalLinks = Field(default_factory=ExternalLinks)
     web: WebSettings = Field(default_factory=WebSettings)
+    run: RunSettings = Field(default_factory=RunSettings)
 
     def get_environment(self, name: str) -> Environment | None:
         """Look up an environment by name."""

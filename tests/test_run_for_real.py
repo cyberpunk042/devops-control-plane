@@ -123,6 +123,27 @@ def test_a_command_out_of_time_leaves_nothing_running(tmp_path: Path) -> None:
     command = "(sleep 2; touch late) & sleep 30"
     action = Action(id="x", adapter="shell", params={"command": command, "timeout": 0.5})
     receipt = ShellCommandAdapter().execute(ExecutionContext(action=action, project_root=str(tmp_path)))
-    assert receipt.failed and "timed out" in (receipt.error or "")
+    assert receipt.failed and "Stopped after" in (receipt.error or "")
     time.sleep(2.5)
     assert not (tmp_path / "late").exists()
+
+
+def test_the_time_limit_can_change(client: FlaskClient, root: Path) -> None:
+    (root / "api" / "slow").touch()
+    runner = CliRunner()
+    late = runner.invoke(cli, ["run", "test", "-m", "api", "--timeout", "1"])
+    assert late.exit_code == 1 and "run.timeout" in late.output
+
+    config = root / "project.yml"
+    config.write_text(config.read_text() + "run: {timeout: 1}\n")
+    receipt = _run(client, "test", modules=["api"])[1]["report"]["receipts"][0]
+    assert receipt["status"] == "failed" and "Stopped after 1s" in receipt["error"]
+    # The command line goes before the project, and 0 is no limit
+    assert runner.invoke(cli, ["run", "test", "-m", "api", "--timeout", "0"]).exit_code == 0
+    assert (root / "api" / "done").exists()
+
+
+def test_a_wrong_time_limit_is_refused(root: Path) -> None:
+    config = root / "project.yml"
+    config.write_text(config.read_text() + "run: {timeout: -5}\n")
+    assert CliRunner().invoke(cli, ["config", "check"]).exit_code == 1

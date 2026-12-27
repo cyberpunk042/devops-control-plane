@@ -51,6 +51,9 @@
             const data = await res.json();
             if (!res.ok) {
                 // ── 401 interception: trigger auth modal ──
+                if (res.status === 401 && data && data.needs === 'login') {
+                    location.reload();  // the server answers with the login page
+                }
                 if (res.status === 401 && data) {
                     if (data.needs === 'ssh_passphrase' || data.needs === 'https_credentials') {
                         // Git auth needed — update cached status and trigger modal

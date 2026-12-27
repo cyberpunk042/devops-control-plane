@@ -216,15 +216,18 @@ class GitHubReleasePublisher(ArtifactPublisher):
                 uploaded.append(f.name)
                 yield evt_log(f"  ✓ {f.name} uploaded", "upload")
 
-        if not uploaded:
-            yield evt_stage_error("upload", "No files were uploaded successfully")
+        missing = [f.name for f in existing_files if f.name not in uploaded]
+        if missing:
+            error = f"The release exists, but these files are missing: {', '.join(missing)}"
+            yield evt_stage_error("upload", error)
             _skip_remaining(stage_results, ["upload", "verify"], "upload")
             total_ms = int((time.time() - pipeline_start) * 1000)
-            yield evt_pipeline_done(ok=False, total_ms=total_ms, error="Upload failed", stages=stage_results)
+            yield evt_pipeline_done(ok=False, total_ms=total_ms, error=error, stages=stage_results)
             return ArtifactPublishResult(
                 ok=False, target_name=target.name,
                 publish_target="github-release", version=version,
-                duration_ms=total_ms, error="No files uploaded",
+                duration_ms=total_ms, error=error, url=release_url,
+                files_published=uploaded,
             )
 
         up_ms = int((time.time() - up_start) * 1000)

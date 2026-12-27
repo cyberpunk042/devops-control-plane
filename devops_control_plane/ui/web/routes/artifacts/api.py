@@ -198,15 +198,13 @@ def detect_targets():
 @bp.route("/builders", methods=["GET"])
 def list_builders():
     """List available artifact builders."""
-    from devops_control_plane.core.services.artifacts.builders import get_builder
+    from devops_control_plane.core.services.artifacts.builders import (
+        get_builder,
+        list_builders as builder_names,
+    )
 
-    known = [
-        "makefile", "pip", "script", "docker",
-        "npm", "cargo", "go",
-        "maven", "gradle", "dotnet", "mix", "gem",
-    ]
     result = []
-    for name in known:
+    for name in builder_names():
         b = get_builder(name)
         result.append({
             "name": name,

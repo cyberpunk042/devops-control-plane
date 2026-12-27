@@ -25,6 +25,7 @@ from .base import (
     evt_stage_error,
     evt_stage_start,
 )
+from .tokens import find_token
 
 
 class PyPIPublisher(ArtifactPublisher):
@@ -99,7 +100,7 @@ class PyPIPublisher(ArtifactPublisher):
 
         # Check token
         token_var = "TEST_PYPI_TOKEN" if self._test else "PYPI_TOKEN"
-        token = os.environ.get(token_var, "")
+        token = find_token(project_root, token_var)
         if not token:
             yield evt_log(f"{token_var} not set", "validate")
             yield evt_stage_error("validate", f"Missing {token_var}")
@@ -122,7 +123,6 @@ class PyPIPublisher(ArtifactPublisher):
         cmd = [twine_cmd, "upload"]
         if self._test:
             cmd.extend(["--repository-url", "https://test.pypi.org/legacy/"])
-        cmd.extend(["-u", "__token__", "-p", token])
         cmd.extend([str(f) for f in files])
 
         try:
@@ -133,6 +133,9 @@ class PyPIPublisher(ArtifactPublisher):
                 stderr=subprocess.STDOUT,
                 text=True,
                 bufsize=1,
+                # Not as arguments: every user of the computer can list those
+                env={**os.environ, "TWINE_USERNAME": "__token__", "TWINE_PASSWORD": token,
+                     "TWINE_NON_INTERACTIVE": "1"},
             )
             assert proc.stdout is not None  # stdout=PIPE
             for line in iter(proc.stdout.readline, ""):

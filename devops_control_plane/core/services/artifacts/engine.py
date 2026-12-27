@@ -11,12 +11,16 @@ Workspace: .artifacts/<target-name>/
 from __future__ import annotations
 
 import json
+import re
+import shutil
 import time
-from collections.abc import Generator
+from collections.abc import Collection, Generator
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 import yaml
+
+from devops_control_plane.core.config.loader import ConfigError
 
 # ── Data Models ─────────────────────────────────────────────────────
 
@@ -72,7 +76,7 @@ def _save_project_yml(project_root: Path, data: dict) -> None:
 def _get_artifacts_config(project_root: Path) -> dict:
     """Get the artifacts: section from project.yml."""
     data = _load_project_yml(project_root)
-    artifacts: dict = data.get("artifacts", {})
+    artifacts: dict = data.get("artifacts") or {}
     return artifacts
 
 
@@ -89,11 +93,11 @@ def _set_artifacts_config(project_root: Path, artifacts_config: dict) -> None:
 def get_targets(project_root: Path) -> list[ArtifactTarget]:
     """Load all artifact targets from project.yml."""
     cfg = _get_artifacts_config(project_root)
-    raw_targets = cfg.get("targets", [])
+    raw_targets = cfg.get("targets") or []
     targets = []
     for raw in raw_targets:
         targets.append(ArtifactTarget(
-            name=raw.get("name", ""),
+            name=str(raw.get("name", "")),
             kind=raw.get("kind", "local"),
             builder=raw.get("builder", "makefile"),
             description=raw.get("description", ""),
@@ -114,19 +118,28 @@ def get_target(project_root: Path, name: str) -> ArtifactTarget | None:
     return None
 
 
+def _config_path(project_root: Path) -> Path:
+    from devops_control_plane.core.config.loader import NO_PROJECT
+
+    path = project_root / "project.yml"
+    if not path.is_file():
+        raise ValueError(NO_PROJECT)
+    return path
+
+
 def add_target(project_root: Path, target: ArtifactTarget) -> None:
     """Add a new artifact target to project.yml."""
-    cfg = _get_artifacts_config(project_root)
-    targets = cfg.get("targets", [])
+    from devops_control_plane.core.services import project_file
 
-    # Check for duplicate names
-    for existing in targets:
-        if existing.get("name") == target.name:
-            raise ValueError(f"Artifact target '{target.name}' already exists")
-
-    targets.append(asdict(target))
-    cfg["targets"] = targets
-    _set_artifacts_config(project_root, cfg)
+    # It becomes a folder of .artifacts/, which removing the target deletes
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", target.name):
+        raise ValueError(f"Invalid name '{target.name}': use letters, digits, ., - and _")
+    if get_target(project_root, target.name):
+        raise ValueError(f"Artifact target '{target.name}' already exists")
+    try:
+        project_file.add_artifact_target(_config_path(project_root), asdict(target))
+    except ConfigError as e:
+        raise ValueError(str(e)) from e
 
 
 def update_target(project_root: Path, name: str, updates: dict) -> None:
@@ -147,20 +160,19 @@ def update_target(project_root: Path, name: str, updates: dict) -> None:
 
 def remove_target(project_root: Path, name: str) -> None:
     """Remove an artifact target from project.yml and clean its workspace."""
-    cfg = _get_artifacts_config(project_root)
-    targets = cfg.get("targets", [])
-    new_targets = [t for t in targets if t.get("name") != name]
+    from devops_control_plane.core.services import project_file
 
-    if len(new_targets) == len(targets):
+    if not name or get_target(project_root, name) is None:
         raise ValueError(f"Artifact target '{name}' not found")
+    try:
+        project_file.remove_artifact_target(_config_path(project_root), name)
+    except ConfigError as e:
+        raise ValueError(str(e)) from e
 
-    cfg["targets"] = new_targets
-    _set_artifacts_config(project_root, cfg)
-
-    # Clean workspace
-    workspace = project_root / ARTIFACTS_WORKSPACE / name
-    if workspace.exists():
-        import shutil
+    # Clean workspace. project.yml is written by hand too: stay inside .artifacts/
+    workspaces = (project_root / ARTIFACTS_WORKSPACE).resolve()
+    workspace = (workspaces / name).resolve()
+    if workspace.parent == workspaces and workspace.is_dir():
         shutil.rmtree(workspace)
 
 
@@ -182,12 +194,22 @@ def get_build_status(project_root: Path, name: str) -> dict | None:
         return None
 
 
+def _workspace(project_root: Path, name: str) -> Path:
+    """The folder that remembers the builds of a target. Git ignores it."""
+    workspaces = project_root / ARTIFACTS_WORKSPACE
+    workspace = workspaces / name
+    workspace.mkdir(parents=True, exist_ok=True)
+    ignore = workspaces / ".gitignore"
+    if not ignore.exists():
+        ignore.write_text("*\n", encoding="utf-8")
+    return workspace
+
+
 def _save_build_status(
     project_root: Path, name: str, result: ArtifactBuildResult
 ) -> None:
     """Save build metadata for a target."""
-    workspace = project_root / ARTIFACTS_WORKSPACE / name
-    workspace.mkdir(parents=True, exist_ok=True)
+    workspace = _workspace(project_root, name)
     meta_path = workspace / ".build_meta.json"
     meta = {
         "target": name,
@@ -293,8 +315,7 @@ def detect_publish_capabilities(project_root: Path) -> dict:
 
     Stack-agnostic — detects all possible publish tools across every stack.
     """
-    import os
-    import shutil
+    from .publishers.tokens import find_token, npm_is_signed_in
 
     caps: dict = {
         # Git / GitHub
@@ -305,14 +326,16 @@ def detect_publish_capabilities(project_root: Path) -> dict:
         "docker_cli": shutil.which("docker") is not None or shutil.which("podman") is not None,
         # Python
         "twine_available": False,
-        "pypi_token": bool(os.environ.get("PYPI_TOKEN")),
-        "test_pypi_token": bool(os.environ.get("TEST_PYPI_TOKEN")),
+        "pypi_token": bool(find_token(project_root, "PYPI_TOKEN")),
+        "test_pypi_token": bool(find_token(project_root, "TEST_PYPI_TOKEN")),
         # Node / JavaScript / TypeScript
         "npm_cli": shutil.which("npm") is not None,
-        "npm_token": bool(os.environ.get("NPM_TOKEN")),
+        "npm_token": npm_is_signed_in() or bool(find_token(project_root, "NPM_TOKEN")),
         # Rust
         "cargo_cli": shutil.which("cargo") is not None,
-        "cargo_token": bool(os.environ.get("CARGO_REGISTRY_TOKEN") or os.environ.get("CRATES_TOKEN")),
+        "cargo_token": bool(
+            find_token(project_root, "CARGO_REGISTRY_TOKEN") or find_token(project_root, "CRATES_TOKEN")
+        ),
         # Go
         "go_cli": shutil.which("go") is not None,
         # Ruby
@@ -322,10 +345,10 @@ def detect_publish_capabilities(project_root: Path) -> dict:
         "mvn_cli": shutil.which("mvn") is not None or shutil.which("gradle") is not None,
         # .NET
         "dotnet_cli": shutil.which("dotnet") is not None,
-        "nuget_token": bool(os.environ.get("NUGET_API_KEY")),
+        "nuget_token": bool(find_token(project_root, "NUGET_API_KEY")),
         # Elixir
         "mix_cli": shutil.which("mix") is not None,
-        "hex_token": bool(os.environ.get("HEX_API_KEY")),
+        "hex_token": bool(find_token(project_root, "HEX_API_KEY")),
         # Terraform
         "terraform_cli": shutil.which("terraform") is not None,
         # Helm
@@ -360,34 +383,6 @@ def detect_publish_capabilities(project_root: Path) -> dict:
     if gem_creds.exists():
         caps["gem_credentials"] = True
 
-    # Check env files for tokens
-    for env_file in [".env", ".env.production", ".env.active"]:
-        env_path = project_root / env_file
-        if env_path.exists():
-            try:
-                content = env_path.read_text()
-                for line in content.splitlines():
-                    key_val = line.split("=", 1)
-                    if len(key_val) != 2:
-                        continue
-                    key, val = key_val[0].strip(), key_val[1].strip()
-                    if not val:
-                        continue
-                    if key == "PYPI_TOKEN":
-                        caps["pypi_token"] = True
-                    elif key == "TEST_PYPI_TOKEN":
-                        caps["test_pypi_token"] = True
-                    elif key == "NPM_TOKEN":
-                        caps["npm_token"] = True
-                    elif key in ("CARGO_REGISTRY_TOKEN", "CRATES_TOKEN"):
-                        caps["cargo_token"] = True
-                    elif key == "NUGET_API_KEY":
-                        caps["nuget_token"] = True
-                    elif key == "HEX_API_KEY":
-                        caps["hex_token"] = True
-            except OSError:
-                pass
-
     return caps
 
 
@@ -417,6 +412,10 @@ def _resolve_publish_options_for_stacks(
     seen_targets: set[str] = set()
     options: list[dict] = []
 
+    from .publishers import list_publishers
+
+    supported = set(list_publishers())
+
     def _add_entries(entries: list[dict]) -> None:
         for entry in entries:
             if entry["target"] in seen_targets:
@@ -435,6 +434,9 @@ def _resolve_publish_options_for_stacks(
                     reason = "Missing: " + ", ".join(missing) if missing else entry.get("reason_fail", "Not available")
                 else:
                     reason = entry.get("reason_fail", "Not available")
+
+            if entry["target"] not in supported:
+                available, reason = False, "Not supported yet"
 
             options.append({
                 "target": entry["target"],
@@ -518,7 +520,7 @@ def get_publishable_artifacts(
     if dist_dir.exists():
         for f in sorted(dist_dir.iterdir()):
             if f.is_file() and not f.name.startswith("."):
-                ext = f.suffix.lower()
+                ext = ".tar.gz" if f.name.endswith(".tar.gz") else f.suffix.lower()
                 ftype = "file"
                 if ext == ".whl":
                     ftype = "wheel"
@@ -596,6 +598,7 @@ def publish_target_stream(
     version: str = "",
     release_notes: str = "",
     tag_name: str = "",
+    only: Collection[str] = (),
 ) -> Generator[str, None, None]:
     """Publish an artifact, yielding JSON event strings for SSE.
 
@@ -606,6 +609,7 @@ def publish_target_stream(
         version: Override version.
         release_notes: Release notes markdown.
         tag_name: Override tag name.
+        only: Names of the files to publish. Empty = all those of the output folder.
     """
     from devops_control_plane.core.services.events.emit import emit_event as _emit
 
@@ -646,7 +650,8 @@ def publish_target_stream(
     files = []
     if output_dir.exists():
         files = [f for f in sorted(output_dir.iterdir())
-                 if f.is_file() and not f.name.startswith(".")]
+                 if f.is_file() and not f.name.startswith(".")
+                 and (not only or f.name in only)]
 
     # Run the publisher
     gen = publisher.publish(
@@ -686,8 +691,7 @@ def publish_target_stream(
               summary=summary, status="ok" if ok else "error", duration_ms=dur or 0,
               detail={"target": target_name, "version": ver, "url": url,
                       "publisher": publish_target, "error": err[:200] if err else ""})
-        workspace = project_root / ARTIFACTS_WORKSPACE / target_name
-        workspace.mkdir(parents=True, exist_ok=True)
+        workspace = _workspace(project_root, target_name)
         meta_path = workspace / ".publish_meta.json"
         meta = {
             "target": target_name,

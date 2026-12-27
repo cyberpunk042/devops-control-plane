@@ -1,7 +1,7 @@
 """
 Request guard — only the dashboard's own pages may use its API.
 
-The dashboard has no login and can run commands. Listening on 127.0.0.1 keeps
+The dashboard can run commands, and a password is optional. Listening on 127.0.0.1 keeps
 other computers out, but not other websites: a page open in the same browser
 can send requests to it. Two checks, made before any route:
 

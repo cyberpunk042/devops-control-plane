@@ -16,6 +16,7 @@
 | [Web dashboard](WEB_ADMIN.md) | The eight tabs, with captures |
 | [Vault and secrets](VAULT.md) | Encrypt `.env` files, switch environments, sync to GitHub |
 | [Content](CONTENT.md) | Browse, encrypt, optimise and release files |
+| [Artifacts](ARTIFACTS.md) | Build packages, images and bundles, and publish them |
 | [Documentation sites](PAGES.md) | Build and publish a site from your folders |
 | [Audit](AUDIT.md) | Layers, scores and findings |
 | [Tool install](TOOL_INSTALL.md) | Install missing tools, and recover from failures |

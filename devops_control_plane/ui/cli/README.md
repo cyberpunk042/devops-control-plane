@@ -30,6 +30,7 @@ sub-commands.
 │  cli.add_command(pages)       ← from ui.cli.pages                    │
 │  cli.add_command(git)         ← from ui.cli.git                      │
 │  cli.add_command(backup)      ← from ui.cli.backup                   │
+│  cli.add_command(artifacts)   ← from ui.cli.artifacts                │
 │  cli.add_command(secrets)     ← from ui.cli.secrets                  │
 │  cli.add_command(docker)      ← from ui.cli.docker                   │
 │  cli.add_command(ci)          ← from ui.cli.ci                       │

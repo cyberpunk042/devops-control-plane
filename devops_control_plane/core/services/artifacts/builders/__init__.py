@@ -16,6 +16,28 @@ from .npm import NpmBuilder
 from .pip_builder import PipBuilder
 from .script import ScriptBuilder
 
+_BUILDERS: dict[str, type[ArtifactBuilder]] = {
+    # Core builders
+    "makefile": MakefileBuilder,
+    "pip": PipBuilder,
+    "script": ScriptBuilder,
+    "docker": DockerBuilder,
+    # Stack-specific builders
+    "npm": NpmBuilder,
+    "cargo": CargoBuilder,
+    "go": GoBuilder,
+    "maven": MavenBuilder,
+    "gradle": GradleBuilder,
+    "dotnet": DotnetBuilder,
+    "mix": MixBuilder,
+    "gem": GemBuilder,
+}
+
+
+def list_builders() -> list[str]:
+    """Names of the builders."""
+    return list(_BUILDERS)
+
 
 def get_builder(name: str) -> ArtifactBuilder | None:
     """Get an artifact builder by name.
@@ -23,23 +45,5 @@ def get_builder(name: str) -> ArtifactBuilder | None:
     Every stack has a dedicated builder with proper validation,
     staging, and output verification.
     """
-    _builders: dict[str, type[ArtifactBuilder]] = {
-        # Core builders
-        "makefile": MakefileBuilder,
-        "pip": PipBuilder,
-        "script": ScriptBuilder,
-        "docker": DockerBuilder,
-        # Stack-specific builders
-        "npm": NpmBuilder,
-        "cargo": CargoBuilder,
-        "go": GoBuilder,
-        "maven": MavenBuilder,
-        "gradle": GradleBuilder,
-        "dotnet": DotnetBuilder,
-        "mix": MixBuilder,
-        "gem": GemBuilder,
-    }
-    cls = _builders.get(name)
+    cls = _BUILDERS.get(name)
     return cls() if cls else None
-
-

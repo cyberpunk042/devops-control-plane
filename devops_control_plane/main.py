@@ -18,6 +18,7 @@ import click
 
 from devops_control_plane import __version__
 from devops_control_plane.core.observability.logging_config import setup_logging
+from devops_control_plane.ui.cli.artifacts import artifacts
 from devops_control_plane.ui.cli.audit import audit
 from devops_control_plane.ui.cli.backup import backup
 from devops_control_plane.ui.cli.ci import ci
@@ -238,11 +239,35 @@ def status(ctx: click.Context, as_json: bool) -> None:
 
 @cli.group()
 def config() -> None:
-    """Check project.yml, and change its modules and environments."""
+    """Check and change project.yml, and set the dashboard's password."""
 
 
 config.add_command(config_module)
 config.add_command(config_env)
+
+
+@config.command("password")
+@click.option("--remove", is_flag=True, help="Open the dashboard without a password.")
+def config_password(remove: bool) -> None:
+    """Set the password of your dashboards.
+
+    It's yours, not the project's: it protects every dashboard you start on this
+    computer, and running ones at once. Changing it logs everyone out.
+    """
+    from devops_control_plane.core.services import web_password
+
+    if remove:
+        removed = web_password.remove()
+        click.echo("✅ Password removed" if removed else "There was no password")
+    else:
+        password = click.prompt("New password", hide_input=True, confirmation_prompt=True)
+        try:
+            web_password.save(password)
+        except ValueError as e:
+            raise click.ClickException(str(e)) from e
+        click.secho("✅ The dashboard now asks for this password", fg="green")
+    if web_password.ENV_VAR in os.environ:
+        click.secho(f"⚠️  {web_password.ENV_VAR} is set, and replaces it", fg="yellow")
 
 
 @config.command("check")
@@ -351,6 +376,8 @@ def detect(ctx: click.Context, as_json: bool, no_save: bool) -> None:
 @click.option("--module", "-m", "modules", multiple=True, help="Target specific modules.")
 @click.option("--env", "environment", default=None,
               help="Environment, given to the commands as DCP_ENV (default: the project's).")
+@click.option("--timeout", type=click.IntRange(min=0), default=None, metavar="SECONDS",
+              help="Time given to each command, 0 for no limit (default: the project's, or 300).")
 @click.option("--dry-run", is_flag=True, help="Plan but don't execute.")
 @click.option("--mock", is_flag=True, help="Use mock adapter (no real execution).")
 @click.pass_context
@@ -360,6 +387,7 @@ def run(
     as_json: bool,
     modules: tuple[str, ...],
     environment: str | None,
+    timeout: int | None,
     dry_run: bool,
     mock: bool,
 ) -> None:
@@ -383,6 +411,7 @@ def run(
         dry_run=dry_run,
         mock_mode=mock,
         has_terminal=not as_json,
+        timeout=timeout,
     )
 
     if as_json:
@@ -582,6 +611,7 @@ cli.add_command(content)
 cli.add_command(pages)
 cli.add_command(git)
 cli.add_command(backup)
+cli.add_command(artifacts)
 cli.add_command(secrets)
 cli.add_command(docker)
 cli.add_command(ci)
